@@ -16,6 +16,151 @@
     });
   </script>
 
+    /* PAPER-EXACT POD SCORE SHEET REPLICA */
+    .paper-sheet-wrap {
+      background: #ffffff;
+      color: #111111;
+      font-family: Calibri, 'Segoe UI', Arial, sans-serif;
+      padding: 1.25rem;
+      border-radius: 8px;
+      border: 2px solid #000000;
+      box-shadow: 0 6px 28px rgba(0,0,0,0.45);
+      overflow-x: auto;
+    }
+    .paper-sheet-instructions {
+      font-size: 0.92rem;
+      line-height: 1.45;
+      margin-bottom: 0.85rem;
+      color: #111111;
+    }
+    .paper-hl-red {
+      background: #ff0000;
+      color: #111111;
+      font-weight: 600;
+      padding: 0 3px;
+    }
+    .paper-hl-yellow {
+      background: #ffff00;
+      color: #111111;
+      font-weight: 600;
+      padding: 0 3px;
+    }
+    .paper-table {
+      width: 100%;
+      min-width: 640px;
+      border-collapse: collapse;
+      border: 1.5px solid #000000;
+      font-size: 0.9rem;
+    }
+    .paper-table th, .paper-table td {
+      border: 1px solid #000000;
+      padding: 6px 8px;
+      color: #111111;
+      background: #ffffff;
+      vertical-align: middle;
+    }
+    .paper-table th {
+      font-weight: 700;
+      text-transform: none;
+      letter-spacing: 0;
+      font-size: 0.92rem;
+      color: #111111;
+      background: #ffffff;
+    }
+    .paper-table tr:hover td { background: inherit; }
+    .paper-cat-banner td {
+      text-align: center;
+      font-weight: 700;
+      text-decoration: underline;
+      font-size: 0.98rem;
+      padding: 4px 8px;
+      background: #ffffff !important;
+    }
+    .paper-cat-mono td { color: #111111; }
+    .paper-cat-poly td { color: #548235; }
+    .paper-cat-challenge td { color: #0070c0; }
+    .paper-cat-deduction td { color: #c00000; }
+
+    .paper-row-mono td { background: #ffffff; color: #111111; }
+    .paper-row-mono.win-row td { color: #c55a11; font-weight: 600; }
+    .paper-row-poly td { background: #d8f3d0; color: #548235; }
+    .paper-row-challenge td { background: #dce6f2; color: #0070c0; }
+    .paper-row-deduction td { background: #f4cccc; color: #c00000; }
+
+    .paper-pts-col {
+      text-align: center;
+      font-weight: 700;
+      width: 74px;
+    }
+    .paper-cond-col {
+      width: 175px;
+      text-align: center;
+      line-height: 1.25;
+    }
+    .paper-crossed {
+      background:
+        linear-gradient(to top right, transparent calc(50% - 1px), #000000, transparent calc(50% + 1px)),
+        linear-gradient(to bottom right, transparent calc(50% - 1px), #000000, transparent calc(50% + 1px)),
+        #ffffff !important;
+    }
+    .paper-tally-box {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+    }
+    .paper-tally-btn {
+      width: 24px;
+      height: 24px;
+      border: 1px solid #333;
+      background: rgba(255,255,255,0.85);
+      color: #111;
+      font-weight: 700;
+      border-radius: 4px;
+      cursor: pointer;
+      padding: 0;
+      line-height: 1;
+    }
+    .paper-tally-btn:hover { background: #e8e8e8; }
+    .paper-check {
+      width: 20px;
+      height: 20px;
+      accent-color: #111111;
+      cursor: pointer;
+    }
+    .paper-week-footer {
+      text-align: center;
+      margin-top: 0.75rem;
+      font-size: 0.9rem;
+      color: #111111;
+      letter-spacing: 0.08em;
+    }
+    /* NATIVE LEAGUE RULES DOCUMENT STYLING */
+    .rules-doc-sheet {
+      background: #ffffff;
+      color: #111111;
+      font-family: Calibri, 'Segoe UI', Arial, sans-serif;
+      padding: 1.75rem 2rem;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      line-height: 1.55;
+    }
+    .rules-doc-sheet h2 {
+      text-align: center;
+      color: #111111;
+      font-size: 1.55rem;
+      margin: 0 0 0.15rem;
+    }
+    .rules-doc-sheet .rules-ver {
+      text-align: center;
+      font-style: italic;
+      font-size: 0.85rem;
+      color: #333333;
+      margin-bottom: 1.25rem;
+    }
+    .rules-doc-sheet ol { padding-left: 1.4rem; }
+    .rules-doc-sheet li { margin-bottom: 0.65rem; }
+    .rules-doc-sheet a { color: #0563c1; text-decoration: underline; }
 
 
 
@@ -1032,6 +1177,17 @@
           </div>
           <button class="btn btn-primary" onclick="saveFullRules()">Save Rules</button>
         </div>
+        <div class="card">
+          <h2>📝 Season Score Sheet Template Editor</h2>
+          <p class="muted">Customize the rows on the interactive Pod Score Sheet for each season. Standard Mono &amp; Deduction rules stay fixed while you edit the seasonal Poly &amp; Challenge rows.</p>
+          <div id="adminScoreTemplateRows" class="mt-1"></div>
+          <div class="flex mt-2">
+            <button type="button" class="btn btn-sm" onclick="addScoreTemplateRow('poly')">+ Add Poly Row</button>
+            <button type="button" class="btn btn-sm" onclick="addScoreTemplateRow('challenge')">+ Add Challenge Row</button>
+            <button type="button" class="btn btn-sm btn-primary" onclick="saveScoreSheetTemplate()">Save Score Sheet Template</button>
+            <button type="button" class="btn btn-sm" onclick="resetScoreSheetToSantaPreset()">Load Santa Season Preset</button>
+          </div>
+        </div>
 
         <!-- ATTENDANCE & TABLE RANDOMIZER -->
         <div class="card">
@@ -1503,6 +1659,12 @@
     Object.values(d.playerProfiles || {}).forEach(function(prof) {
       if (prof && !Array.isArray(prof.badges)) prof.badges = [];
     });
+      if (!Array.isArray(d.scoreSheetTemplate) || !d.scoreSheetTemplate.length) {
+        d.scoreSheetTemplate = getDefaultSantaScoreTemplate();
+      }
+      if (!d.podScoreSheets || typeof d.podScoreSheets !== 'object') {
+        d.podScoreSheets = {};
+      }
 
       if (!d.leagueTitle) d.leagueTitle = DEFAULT_DATA.leagueTitle;
 	  if (typeof d.notifyWebhookUrl !== 'string') d.notifyWebhookUrl = '';
@@ -3514,6 +3676,7 @@ function renderPodsHtml(pods, isAdminPreview = false) {
       if (sbIcon) sbIcon.value = data.seasonBadgeIcon || '';
       if (sbTitle) sbTitle.value = data.seasonBadgeTitle || '';
       renderAdminSeasonQueue();
+	  renderAdminScoreTemplateEditor();
 	  
       }
       updateCloudStatus();
@@ -4621,30 +4784,76 @@ function renderPodsHtml(pods, isAdminPreview = false) {
 
 
 
- // ========== FULL RULES TAB ==========
+
+ // ========== FULL LEAGUE RULES TAB (EXACT v1.26 DOCUMENT) ==========
  function renderRules() {
    const viewer = document.getElementById('fullRulesViewer');
    if (!viewer) return;
 
-   let html = '<div style="margin-bottom:1rem">' + esc(data.fullRules || 'No rules posted yet.') + '</div>';
+   const docHtml =
+     '<div class="rules-doc-sheet">' +
+       '<h2>Commander League</h2>' +
+       '<div class="rules-ver">(v1.26)</div>' +
+       '<ol>' +
+         '<li>Commander Ban list to be followed. If not followed, will result in forfeit of points and game.<br>' +
+           '(<a href="https://mtgcommander.net" target="_blank" rel="noopener">https://mtgcommander.net</a>)' +
+           '<div style="margin-left:1.5rem;margin-top:0.25rem">a) Exception: Gold Bordered cards are allowed to be played <strong><u>only</u></strong> if sleeved.</div>' +
+         '</li>' +
+         '<li>To be played every Wednesday evening, at 7:00pm, from <em>(10 minute grace period allowed or prior arrangements)</em></li>' +
+         '<li>Points divided into categories as followed:' +
+           '<div style="margin-left:1.25rem;margin-top:0.35rem">' +
+             '<div style="margin-bottom:0.35rem"><strong>Mono</strong> – Can only be awarded <strong>ONCE</strong> per game.</div>' +
+             '<div style="margin-bottom:0.35rem"><strong style="color:#548235">Poly</strong> – Can be awarded <strong>MULTIPLE</strong> times per game. Exceptions apply.</div>' +
+             '<div style="margin-bottom:0.35rem"><strong style="color:#0070c0">Challenge</strong> – New rule added each season, may vary per amount. Can only be awarded once per season unless otherwise noted.' +
+               '<div style="margin-left:1.25rem;margin-top:0.2rem">-Any conditions that check for board state <strong>ONLY</strong> trigger when the stack is clear and the active player has priority. <em>(*have a star next to them.)</em></div>' +
+             '</div>' +
+             '<div style="margin-bottom:0.35rem"><strong style="color:#c00000">Deduction</strong> – Used to deter unfair play; subtracts from current point total.</div>' +
+             '<div><strong style="color:#7030a0">Promo</strong> -- Awarded to players who purchase product(s) during the season. Can only be awarded once per season.</div>' +
+           '</div>' +
+         '</li>' +
+         '<li>“Scooping” or quitting during a game is only allowed at sorcery speed, exceptions apply:' +
+           '<div style="margin-left:1.5rem;margin-top:0.25rem">' +
+             '<div>a. When a game state is obvious to most players that a certain player will lose or win the game</div>' +
+             '<div>b. When an emergency takes place during a game and forces a player to leave</div>' +
+             '<div>c. When a person forfeits during a game, when exceptions do not apply:' +
+               '<div style="margin-left:1.5rem">' +
+                 '<div>i. Forfeiting player will lose all points accrued through the game</div>' +
+                 '<div>ii. All triggers put on the stack will resolve in appropriation, except for triggers put on stack by forfeiting player</div>' +
+               '</div>' +
+             '</div>' +
+           '</div>' +
+         '</li>' +
+         '<li><strong><u>Only 1 game will be scored, all others are for fun.</u></strong></li>' +
+         '<li>Card proxies are allowed <strong>ONLY</strong> if you <strong>OWN</strong> the physical card itself, and can produce proof of said card. Any proxies found not owned will determine an illegal deck and thus unable to compete.' +
+           '<div style="margin-left:1.5rem;margin-top:0.25rem">a. If a deck is determined illegal through means of unowned proxy, illegal card in deck, or other means: <strong><u>said player will be eliminated from the game and forfeit all points accrued during game.</u></strong></div>' +
+         '</li>' +
+         '<li>Winner is person with highest total points through all 6 weeks, and will be awarded the appropriate prize(s) at the end of all 6 weeks.' +
+           '<div style="margin-left:1.5rem;margin-top:0.25rem">' +
+             '<div>a. Only persons in attendance at the end of all games on week 6 shall receive prizes.</div>' +
+             '<div>b. Minimum of 3 weeks participation grants eligibility for prizes.</div>' +
+           '</div>' +
+         '</li>' +
+         '<li>Games require a minimum of 3 people to participate.</li>' +
+         '<li>Cheating in any way shape or form will result in penalization as follows:' +
+           '<div style="margin-left:1.5rem;margin-top:0.25rem">' +
+             '<div>a. First offense results in a verbal warning, if cards are in suspect of cheating they shall be replaced with a basic land of the appropriate type.</div>' +
+             '<div>b. Second offense results in forfeiture of points accrued through the night and immediate elimination from the current game.</div>' +
+             '<div>c. Third offense will be immediate forfeiture of all points accrued through the season and banning from the league for the remainder of season.</div>' +
+             '<div>d. Persons who commit multiple infractions through a season(s) will be banned from league for remainder of calendar year or further as deemed appropriate by Commander Council.</div>' +
+           '</div>' +
+         '</li>' +
+       '</ol>' +
+       '<div class="paper-week-footer">Week 1 2 3 4 5 6</div>' +
+     '</div>';
 
-   // Also embed any uploaded Rules document/image automatically
-   const rulesDocs = (data.documents || []).filter(function(d) {
-     return /rule/i.test(d.title || '');
-   });
-   rulesDocs.forEach(function(d) {
-     const src = getDocImageSrc(d);
-     if (isImageDoc(d) && src) {
-       html += '<div style="margin-top:1rem"><img src="' + src + '" alt="' + esc(d.title) + '" style="max-width:100%;border-radius:8px;border:1px solid var(--border)"></div>';
-     } else if (d.dataUrl && d.dataUrl.startsWith('data:application/pdf')) {
-       html += '<div style="margin-top:1rem"><iframe src="' + d.dataUrl + '" style="width:100%;height:650px;border:1px solid var(--border);border-radius:8px"></iframe></div>';
-     } else if (d.url && d.url !== '#') {
-       html += '<div class="mt-1"><a class="btn btn-sm" href="' + esc(d.url) + '" target="_blank" rel="noopener">Open ' + esc(d.title) + ' ↗</a></div>';
-     }
-   });
+   let extraNotes = '';
+   if (data.fullRules && data.fullRules.trim()) {
+     extraNotes = '<div style="margin-top:1.25rem;padding-top:1rem;border-top:1px solid var(--border);white-space:pre-wrap">' + esc(data.fullRules) + '</div>';
+   }
 
-   viewer.innerHTML = html;
+   viewer.innerHTML = docHtml + extraNotes;
  }
+
 
  function saveFullRules() {
    if (!adminUnlocked) return;
@@ -5834,6 +6043,442 @@ function renderPodsHtml(pods, isAdminPreview = false) {
         wrap.appendChild(row);
       });
     }
+    // ========== INTERACTIVE POD SCORE SHEET & ARCHIVE ==========
+    let selectedScoreSheetTable = null;
+
+    function makeScoreSheetKey(seasonName, weekNum, tableNum) {
+      return (seasonName || 'Season').trim() + '::W' + weekNum + '::T' + tableNum;
+    }
+
+    function getPodScoreSheetStatus(weekNum, tableNum) {
+      const key = makeScoreSheetKey(data.season, weekNum, tableNum);
+      const sheet = data.podScoreSheets && data.podScoreSheets[key];
+      return sheet ? sheet.status : 'empty';
+    }
+
+    function jumpToPodScoreSheet(tableNum) {
+      selectedScoreSheetTable = tableNum;
+      showSection('scoresheet');
+    }
+
+    function openPodScoreSheet(tableNum) {
+      selectedScoreSheetTable = tableNum;
+      renderScoreSheetTab();
+    }
+
+    function canCurrentUserEditPodSheet(podPlayers, sheet) {
+      if (adminUnlocked) return true;
+      if (sheet && sheet.status === 'submitted') return false;
+      if (!currentDeckUser || !data.playerProfiles || !data.playerProfiles[currentDeckUser]) return false;
+      const myName = (data.playerProfiles[currentDeckUser].displayName || '').trim().toLowerCase();
+      return podPlayers.some(function(pl) {
+        return (pl || '').trim().toLowerCase() === myName;
+      });
+    }
+
+    function ensurePodScoreSheetRecord(pod) {
+      const key = makeScoreSheetKey(data.season, data.week, pod.tableNumber);
+      if (!data.podScoreSheets) data.podScoreSheets = {};
+      if (!data.podScoreSheets[key]) {
+        data.podScoreSheets[key] = {
+          key: key,
+          season: data.season,
+          week: data.week,
+          tableNumber: pod.tableNumber,
+          status: 'draft',
+          submittedBy: null,
+          submittedAt: null,
+          syncedToStandings: false,
+          rows: pod.players.map(function(pl, idx) {
+            const deckInfo = getPlayerTonightDeck(pl);
+            return {
+              seat: idx + 1,
+              playerName: pl,
+              deckTitle: deckInfo ? deckInfo.deckTitle : '',
+              placement: 0,      // 0 = none, 1 = 1st (4pts), 2 = 2nd (3pts), 3 = 3rd (2pts), 4 = 4th (1pt)
+              eliminations: 0,   // +1 pt per opponent eliminated
+              challenge: false,  // +1 pt once per season
+              bonus: 0,          // custom +/- adjustment
+              notes: ''
+            };
+          })
+        };
+      }
+      return data.podScoreSheets[key];
+    }
+
+    function calculateRowScore(row) {
+      const placeMap = { 1: 4, 2: 3, 3: 2, 4: 1 };
+      const placePts = placeMap[Number(row.placement)] || 0;
+      const elimPts = Math.max(0, parseInt(row.eliminations) || 0);
+      const chPts = row.challenge ? 1 : 0;
+      const bonusPts = parseInt(row.bonus) || 0;
+      return placePts + elimPts + chPts + bonusPts;
+    }
+
+    function updateScoreSheetField(sheetKey, rowIdx, field, rawVal) {
+      const sheet = data.podScoreSheets && data.podScoreSheets[sheetKey];
+      if (!sheet || !sheet.rows[rowIdx]) return;
+      const podPlayers = sheet.rows.map(function(r) { return r.playerName; });
+      if (!canCurrentUserEditPodSheet(podPlayers, sheet)) return;
+
+      const row = sheet.rows[rowIdx];
+      if (field === 'placement') {
+        row.placement = parseInt(rawVal) || 0;
+      } else if (field === 'eliminations') {
+        row.eliminations = Math.max(0, Math.min(5, parseInt(rawVal) || 0));
+      } else if (field === 'challenge') {
+        row.challenge = !!rawVal;
+      } else if (field === 'bonus') {
+        row.bonus = parseInt(rawVal) || 0;
+      } else if (field === 'notes') {
+        row.notes = String(rawVal || '').slice(0, 80);
+      }
+
+      saveData();
+      renderScoreSheetTab();
+    }
+
+    function submitPodScoreSheet(sheetKey) {
+      const sheet = data.podScoreSheets && data.podScoreSheets[sheetKey];
+      if (!sheet) return;
+      const podPlayers = sheet.rows.map(function(r) { return r.playerName; });
+      if (!canCurrentUserEditPodSheet(podPlayers, sheet)) {
+        return alert('Only players seated in this pod (or Admin) can submit this score sheet.');
+      }
+
+      if (!adminUnlocked && !confirm('Submit and lock this Pod Score Sheet? Once submitted, only the Admin can edit it.')) {
+        return;
+      }
+
+      const submitter = adminUnlocked
+        ? 'League Admin'
+        : (data.playerProfiles[currentDeckUser] ? data.playerProfiles[currentDeckUser].displayName : 'Pod Player');
+
+      sheet.status = 'submitted';
+      sheet.submittedBy = submitter;
+      sheet.submittedAt = new Date().toISOString();
+
+      saveData();
+      renderAll();
+      alert('Pod Score Sheet submitted and archived!');
+    }
+
+    function adminReopenPodScoreSheet(sheetKey) {
+      if (!adminUnlocked) return;
+      const sheet = data.podScoreSheets && data.podScoreSheets[sheetKey];
+      if (!sheet) return;
+      sheet.status = 'draft';
+      saveData();
+      renderAll();
+    }
+
+    function adminSyncScoreSheetToStandings(sheetKey) {
+      if (!adminUnlocked) return;
+      const sheet = data.podScoreSheets && data.podScoreSheets[sheetKey];
+      if (!sheet) return;
+
+      const wkIdx = Math.max(0, Math.min(NUM_WEEKS - 1, (sheet.week || data.week) - 1));
+
+      sheet.rows.forEach(function(row) {
+        const cleanName = (row.playerName || '').trim();
+        if (!cleanName) return;
+        const norm = cleanName.toLowerCase();
+
+        let playerObj = (data.players || []).find(function(p) {
+          return (p.name || '').trim().toLowerCase() === norm;
+        });
+        if (!playerObj) {
+          playerObj = {
+            name: cleanName,
+            weeklyPoints: Array(NUM_WEEKS).fill(0),
+            weeklyWins: Array(NUM_WEEKS).fill(false),
+            challengeWeek: null,
+            promoPoint: false
+          };
+          data.players.push(playerObj);
+        }
+        ensureWeekly(playerObj);
+
+        const total = calculateRowScore(row);
+        playerObj.weeklyPoints[wkIdx] = total;
+        if (Number(row.placement) === 1) {
+          playerObj.weeklyWins[wkIdx] = true;
+        }
+        if (row.challenge && !playerObj.challengeWeek) {
+          playerObj.challengeWeek = wkIdx + 1;
+        }
+      });
+
+      sheet.syncedToStandings = true;
+      saveData();
+      renderAll();
+      if (adminUnlocked) renderAdmin();
+      alert('Synced Table ' + sheet.tableNumber + ' points & winner into Week ' + (wkIdx + 1) + ' Standings!');
+    }
+
+    function renderScoreSheetTab() {
+      const podSel = document.getElementById('scoreSheetPodSelect');
+      const badgeEl = document.getElementById('scoreSheetAccessBadge');
+      const bodyEl = document.getElementById('activeScoreSheetBody');
+      if (!podSel || !bodyEl) return;
+
+      const gt = data.generatedTables;
+      const pods = (gt && gt.week === data.week && Array.isArray(gt.pods)) ? gt.pods : [];
+
+      podSel.innerHTML = '';
+      if (!pods.length) {
+        const opt = document.createElement('option');
+        opt.value = '';
+        opt.textContent = 'No pods active for Week ' + data.week;
+        podSel.appendChild(opt);
+        if (badgeEl) badgeEl.textContent = 'No Active Pods';
+        bodyEl.innerHTML = '';
+        const p = document.createElement('p');
+        p.className = 'empty';
+        p.textContent = 'No tables have been generated for Week ' + data.week + ' yet. Browse archived sheets below!';
+        bodyEl.appendChild(p);
+        renderScoreSheetArchive();
+        return;
+      }
+
+      if (!selectedScoreSheetTable || !pods.some(function(p) { return p.tableNumber === selectedScoreSheetTable; })) {
+        let myPod = null;
+        if (currentDeckUser && data.playerProfiles && data.playerProfiles[currentDeckUser]) {
+          const myName = (data.playerProfiles[currentDeckUser].displayName || '').trim().toLowerCase();
+          myPod = pods.find(function(p) {
+            return p.players.some(function(pl) { return (pl || '').trim().toLowerCase() === myName; });
+          });
+        }
+        selectedScoreSheetTable = myPod ? myPod.tableNumber : pods.at(0).tableNumber;
+      }
+
+      pods.forEach(function(p) {
+        const opt = document.createElement('option');
+        opt.value = p.tableNumber;
+        const st = getPodScoreSheetStatus(data.week, p.tableNumber);
+        opt.textContent = 'Table ' + p.tableNumber + ' (' + p.players.join(', ') + ')' + (st === 'submitted' ? ' [Submitted]' : '');
+        if (p.tableNumber === selectedScoreSheetTable) opt.selected = true;
+        podSel.appendChild(opt);
+      });
+
+      const activePod = pods.find(function(p) { return p.tableNumber === selectedScoreSheetTable; }) || pods.at(0);
+      const sheet = ensurePodScoreSheetRecord(activePod);
+      const canEdit = canCurrentUserEditPodSheet(activePod.players, sheet);
+
+      if (badgeEl) {
+        if (adminUnlocked) {
+          badgeEl.textContent = '👑 Admin Edit Access';
+          badgeEl.style.color = 'var(--accent)';
+        } else if (sheet.status === 'submitted') {
+          badgeEl.textContent = '🔒 Submitted (Read-Only)';
+          badgeEl.style.color = 'var(--success)';
+        } else if (canEdit) {
+          badgeEl.textContent = '✏️ Pod Member Edit Mode';
+          badgeEl.style.color = 'var(--accent)';
+        } else {
+          badgeEl.textContent = '👁️ Spectator Read-Only';
+          badgeEl.style.color = 'var(--text-muted)';
+        }
+      }
+
+      bodyEl.innerHTML = '';
+      const sheetContainer = document.createElement('div');
+      sheetContainer.innerHTML = renderPaperSheetHtml(sheet, canEdit);
+      bodyEl.appendChild(sheetContainer);
+
+      const footerWrap = document.createElement('div');
+      footerWrap.className = 'mt-2';
+
+      if (sheet.status === 'submitted') {
+        const infoDiv = document.createElement('div');
+        infoDiv.className = 'muted';
+        infoDiv.style.fontSize = '0.86rem';
+        let statusStr = '✅ Submitted by ' + (sheet.submittedBy || 'Pod');
+        if (sheet.submittedAt) statusStr += ' at ' + formatBoardDate(sheet.submittedAt);
+        if (sheet.syncedToStandings) statusStr += ' · Synced to Standings';
+        infoDiv.textContent = statusStr;
+        footerWrap.appendChild(infoDiv);
+
+        if (adminUnlocked) {
+          const btnRow = document.createElement('div');
+          btnRow.className = 'flex mt-1';
+
+          const syncBtn = document.createElement('button');
+          syncBtn.className = 'btn btn-sm btn-primary';
+          syncBtn.textContent = '📥 Sync Points to Week ' + sheet.week + ' Standings';
+          syncBtn.onclick = function() { adminSyncScoreSheetToStandings(sheet.key); };
+
+          const reopenBtn = document.createElement('button');
+          reopenBtn.className = 'btn btn-sm';
+          reopenBtn.textContent = '🔓 Reopen for Admin Edit';
+          reopenBtn.onclick = function() { adminReopenPodScoreSheet(sheet.key); };
+
+          btnRow.appendChild(syncBtn);
+          btnRow.appendChild(reopenBtn);
+          footerWrap.appendChild(btnRow);
+        }
+      } else if (canEdit) {
+        const actionRow = document.createElement('div');
+        actionRow.className = 'flex mt-2';
+        actionRow.style.justifyContent = 'space-between';
+
+        const hintSpan = document.createElement('span');
+        hintSpan.className = 'muted';
+        hintSpan.style.fontSize = '0.82rem';
+        hintSpan.textContent = 'Auto-saves every tap. Submit when the scored game finishes to lock & archive.';
+
+        const subBtn = document.createElement('button');
+        subBtn.className = 'btn btn-primary';
+        subBtn.textContent = '✅ Submit & Archive Pod Sheet';
+        subBtn.onclick = function() { submitPodScoreSheet(sheet.key); };
+
+        actionRow.appendChild(hintSpan);
+        actionRow.appendChild(subBtn);
+        footerWrap.appendChild(actionRow);
+      } else {
+        const roDiv = document.createElement('div');
+        roDiv.className = 'muted mt-1';
+        roDiv.style.fontSize = '0.84rem';
+        roDiv.textContent = 'Read-only spectator view. Sign in as a player seated at Table ' + activePod.tableNumber + ' to fill out this sheet.';
+        footerWrap.appendChild(roDiv);
+      }
+
+      bodyEl.appendChild(footerWrap);
+      renderScoreSheetArchive();
+    }
+
+    function viewArchivedSheetModal(sheetKey) {
+      const sheet = data.podScoreSheets && data.podScoreSheets[sheetKey];
+      if (!sheet) return;
+      const bodyEl = document.getElementById('activeScoreSheetBody');
+      if (!bodyEl) return;
+
+      bodyEl.innerHTML = '';
+      const topBar = document.createElement('div');
+      topBar.className = 'flex';
+      topBar.style.cssText = 'justify-content:space-between;margin-bottom:0.65rem';
+
+      const badge = document.createElement('span');
+      badge.className = 'badge';
+      badge.textContent = '🗄️ Viewing Archived Sheet (Read-Only)';
+
+      const backBtn = document.createElement('button');
+      backBtn.className = 'btn btn-sm';
+      backBtn.textContent = '← Back to Active Pods';
+      backBtn.onclick = function() { renderScoreSheetTab(); };
+
+      topBar.appendChild(badge);
+      topBar.appendChild(backBtn);
+      bodyEl.appendChild(topBar);
+
+      const sheetDiv = document.createElement('div');
+      sheetDiv.innerHTML = renderPaperSheetHtml(sheet, adminUnlocked);
+      bodyEl.appendChild(sheetDiv);
+
+      if (adminUnlocked) {
+        const adminRow = document.createElement('div');
+        adminRow.className = 'flex mt-2';
+
+        const syncBtn = document.createElement('button');
+        syncBtn.className = 'btn btn-sm btn-primary';
+        syncBtn.textContent = '📥 Sync Points to Standings';
+        syncBtn.onclick = function() { adminSyncScoreSheetToStandings(sheetKey); };
+
+        adminRow.appendChild(syncBtn);
+        bodyEl.appendChild(adminRow);
+      }
+
+      bodyEl.scrollIntoView({ behavior: 'smooth' });
+    }
+
+    function renderScoreSheetArchive() {
+      const filterSel = document.getElementById('archiveSeasonFilter');
+      const listEl = document.getElementById('archivedScoreSheetsList');
+      if (!listEl) return;
+
+      const allSheets = Object.values(data.podScoreSheets || {}).filter(function(s) {
+        return s && s.status === 'submitted';
+      });
+
+      const seasons = new Set([data.season]);
+      allSheets.forEach(function(s) { if (s.season) seasons.add(s.season); });
+
+      if (filterSel) {
+        const prev = filterSel.value || 'ALL';
+        filterSel.innerHTML = '';
+        const allOpt = document.createElement('option');
+        allOpt.value = 'ALL';
+        allOpt.textContent = 'All Seasons (' + allSheets.length + ')';
+        if (prev === 'ALL') allOpt.selected = true;
+        filterSel.appendChild(allOpt);
+
+        seasons.forEach(function(sn) {
+          const opt = document.createElement('option');
+          opt.value = sn;
+          opt.textContent = sn;
+          if (sn === prev) opt.selected = true;
+          filterSel.appendChild(opt);
+        });
+      }
+
+      const activeFilter = filterSel ? filterSel.value : 'ALL';
+      const filtered = allSheets.filter(function(s) {
+        return activeFilter === 'ALL' || s.season === activeFilter;
+      }).sort(function(a, b) {
+        return (b.submittedAt || '').localeCompare(a.submittedAt || '');
+      });
+
+      listEl.innerHTML = '';
+      if (!filtered.length) {
+        const emptyP = document.createElement('p');
+        emptyP.className = 'muted';
+        emptyP.textContent = 'No archived score sheets yet.';
+        listEl.appendChild(emptyP);
+        return;
+      }
+
+      filtered.forEach(function(s) {
+        const rowDiv = document.createElement('div');
+        rowDiv.className = 'voter-log-row';
+        rowDiv.style.cssText = 'flex-direction:column;align-items:stretch;gap:0.35rem';
+
+        const topRow = document.createElement('div');
+        topRow.className = 'flex';
+        topRow.style.justifyContent = 'space-between';
+
+        const titleStrong = document.createElement('strong');
+        titleStrong.textContent = s.season + ' — Week ' + s.week + ' · Table ' + s.tableNumber;
+
+        const btnGroup = document.createElement('div');
+        btnGroup.className = 'flex';
+
+        const viewBtn = document.createElement('button');
+        viewBtn.className = 'btn btn-sm';
+        viewBtn.textContent = '👁️ View Full Sheet';
+        viewBtn.onclick = function() { viewArchivedSheetModal(s.key); };
+        btnGroup.appendChild(viewBtn);
+
+        if (adminUnlocked) {
+		  const syncBtn = document.createElement('button');
+		  syncBtn.className = 'btn btn-sm btn-primary';
+		  syncBtn.textContent = 'Sync Standings';
+		  syncBtn.onclick = function() { adminSyncScoreSheetToStandings(s.key); };
+		  btnGroup.appendChild(syncBtn);
+		  }
+		  topRow.appendChild(titleStrong);
+		  topRow.appendChild(btnGroup);
+		  rowDiv.appendChild(topRow);
+		  const summaryDiv = document.createElement('div');
+		  summaryDiv.style.fontSize = '0.86rem';
+		  const parts = (s.players || []).map(function(pl, idx) {
+		  return pl.playerName + ': ' + calculateSheetPlayerTotal(s, idx) + ' pts';
+		  });
+			summaryDiv.textContent = parts.join(' · ');
+			rowDiv.appendChild(summaryDiv);
+			listEl.appendChild(rowDiv);
+			});
+			}
 
      // Init
 	 loadData();
