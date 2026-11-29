@@ -1655,6 +1655,10 @@
           alert('Could not read page source (normal for some local file opens). Copy your config into EMBEDDED_FIREBASE_CONFIG in the file manually, then upload to GitHub.');
         });
     }
+	let selectedScoreSheetTable = null;
+
+   
+
     function migrateData(d) {
     Object.values(d.playerProfiles || {}).forEach(function(prof) {
       if (prof && !Array.isArray(prof.badges)) prof.badges = [];
@@ -6044,7 +6048,24 @@ function renderPodsHtml(pods, isAdminPreview = false) {
       });
     }
     // ========== INTERACTIVE POD SCORE SHEET & ARCHIVE ==========
+    
+    // ========== BLOCK 1: SCORE SHEET TEMPLATE & HELPERS ==========
     let selectedScoreSheetTable = null;
+
+    function getDefaultSantaScoreTemplate() {
+      return [
+        { id: 'mono_part', category: 'mono', label: 'Participate In a game', points: 1, pointsLabel: '+1', inputType: 'check' },
+        { id: 'mono_fb', category: 'mono', label: 'First Blood', points: 1, pointsLabel: '+1', inputType: 'check' },
+        { id: 'mono_win', category: 'mono', label: 'Win the game', points: 3, pointsLabel: '+3', inputType: 'check', isWin: true },
+        { id: 'poly_santa_ctrl', category: 'poly', label: 'Control Santa for 4 or more turns consecutively', points: 3, pointsLabel: '+3', inputType: 'tally' },
+        { id: 'poly_elim', category: 'poly', label: 'Eliminate an opponent', points: 1, pointsLabel: '+1', inputType: 'tally' },
+        { id: 'poly_rock', category: 'poly', label: 'Destroy, bounce to hand, or exile a Sol Ring or Arcane Signet', points: 1, pointsLabel: '+1', inputType: 'tally' },
+        { id: 'poly_exile_santa', category: 'poly', label: 'Exile Santa while another player is controlling him with targeted removal', points: 1, pointsLabel: '+1', inputType: 'tally' },
+        { id: 'chal_santa_give', category: 'challenge', label: 'Give away 5 or more permanents you own to other players', points: 10, pointsLabel: '+10', inputType: 'check', isChallenge: true },
+        { id: 'ded_early_elim', category: 'deduction', label: 'Eliminate a player BEFORE their 5th turn', points: -2, pointsLabel: '-2', inputType: 'tally' },
+        { id: 'ded_infinite', category: 'deduction', label: 'Go infinite', points: -1, pointsLabel: '-X', inputType: 'custom_neg' }
+      ];
+    }
 
     function makeScoreSheetKey(seasonName, weekNum, tableNum) {
       return (seasonName || 'Season').trim() + '::W' + weekNum + '::T' + tableNum;
@@ -6075,66 +6096,57 @@ function renderPodsHtml(pods, isAdminPreview = false) {
         return (pl || '').trim().toLowerCase() === myName;
       });
     }
-
+    // ========== BLOCK 2: SCORE MATH, SUBMIT & STANDINGS SYNC ==========
     function ensurePodScoreSheetRecord(pod) {
       const key = makeScoreSheetKey(data.season, data.week, pod.tableNumber);
       if (!data.podScoreSheets) data.podScoreSheets = {};
       if (!data.podScoreSheets[key]) {
+        const template = Array.isArray(data.scoreSheetTemplate) && data.scoreSheetTemplate.length
+          ? JSON.parse(JSON.stringify(data.scoreSheetTemplate))
+          : getDefaultSantaScoreTemplate();
         data.podScoreSheets[key] = {
-          key: key,
-          season: data.season,
-          week: data.week,
-          tableNumber: pod.tableNumber,
-          status: 'draft',
-          submittedBy: null,
-          submittedAt: null,
-          syncedToStandings: false,
-          rows: pod.players.map(function(pl, idx) {
-            const deckInfo = getPlayerTonightDeck(pl);
-            return {
-              seat: idx + 1,
-              playerName: pl,
-              deckTitle: deckInfo ? deckInfo.deckTitle : '',
-              placement: 0,      // 0 = none, 1 = 1st (4pts), 2 = 2nd (3pts), 3 = 3rd (2pts), 4 = 4th (1pt)
-              eliminations: 0,   // +1 pt per opponent eliminated
-              challenge: false,  // +1 pt once per season
-              bonus: 0,          // custom +/- adjustment
-              notes: ''
-            };
-          })
+          key: key, season: data.season, week: data.week, tableNumber: pod.tableNumber,
+          status: 'draft', submittedBy: null, submittedAt: null, syncedToStandings: false,
+          template: template,
+          players: pod.players.map(function(pl, idx) { return { seat: idx + 1, playerName: pl, scores: {} }; })
         };
       }
       return data.podScoreSheets[key];
     }
 
-    function calculateRowScore(row) {
-      const placeMap = { 1: 4, 2: 3, 3: 2, 4: 1 };
-      const placePts = placeMap[Number(row.placement)] || 0;
-      const elimPts = Math.max(0, parseInt(row.eliminations) || 0);
-      const chPts = row.challenge ? 1 : 0;
-      const bonusPts = parseInt(row.bonus) || 0;
-      return placePts + elimPts + chPts + bonusPts;
+    function calculateSheetPlayerTotal(sheet, playerIdx) {
+      const pEntry = sheet.players[playerIdx];
+      if (!pEntry) return 0;
+      const template = sheet.template || getDefaultSantaScoreTemplate();
+      let total = 0;
+      template.forEach(function(cond) {
+        const val = Number(pEntry.scores && pEntry.scores[cond.id]) || 0;
+        total += (cond.inputType === 'custom_neg') ? -Math.abs(val) : (val * (Number(cond.points) || 0));
+      });
+      return total;
     }
 
-    function updateScoreSheetField(sheetKey, rowIdx, field, rawVal) {
+    function toggleOrStepScoreCell(sheetKey, playerIdx, condId, deltaOrBool) {
       const sheet = data.podScoreSheets && data.podScoreSheets[sheetKey];
-      if (!sheet || !sheet.rows[rowIdx]) return;
-      const podPlayers = sheet.rows.map(function(r) { return r.playerName; });
-      if (!canCurrentUserEditPodSheet(podPlayers, sheet)) return;
-
-      const row = sheet.rows[rowIdx];
-      if (field === 'placement') {
-        row.placement = parseInt(rawVal) || 0;
-      } else if (field === 'eliminations') {
-        row.eliminations = Math.max(0, Math.min(5, parseInt(rawVal) || 0));
-      } else if (field === 'challenge') {
-        row.challenge = !!rawVal;
-      } else if (field === 'bonus') {
-        row.bonus = parseInt(rawVal) || 0;
-      } else if (field === 'notes') {
-        row.notes = String(rawVal || '').slice(0, 80);
+      if (!sheet || !sheet.players[playerIdx]) return;
+      if (!canCurrentUserEditPodSheet(sheet.players.map(function(p) { return p.playerName; }), sheet)) return;
+      if (!sheet.players[playerIdx].scores) sheet.players[playerIdx].scores = {};
+      if (typeof deltaOrBool === 'boolean') {
+        sheet.players[playerIdx].scores[condId] = deltaOrBool ? 1 : 0;
+      } else {
+        const cur = Number(sheet.players[playerIdx].scores[condId]) || 0;
+        sheet.players[playerIdx].scores[condId] = Math.max(0, Math.min(99, cur + deltaOrBool));
       }
+      saveData();
+      renderScoreSheetTab();
+    }
 
+    function setCustomNegScoreCell(sheetKey, playerIdx, condId, rawVal) {
+      const sheet = data.podScoreSheets && data.podScoreSheets[sheetKey];
+      if (!sheet || !sheet.players[playerIdx]) return;
+      if (!canCurrentUserEditPodSheet(sheet.players.map(function(p) { return p.playerName; }), sheet)) return;
+      if (!sheet.players[playerIdx].scores) sheet.players[playerIdx].scores = {};
+      sheet.players[playerIdx].scores[condId] = Math.max(0, Math.min(99, Math.abs(parseInt(rawVal) || 0)));
       saveData();
       renderScoreSheetTab();
     }
@@ -6142,23 +6154,13 @@ function renderPodsHtml(pods, isAdminPreview = false) {
     function submitPodScoreSheet(sheetKey) {
       const sheet = data.podScoreSheets && data.podScoreSheets[sheetKey];
       if (!sheet) return;
-      const podPlayers = sheet.rows.map(function(r) { return r.playerName; });
-      if (!canCurrentUserEditPodSheet(podPlayers, sheet)) {
+      if (!canCurrentUserEditPodSheet(sheet.players.map(function(p) { return p.playerName; }), sheet)) {
         return alert('Only players seated in this pod (or Admin) can submit this score sheet.');
       }
-
-      if (!adminUnlocked && !confirm('Submit and lock this Pod Score Sheet? Once submitted, only the Admin can edit it.')) {
-        return;
-      }
-
-      const submitter = adminUnlocked
-        ? 'League Admin'
-        : (data.playerProfiles[currentDeckUser] ? data.playerProfiles[currentDeckUser].displayName : 'Pod Player');
-
+      if (!adminUnlocked && !confirm('Submit and archive this Pod Score Sheet? Once submitted, only Admin can edit it.')) return;
       sheet.status = 'submitted';
-      sheet.submittedBy = submitter;
+      sheet.submittedBy = adminUnlocked ? 'League Admin' : (data.playerProfiles[currentDeckUser] ? data.playerProfiles[currentDeckUser].displayName : 'Pod Player');
       sheet.submittedAt = new Date().toISOString();
-
       saveData();
       renderAll();
       alert('Pod Score Sheet submitted and archived!');
@@ -6172,40 +6174,32 @@ function renderPodsHtml(pods, isAdminPreview = false) {
       saveData();
       renderAll();
     }
-
+    // ========== BLOCK 3: STANDINGS SYNC & TEMPLATE EDITOR ==========
     function adminSyncScoreSheetToStandings(sheetKey) {
       if (!adminUnlocked) return;
       const sheet = data.podScoreSheets && data.podScoreSheets[sheetKey];
       if (!sheet) return;
 
       const wkIdx = Math.max(0, Math.min(NUM_WEEKS - 1, (sheet.week || data.week) - 1));
+      const template = sheet.template || getDefaultSantaScoreTemplate();
 
-      sheet.rows.forEach(function(row) {
-        const cleanName = (row.playerName || '').trim();
+      sheet.players.forEach(function(pEntry, pIdx) {
+        const cleanName = (pEntry.playerName || '').trim();
         if (!cleanName) return;
         const norm = cleanName.toLowerCase();
 
-        let playerObj = (data.players || []).find(function(p) {
-          return (p.name || '').trim().toLowerCase() === norm;
-        });
+        let playerObj = (data.players || []).find(function(p) { return (p.name || '').trim().toLowerCase() === norm; });
         if (!playerObj) {
-          playerObj = {
-            name: cleanName,
-            weeklyPoints: Array(NUM_WEEKS).fill(0),
-            weeklyWins: Array(NUM_WEEKS).fill(false),
-            challengeWeek: null,
-            promoPoint: false
-          };
+          playerObj = { name: cleanName, weeklyPoints: Array(NUM_WEEKS).fill(0), weeklyWins: Array(NUM_WEEKS).fill(false), challengeWeek: null, promoPoint: false };
           data.players.push(playerObj);
         }
         ensureWeekly(playerObj);
+        playerObj.weeklyPoints[wkIdx] = calculateSheetPlayerTotal(sheet, pIdx);
 
-        const total = calculateRowScore(row);
-        playerObj.weeklyPoints[wkIdx] = total;
-        if (Number(row.placement) === 1) {
+        if (template.some(function(c) { return c.isWin && (Number(pEntry.scores && pEntry.scores[c.id]) || 0) > 0; })) {
           playerObj.weeklyWins[wkIdx] = true;
         }
-        if (row.challenge && !playerObj.challengeWeek) {
+        if (template.some(function(c) { return c.isChallenge && (Number(pEntry.scores && pEntry.scores[c.id]) || 0) > 0; }) && !playerObj.challengeWeek) {
           playerObj.challengeWeek = wkIdx + 1;
         }
       });
@@ -6214,9 +6208,154 @@ function renderPodsHtml(pods, isAdminPreview = false) {
       saveData();
       renderAll();
       if (adminUnlocked) renderAdmin();
-      alert('Synced Table ' + sheet.tableNumber + ' points & winner into Week ' + (wkIdx + 1) + ' Standings!');
+      alert('Synced Table ' + sheet.tableNumber + ' totals into Week ' + (wkIdx + 1) + ' Standings!');
     }
 
+    function renderAdminScoreTemplateEditor() {
+      const wrap = document.getElementById('adminScoreTemplateRows');
+      if (!wrap) return;
+      const list = Array.isArray(data.scoreSheetTemplate) ? data.scoreSheetTemplate : getDefaultSantaScoreTemplate();
+      wrap.innerHTML = '';
+      list.forEach(function(item, idx) {
+        const row = document.createElement('div');
+        row.className = 'voter-log-row';
+        row.style.cssText = 'gap:0.5rem;flex-wrap:wrap';
+        const catBadge = document.createElement('span');
+        catBadge.className = 'badge';
+        catBadge.style.cssText = 'min-width:85px;text-align:center';
+        catBadge.textContent = item.category.toUpperCase();
+        const lblInp = document.createElement('input');
+        lblInp.type = 'text'; lblInp.className = 'tmpl-label'; lblInp.dataset.idx = idx; lblInp.value = item.label;
+        lblInp.style.cssText = 'flex:1;min-width:200px;padding:0.3rem';
+        const ptsInp = document.createElement('input');
+        ptsInp.type = 'number'; ptsInp.className = 'tmpl-pts'; ptsInp.dataset.idx = idx; ptsInp.value = item.points;
+        ptsInp.style.cssText = 'width:70px;padding:0.3rem';
+        const delBtn = document.createElement('button');
+        delBtn.type = 'button'; delBtn.className = 'btn btn-sm btn-danger'; delBtn.textContent = '✕';
+        delBtn.onclick = function() { data.scoreSheetTemplate.splice(idx, 1); renderAdminScoreTemplateEditor(); };
+        row.append(catBadge, lblInp, ptsInp, delBtn);
+        wrap.appendChild(row);
+      });
+    }
+
+    function addScoreTemplateRow(category) {
+      if (!adminUnlocked) return;
+      if (!Array.isArray(data.scoreSheetTemplate)) data.scoreSheetTemplate = getDefaultSantaScoreTemplate();
+      const isChal = category === 'challenge';
+      data.scoreSheetTemplate.push({ id: category + '_' + Date.now(), category: category, label: isChal ? 'New Challenge' : 'New Poly Rule', points: isChal ? 10 : 1, pointsLabel: isChal ? '+10' : '+1', inputType: isChal ? 'check' : 'tally', isChallenge: isChal });
+      renderAdminScoreTemplateEditor();
+    }
+
+    function saveScoreSheetTemplate() {
+      if (!adminUnlocked) return;
+      document.querySelectorAll('.tmpl-label').forEach(function(inp) { const i = +inp.dataset.idx; if (data.scoreSheetTemplate[i]) data.scoreSheetTemplate[i].label = inp.value.trim() || data.scoreSheetTemplate[i].label; });
+      document.querySelectorAll('.tmpl-pts').forEach(function(inp) { const i = +inp.dataset.idx; if (data.scoreSheetTemplate[i]) { const v = parseInt(inp.value) || 0; data.scoreSheetTemplate[i].points = v; if (data.scoreSheetTemplate[i].inputType !== 'custom_neg') data.scoreSheetTemplate[i].pointsLabel = (v >= 0 ? '+' : '') + v; } });
+      saveData(); renderScoreSheetTab(); alert('Score Sheet Template saved!');
+    }
+
+    function resetScoreSheetToSantaPreset() {
+      if (!adminUnlocked) return;
+      data.scoreSheetTemplate = getDefaultSantaScoreTemplate();
+      saveData(); renderAdminScoreTemplateEditor(); renderScoreSheetTab(); alert('Santa Season preset restored!');
+    }
+
+        // ========== BLOCK 4: PAPER SCORE SHEET VISUAL RENDERER ==========
+    function renderPaperSheetElement(sheet, canEdit) {
+      const template = sheet.template || getDefaultSantaScoreTemplate();
+      const players = sheet.players || [];
+      const wrap = document.createElement('div');
+      wrap.className = 'paper-sheet-wrap';
+
+      const instr = document.createElement('div');
+      instr.className = 'paper-sheet-instructions';
+      instr.innerHTML = 'Scoring as follows: Whenever a player “scores” a point, you put a check mark in the appropriate box according to what they scored. ' +
+        '<span class="paper-hl-red">If a player gets minus points (-X), mark the appropriate times they have subtracted points from their total.</span> ' +
+        '<span class="paper-hl-yellow">Going infinite is defined as creating the same iteration of a combination of 2 or more cards which generates an increase in advantage or resources.</span>';
+      wrap.appendChild(instr);
+
+      const table = document.createElement('table');
+      table.className = 'paper-table';
+      table.innerHTML = '<thead><tr><th class="paper-cond-col">Condition</th><th class="paper-pts-col">Points</th><th>Player 1</th><th>Player 2</th><th>Player 3</th><th>Player 4</th></tr></thead>';
+      const tbody = document.createElement('tbody');
+
+      const nameTr = document.createElement('tr');
+      nameTr.innerHTML = '<td style="text-align:center">Player Name</td><td class="paper-crossed"></td>' +
+        [0, 1, 2, 3].map(function(c) { return '<td style="text-align:center;font-weight:700">' + (players[c] ? esc(players[c].playerName) : '—') + '</td>'; }).join('');
+      tbody.appendChild(nameTr);
+
+      const cats = [
+        { key: 'mono', title: 'Mono', bCls: 'paper-cat-mono', rCls: 'paper-row-mono' },
+        { key: 'poly', title: 'Poly', bCls: 'paper-cat-poly', rCls: 'paper-row-poly' },
+        { key: 'challenge', title: 'Challenge (1 per season per player)', bCls: 'paper-cat-challenge', rCls: 'paper-row-challenge' },
+        { key: 'deduction', title: 'Deductions', bCls: 'paper-cat-deduction', rCls: 'paper-row-deduction' }
+      ];
+
+      cats.forEach(function(cat) {
+        const items = template.filter(function(i) { return i.category === cat.key; });
+        if (!items.length) return;
+        const catTr = document.createElement('tr');
+        catTr.className = 'paper-cat-banner ' + cat.bCls;
+        catTr.innerHTML = '<td colspan="6">' + esc(cat.title) + '</td>';
+        tbody.appendChild(catTr);
+
+        items.forEach(function(cond) {
+          const rTr = document.createElement('tr');
+          rTr.className = cat.rCls + (cond.isWin ? ' win-row' : '');
+          rTr.innerHTML = '<td class="paper-cond-col">' + esc(cond.label) + '</td><td class="paper-pts-col">' + esc(cond.pointsLabel) + '</td>';
+
+          for (let c = 0; c < 4; c++) {
+            const td = document.createElement('td');
+            td.style.textAlign = 'center';
+            const pl = players[c];
+            if (!pl) { td.style.opacity = '0.4'; td.textContent = '—'; rTr.appendChild(td); continue; }
+            const val = Number(pl.scores && pl.scores[cond.id]) || 0;
+
+            if (cond.inputType === 'check') {
+              if (canEdit) {
+                const chk = document.createElement('input');
+                chk.type = 'checkbox'; chk.className = 'paper-check'; chk.checked = val > 0;
+                chk.onchange = function() { toggleOrStepScoreCell(sheet.key, c, cond.id, chk.checked); };
+                td.appendChild(chk);
+              } else { td.style.fontWeight = '700'; td.textContent = val > 0 ? '✓' : ''; }
+            } else if (cond.inputType === 'custom_neg') {
+              if (canEdit) {
+                const inp = document.createElement('input');
+                inp.type = 'number'; inp.min = '0'; inp.max = '99'; inp.value = val;
+                inp.style.cssText = 'width:48px;padding:2px;background:#fff;color:#111;border:1px solid #333;text-align:center';
+                inp.onchange = function() { setCustomNegScoreCell(sheet.key, c, cond.id, inp.value); };
+                td.append('−', inp);
+              } else { td.style.fontWeight = '700'; td.textContent = val > 0 ? '−' + val : ''; }
+            } else {
+              if (canEdit) {
+                const box = document.createElement('div'); box.className = 'paper-tally-box';
+                const bDec = document.createElement('button'); bDec.type = 'button'; bDec.className = 'paper-tally-btn'; bDec.textContent = '−';
+                bDec.onclick = function() { toggleOrStepScoreCell(sheet.key, c, cond.id, -1); };
+                const sp = document.createElement('strong'); sp.style.minWidth = '18px'; sp.textContent = val;
+                const bInc = document.createElement('button'); bInc.type = 'button'; bInc.className = 'paper-tally-btn'; bInc.textContent = '+';
+                bInc.onclick = function() { toggleOrStepScoreCell(sheet.key, c, cond.id, 1); };
+                box.append(bDec, sp, bInc); td.appendChild(box);
+              } else { td.style.fontWeight = '700'; td.textContent = val > 0 ? '✓'.repeat(Math.min(val, 5)) : ''; }
+            }
+            rTr.appendChild(td);
+          }
+          tbody.appendChild(rTr);
+        });
+      });
+
+      const totTr = document.createElement('tr');
+      totTr.innerHTML = '<td style="text-align:center;font-weight:700;height:40px">Point Totals</td><td class="paper-crossed"></td>' +
+        [0, 1, 2, 3].map(function(c) { return '<td style="text-align:center;font-weight:700;font-size:1.15rem">' + (players[c] ? calculateSheetPlayerTotal(sheet, c) : '') + '</td>'; }).join('');
+      tbody.appendChild(totTr);
+      table.appendChild(tbody);
+      wrap.appendChild(table);
+
+      const wkDiv = document.createElement('div');
+      wkDiv.className = 'paper-week-footer';
+      wkDiv.innerHTML = 'Week ' + [1, 2, 3, 4, 5, 6].map(function(w) { return w === sheet.week ? '<strong style="border:1.5px solid #000;border-radius:50%;padding:1px 6px">' + w + '</strong>' : w; }).join(' ');
+      wrap.appendChild(wkDiv);
+      return wrap;
+    }
+    // ========== ARCHIVE BLOCK 1: RENDER SCORE SHEET TAB ==========
     function renderScoreSheetTab() {
       const podSel = document.getElementById('scoreSheetPodSelect');
       const badgeEl = document.getElementById('scoreSheetAccessBadge');
@@ -6236,7 +6375,7 @@ function renderPodsHtml(pods, isAdminPreview = false) {
         bodyEl.innerHTML = '';
         const p = document.createElement('p');
         p.className = 'empty';
-        p.textContent = 'No tables have been generated for Week ' + data.week + ' yet. Browse archived sheets below!';
+        p.textContent = 'No tables generated for Week ' + data.week + ' yet. Browse archived sheets below!';
         bodyEl.appendChild(p);
         renderScoreSheetArchive();
         return;
@@ -6267,26 +6406,19 @@ function renderPodsHtml(pods, isAdminPreview = false) {
       const canEdit = canCurrentUserEditPodSheet(activePod.players, sheet);
 
       if (badgeEl) {
-        if (adminUnlocked) {
-          badgeEl.textContent = '👑 Admin Edit Access';
-          badgeEl.style.color = 'var(--accent)';
-        } else if (sheet.status === 'submitted') {
-          badgeEl.textContent = '🔒 Submitted (Read-Only)';
-          badgeEl.style.color = 'var(--success)';
-        } else if (canEdit) {
-          badgeEl.textContent = '✏️ Pod Member Edit Mode';
-          badgeEl.style.color = 'var(--accent)';
-        } else {
-          badgeEl.textContent = '👁️ Spectator Read-Only';
-          badgeEl.style.color = 'var(--text-muted)';
-        }
+        if (adminUnlocked) { badgeEl.textContent = '👑 Admin Edit Access'; badgeEl.style.color = 'var(--accent)'; }
+        else if (sheet.status === 'submitted') { badgeEl.textContent = '🔒 Submitted (Read-Only)'; badgeEl.style.color = 'var(--success)'; }
+        else if (canEdit) { badgeEl.textContent = '✏️ Pod Member Edit Mode'; badgeEl.style.color = 'var(--accent)'; }
+        else { badgeEl.textContent = '👁️ Spectator Read-Only'; badgeEl.style.color = 'var(--text-muted)'; }
       }
 
       bodyEl.innerHTML = '';
-      const sheetContainer = document.createElement('div');
-      sheetContainer.innerHTML = renderPaperSheetHtml(sheet, canEdit);
-      bodyEl.appendChild(sheetContainer);
-
+      bodyEl.appendChild(renderPaperSheetElement(sheet, canEdit));
+      appendScoreSheetFooter(bodyEl, sheet, activePod, canEdit);
+      renderScoreSheetArchive();
+    }
+    // ========== ARCHIVE BLOCK 2: FOOTER, VIEWER & ARCHIVE LIST ==========
+    function appendScoreSheetFooter(bodyEl, sheet, activePod, canEdit) {
       const footerWrap = document.createElement('div');
       footerWrap.className = 'mt-2';
 
@@ -6294,47 +6426,38 @@ function renderPodsHtml(pods, isAdminPreview = false) {
         const infoDiv = document.createElement('div');
         infoDiv.className = 'muted';
         infoDiv.style.fontSize = '0.86rem';
-        let statusStr = '✅ Submitted by ' + (sheet.submittedBy || 'Pod');
-        if (sheet.submittedAt) statusStr += ' at ' + formatBoardDate(sheet.submittedAt);
-        if (sheet.syncedToStandings) statusStr += ' · Synced to Standings';
-        infoDiv.textContent = statusStr;
+        infoDiv.textContent = '✅ Submitted by ' + (sheet.submittedBy || 'Pod') +
+          (sheet.submittedAt ? ' at ' + formatBoardDate(sheet.submittedAt) : '') +
+          (sheet.syncedToStandings ? ' · Synced to Standings' : '');
         footerWrap.appendChild(infoDiv);
 
         if (adminUnlocked) {
           const btnRow = document.createElement('div');
           btnRow.className = 'flex mt-1';
-
           const syncBtn = document.createElement('button');
           syncBtn.className = 'btn btn-sm btn-primary';
           syncBtn.textContent = '📥 Sync Points to Week ' + sheet.week + ' Standings';
           syncBtn.onclick = function() { adminSyncScoreSheetToStandings(sheet.key); };
-
           const reopenBtn = document.createElement('button');
           reopenBtn.className = 'btn btn-sm';
           reopenBtn.textContent = '🔓 Reopen for Admin Edit';
           reopenBtn.onclick = function() { adminReopenPodScoreSheet(sheet.key); };
-
-          btnRow.appendChild(syncBtn);
-          btnRow.appendChild(reopenBtn);
+          btnRow.append(syncBtn, reopenBtn);
           footerWrap.appendChild(btnRow);
         }
       } else if (canEdit) {
         const actionRow = document.createElement('div');
         actionRow.className = 'flex mt-2';
         actionRow.style.justifyContent = 'space-between';
-
         const hintSpan = document.createElement('span');
         hintSpan.className = 'muted';
         hintSpan.style.fontSize = '0.82rem';
         hintSpan.textContent = 'Auto-saves every tap. Submit when the scored game finishes to lock & archive.';
-
         const subBtn = document.createElement('button');
         subBtn.className = 'btn btn-primary';
         subBtn.textContent = '✅ Submit & Archive Pod Sheet';
         subBtn.onclick = function() { submitPodScoreSheet(sheet.key); };
-
-        actionRow.appendChild(hintSpan);
-        actionRow.appendChild(subBtn);
+        actionRow.append(hintSpan, subBtn);
         footerWrap.appendChild(actionRow);
       } else {
         const roDiv = document.createElement('div');
@@ -6343,52 +6466,36 @@ function renderPodsHtml(pods, isAdminPreview = false) {
         roDiv.textContent = 'Read-only spectator view. Sign in as a player seated at Table ' + activePod.tableNumber + ' to fill out this sheet.';
         footerWrap.appendChild(roDiv);
       }
-
       bodyEl.appendChild(footerWrap);
-      renderScoreSheetArchive();
     }
 
     function viewArchivedSheetModal(sheetKey) {
       const sheet = data.podScoreSheets && data.podScoreSheets[sheetKey];
-      if (!sheet) return;
       const bodyEl = document.getElementById('activeScoreSheetBody');
-      if (!bodyEl) return;
+      if (!sheet || !bodyEl) return;
 
       bodyEl.innerHTML = '';
       const topBar = document.createElement('div');
       topBar.className = 'flex';
       topBar.style.cssText = 'justify-content:space-between;margin-bottom:0.65rem';
-
       const badge = document.createElement('span');
       badge.className = 'badge';
       badge.textContent = '🗄️ Viewing Archived Sheet (Read-Only)';
-
       const backBtn = document.createElement('button');
       backBtn.className = 'btn btn-sm';
       backBtn.textContent = '← Back to Active Pods';
       backBtn.onclick = function() { renderScoreSheetTab(); };
-
-      topBar.appendChild(badge);
-      topBar.appendChild(backBtn);
+      topBar.append(badge, backBtn);
       bodyEl.appendChild(topBar);
-
-      const sheetDiv = document.createElement('div');
-      sheetDiv.innerHTML = renderPaperSheetHtml(sheet, adminUnlocked);
-      bodyEl.appendChild(sheetDiv);
+      bodyEl.appendChild(renderPaperSheetElement(sheet, adminUnlocked));
 
       if (adminUnlocked) {
-        const adminRow = document.createElement('div');
-        adminRow.className = 'flex mt-2';
-
         const syncBtn = document.createElement('button');
-        syncBtn.className = 'btn btn-sm btn-primary';
+        syncBtn.className = 'btn btn-sm btn-primary mt-2';
         syncBtn.textContent = '📥 Sync Points to Standings';
         syncBtn.onclick = function() { adminSyncScoreSheetToStandings(sheetKey); };
-
-        adminRow.appendChild(syncBtn);
-        bodyEl.appendChild(adminRow);
+        bodyEl.appendChild(syncBtn);
       }
-
       bodyEl.scrollIntoView({ behavior: 'smooth' });
     }
 
@@ -6397,10 +6504,7 @@ function renderPodsHtml(pods, isAdminPreview = false) {
       const listEl = document.getElementById('archivedScoreSheetsList');
       if (!listEl) return;
 
-      const allSheets = Object.values(data.podScoreSheets || {}).filter(function(s) {
-        return s && s.status === 'submitted';
-      });
-
+      const allSheets = Object.values(data.podScoreSheets || {}).filter(function(s) { return s && s.status === 'submitted'; });
       const seasons = new Set([data.season]);
       allSheets.forEach(function(s) { if (s.season) seasons.add(s.season); });
 
@@ -6412,22 +6516,17 @@ function renderPodsHtml(pods, isAdminPreview = false) {
         allOpt.textContent = 'All Seasons (' + allSheets.length + ')';
         if (prev === 'ALL') allOpt.selected = true;
         filterSel.appendChild(allOpt);
-
         seasons.forEach(function(sn) {
           const opt = document.createElement('option');
-          opt.value = sn;
-          opt.textContent = sn;
+          opt.value = sn; opt.textContent = sn;
           if (sn === prev) opt.selected = true;
           filterSel.appendChild(opt);
         });
       }
 
       const activeFilter = filterSel ? filterSel.value : 'ALL';
-      const filtered = allSheets.filter(function(s) {
-        return activeFilter === 'ALL' || s.season === activeFilter;
-      }).sort(function(a, b) {
-        return (b.submittedAt || '').localeCompare(a.submittedAt || '');
-      });
+      const filtered = allSheets.filter(function(s) { return activeFilter === 'ALL' || s.season === activeFilter; })
+        .sort(function(a, b) { return (b.submittedAt || '').localeCompare(a.submittedAt || ''); });
 
       listEl.innerHTML = '';
       if (!filtered.length) {
@@ -6442,17 +6541,14 @@ function renderPodsHtml(pods, isAdminPreview = false) {
         const rowDiv = document.createElement('div');
         rowDiv.className = 'voter-log-row';
         rowDiv.style.cssText = 'flex-direction:column;align-items:stretch;gap:0.35rem';
-
         const topRow = document.createElement('div');
         topRow.className = 'flex';
         topRow.style.justifyContent = 'space-between';
-
         const titleStrong = document.createElement('strong');
         titleStrong.textContent = s.season + ' — Week ' + s.week + ' · Table ' + s.tableNumber;
 
         const btnGroup = document.createElement('div');
         btnGroup.className = 'flex';
-
         const viewBtn = document.createElement('button');
         viewBtn.className = 'btn btn-sm';
         viewBtn.textContent = '👁️ View Full Sheet';
@@ -6460,25 +6556,25 @@ function renderPodsHtml(pods, isAdminPreview = false) {
         btnGroup.appendChild(viewBtn);
 
         if (adminUnlocked) {
-		  const syncBtn = document.createElement('button');
-		  syncBtn.className = 'btn btn-sm btn-primary';
-		  syncBtn.textContent = 'Sync Standings';
-		  syncBtn.onclick = function() { adminSyncScoreSheetToStandings(s.key); };
-		  btnGroup.appendChild(syncBtn);
-		  }
-		  topRow.appendChild(titleStrong);
-		  topRow.appendChild(btnGroup);
-		  rowDiv.appendChild(topRow);
-		  const summaryDiv = document.createElement('div');
-		  summaryDiv.style.fontSize = '0.86rem';
-		  const parts = (s.players || []).map(function(pl, idx) {
-		  return pl.playerName + ': ' + calculateSheetPlayerTotal(s, idx) + ' pts';
-		  });
-			summaryDiv.textContent = parts.join(' · ');
-			rowDiv.appendChild(summaryDiv);
-			listEl.appendChild(rowDiv);
-			});
-			}
+          const syncBtn = document.createElement('button');
+          syncBtn.className = 'btn btn-sm btn-primary';
+          syncBtn.textContent = 'Sync Standings';
+          syncBtn.onclick = function() { adminSyncScoreSheetToStandings(s.key); };
+          btnGroup.appendChild(syncBtn);
+        }
+
+        topRow.append(titleStrong, btnGroup);
+        const summaryDiv = document.createElement('div');
+        summaryDiv.style.fontSize = '0.86rem';
+        summaryDiv.textContent = (s.players || []).map(function(pl, idx) {
+          return pl.playerName + ': ' + calculateSheetPlayerTotal(s, idx) + ' pts';
+        }).join(' · ');
+
+        rowDiv.append(topRow, summaryDiv);
+        listEl.appendChild(rowDiv);
+      });
+    }
+
 
      // Init
 	 loadData();
