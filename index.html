@@ -2774,7 +2774,7 @@ function renderPodsHtml(pods, isAdminPreview = false) {
         return;
       }
       
-      const prof = data.playerProfiles && data.playerProfiles[(p.name || '').trim().toLowerCase()];
+      
       
 
       const weekly = (data.pointsMode || 'weekly') === 'weekly';
@@ -2803,6 +2803,7 @@ function renderPodsHtml(pods, isAdminPreview = false) {
         const councilBadge = councilRoles.map(function(r) {
           return ' <span class="badge" title="' + esc(r.full) + '">' + esc(r.short) + '</span>';
         }).join('');
+		const prof = data.playerProfiles && data.playerProfiles[(p.name || '').trim().toLowerCase()];
 		const trophyIcons = (prof && Array.isArray(prof.badges))
         ? prof.badges.map(function(b) {
             return ' <span title="' + esc(b.label) + '" style="cursor:help">' + esc(b.icon) + '</span>';
