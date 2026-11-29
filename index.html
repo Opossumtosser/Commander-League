@@ -2545,26 +2545,63 @@ function renderPodsHtml(pods, isAdminPreview = false) {
             '<span class="badge">Season Prize Budget: ' + seasonBudgetStr + '</span>' +
             '<span class="badge">My LGS Spend: ' + mySpentStr + '</span>' +
           '</div>';
-	  const allBadges = getAllPlayerBadges(displayName);
-	  if (allBadges.length) {
-	    const trophyDiv = document.createElement('div');
-        trophyDiv.style.cssText = 'margin-top:0.65rem;padding-top:0.55rem;border-top:1px solid var(--border);display:flex;flex-wrap:wrap;gap:0.4rem;align-items:center';
-	
-        const lbl = document.createElement('span');
-        lbl.className = 'muted';
-        lbl.style.fontSize = '0.8rem';
-        lbl.textContent = '🏅 Trophy Case:';
-        trophyDiv.appendChild(lbl);
-	
-        allBadges.forEach(function(b) {
+	       const profObj = data.playerProfiles && data.playerProfiles[normName];
+      const customBadges = (profObj && Array.isArray(profObj.badges)) ? profObj.badges : [];
+      const achievements = getPlayerAchievementCatalog(displayName);
+
+      const trophySection = document.createElement('div');
+      trophySection.style.cssText = 'margin-top:0.75rem;padding-top:0.65rem;border-top:1px solid var(--border)';
+
+      if (customBadges.length) {
+        const customHeader = document.createElement('div');
+        customHeader.className = 'muted';
+        customHeader.style.cssText = 'font-size:0.8rem;font-weight:600;margin-bottom:0.35rem';
+        customHeader.textContent = '🏆 Season & Council Trophies Earned:';
+        trophySection.appendChild(customHeader);
+
+        const customRow = document.createElement('div');
+        customRow.className = 'flex';
+        customRow.style.marginBottom = '0.6rem';
+        customBadges.forEach(function(b) {
           const pill = document.createElement('span');
           pill.className = 'badge';
-          pill.style.cssText = 'border-color:var(--accent);color:var(--text);padding:0.2rem 0.6rem';
+          pill.style.cssText = 'border-color:var(--accent);background:rgba(201,162,39,0.18);color:var(--accent);padding:0.25rem 0.65rem;font-size:0.82rem';
           pill.textContent = b.icon + ' ' + b.label;
-          trophyDiv.appendChild(pill);
+          customRow.appendChild(pill);
         });
-	
-	     body.appendChild(trophyDiv);
+        trophySection.appendChild(customRow);
+      }
+
+        const achHeader = document.createElement('div');
+        achHeader.className = 'muted';
+        achHeader.style.cssText = 'font-size:0.8rem;font-weight:600;margin-bottom:0.4rem';
+        achHeader.textContent = '🎖️ League Achievements & How to Unlock:';
+        trophySection.appendChild(achHeader);
+
+       const achGrid = document.createElement('div');
+       achGrid.style.cssText = 'display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:0.45rem';
+
+       achievements.forEach(function(a) {
+          const item = document.createElement('div');
+          item.style.cssText = 'background:var(--surface);border:1px solid ' + (a.unlocked ? 'var(--success)' : 'var(--border)') + ';border-radius:8px;padding:0.45rem 0.65rem;opacity:' + (a.unlocked ? '1' : '0.72');
+
+        const top = document.createElement('div');
+        top.style.cssText = 'font-size:0.82rem;font-weight:700;color:' + (a.unlocked ? '#6cd484' : 'var(--text)');
+        top.textContent = (a.unlocked ? '✅ ' : '🔒 ') + a.icon + ' ' + a.title;
+
+        const desc = document.createElement('div');
+        desc.className = 'muted';
+        desc.style.cssText = 'font-size:0.74rem;margin-top:0.15rem';
+        desc.textContent = a.howToGet;
+
+        item.appendChild(top);
+        item.appendChild(desc);
+        achGrid.appendChild(item);
+      });
+
+      trophySection.appendChild(achGrid);
+      body.appendChild(trophySection);
+
 	   }
 
 		renderHomeTonightDeckSelector();  
@@ -2740,11 +2777,7 @@ function renderPodsHtml(pods, isAdminPreview = false) {
       }
       
       const prof = data.playerProfiles && data.playerProfiles[(p.name || '').trim().toLowerCase()];
-      const trophyIcons = (prof && Array.isArray(prof.badges))
-        ? prof.badges.map(function(b) {
-            return ' <span title="' + esc(b.label) + '" style="cursor:help">' + esc(b.icon) + '</span>';
-          }).join('')
-        : '';
+      
 
       const weekly = (data.pointsMode || 'weekly') === 'weekly';
       let head = '<th>#</th><th>Player</th>';
@@ -2772,6 +2805,11 @@ function renderPodsHtml(pods, isAdminPreview = false) {
         const councilBadge = councilRoles.map(function(r) {
           return ' <span class="badge" title="' + esc(r.full) + '">' + esc(r.short) + '</span>';
         }).join('');
+		const trophyIcons = (prof && Array.isArray(prof.badges))
+        ? prof.badges.map(function(b) {
+            return ' <span title="' + esc(b.label) + '" style="cursor:help">' + esc(b.icon) + '</span>';
+          }).join('')
+        : '';
         let row = `<tr><td class="rank ${rankClass}">${i + 1}</td><td>${esc(p.name)}${chBadge}${promoBadge}${councilBadge}${trophyIcons}<span class="muted" style="font-size:0.78rem">${tbNote}</span></td>`;
 
 
@@ -3226,43 +3264,61 @@ function renderPodsHtml(pods, isAdminPreview = false) {
       }).join('');
     }
     // ========== PERMANENT TROPHY BADGES & FUN ACHIEVEMENTS ==========
-    function getAutoAchievementsForPlayer(displayName) {
+    function getPlayerAchievementCatalog(displayName) {
       const norm = (displayName || '').trim().toLowerCase();
-      if (!norm) return [];
-      const unlocked = [];
-	  const prof = data.playerProfiles && data.playerProfiles[norm];
-	  if (prof && Array.isArray(prof.decks) && prof.decks.length >= 3) {
-	    unlocked.push({ icon: '📚', label: 'Master Deck Brewer (3+ Vault Decks)' });
-	  }
-
       const playerObj = (data.players || []).find(function(p) {
         return (p.name || '').trim().toLowerCase() === norm;
       });
+      if (playerObj) ensureWeekly(playerObj);
 
-      if (playerObj) {
-        ensureWeekly(playerObj);
-        if (playerTotalWins(playerObj) >= 3) {
-          unlocked.push({ icon: '🔥', label: 'Hat Trick (3+ Pod Wins)' });
-        }
-        if (playerObj.challengeWeek) {
-          unlocked.push({ icon: '⭐', label: 'Season Challenge Completed' });
-        }
-        if (playerObj.promoPoint) {
-          unlocked.push({ icon: '🎁', label: 'LGS Supporter' });
-        }
-      }
-
-      if (getPlayerSeasonAttendanceCount(displayName) >= NUM_WEEKS) {
-        unlocked.push({ icon: '🛡️', label: 'Iron Planeswalker (6/6 Attendance)' });
-      }
-
+      const wins = playerObj ? playerTotalWins(playerObj) : 0;
+      const att = getPlayerSeasonAttendanceCount(displayName);
+      const hasChallenge = !!(playerObj && playerObj.challengeWeek);
+      const hasPromo = !!(playerObj && playerObj.promoPoint);
       const pilotStats = computePilotPersonalDeckStats(norm);
-      if (pilotStats.borrowedWins >= 1) {
-        unlocked.push({ icon: '🃏', label: 'Borrowed Glory (Won w/ Friend\'s Deck)' });
-      }
+      const prof = data.playerProfiles && data.playerProfiles[norm];
+      const deckCount = (prof && Array.isArray(prof.decks)) ? prof.decks.length : 0;
 
-      return unlocked;
+      return [
+        {
+          icon: '🔥',
+          title: 'Hat Trick',
+          howToGet: 'Win 3 or more pods in a single 6-week season (' + wins + '/3 wins).',
+          unlocked: wins >= 3
+        },
+        {
+          icon: '🛡️',
+          title: 'Iron Planeswalker',
+          howToGet: 'Attend all 6 weeks of a 6-week season (' + att + '/6 weeks).',
+          unlocked: att >= NUM_WEEKS
+        },
+        {
+          icon: '⭐',
+          title: 'Challenge Master',
+          howToGet: 'Complete the once-per-season Commander Challenge.',
+          unlocked: hasChallenge
+        },
+        {
+          icon: '🃏',
+          title: 'Borrowed Glory',
+          howToGet: 'Win a pod while piloting another player\'s registered deck.',
+          unlocked: pilotStats.borrowedWins >= 1
+        },
+        {
+          icon: '🎁',
+          title: 'LGS Supporter',
+          howToGet: 'Purchase a league promo item at the LGS to earn a +1 Promo Point.',
+          unlocked: hasPromo
+        },
+        {
+          icon: '📚',
+          title: 'Master Deck Brewer',
+          howToGet: 'Save 3 or more decks in your Deck Vault (' + deckCount + '/3 decks).',
+          unlocked: deckCount >= 3
+        }
+      ];
     }
+
 
     function getAllPlayerBadges(displayName) {
       const norm = (displayName || '').trim().toLowerCase();
