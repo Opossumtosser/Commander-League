@@ -918,6 +918,71 @@
             <div class="flex" id="adminPostponeWeeks"></div>
             <p class="muted mt-1">Checked weeks pause league week progression so a postponed week does not skip ahead.</p>
           </div>
+		            <div class="admin-grid">
+            <div class="form-group">
+              <label>Current Season Champion Badge Preset</label>
+              <select id="adminSeasonBadgePreset" onchange="applySeasonBadgePreset(this.value)">
+                <option value="">-- Choose Theme Badge or Custom --</option>
+                <option value="🎅|Santa Season Champion">🎅 Santa Season Champion</option>
+                <option value="❄️|Winter Wonderland Champion">❄️ Winter Wonderland Champion</option>
+                <option value="💘|Valentine's Brawl Champion">💘 Valentine's Brawl Champion</option>
+                <option value="🍀|Luck of the Draw Champion">🍀 Luck of the Draw Champion</option>
+                <option value="🌸|Spring Bloom Champion">🌸 Spring Bloom Champion</option>
+                <option value="☀️|Summer Showdown Champion">☀️ Summer Showdown Champion</option>
+                <option value="🎃|Spooky Season Champion">🎃 Spooky Season Champion</option>
+                <option value="🦃|Harvest Feast Champion">🦃 Harvest Feast Champion</option>
+                <option value="🐉|Tribal Warfare Champion">🐉 Tribal Warfare Champion</option>
+                <option value="⚙️|Artifact Mastery Champion">⚙️ Artifact Mastery Champion</option>
+                <option value="Planeswalker|Planeswalkers Unite Champion">🔥 Planeswalkers Unite Champion</option>
+                <option value="💰|Budget Brews Champion">💰 Budget Brews Champion</option>
+              </select>
+            </div>
+            <div class="form-group">
+              <label>Active Season Champion Badge (Icon + Title)</label>
+              <div class="flex" style="flex-wrap:nowrap">
+                <input type="text" id="adminSeasonBadgeIcon" placeholder="🎅" maxlength="6" style="width:68px;text-align:center">
+                <input type="text" id="adminSeasonBadgeTitle" placeholder="e.g., Santa Season Champion" maxlength="55">
+              </div>
+            </div>
+          </div>
+
+          <div class="flex mt-1" style="margin-bottom:0.75rem">
+            <button type="button" class="btn btn-primary" onclick="saveMeta()">Save Meta</button>
+            <button type="button" class="btn" onclick="recalcWeekFromDate()">Recalculate Week from Start Date</button>
+            <button type="button" class="btn" style="border-color:var(--accent);color:var(--accent)" onclick="crownCurrentSeasonChampion()">🏆 Crown #1 Season Champion</button>
+          </div>
+
+          <!-- UPCOMING SEASONS QUEUE -->
+          <div style="margin-top:1.1rem;padding-top:1rem;border-top:1px solid var(--border)">
+            <h3 style="margin-bottom:0.25rem">📅 Upcoming Season Themes Queue</h3>
+            <p class="muted" style="font-size:0.84rem;margin-bottom:0.65rem">Queue up future seasons with their champion badges and dates, then click <strong>Activate</strong> when you're ready to start that season.</p>
+            <div class="admin-grid">
+              <div class="form-group">
+                <label>Queued Season Name</label>
+                <input type="text" id="queueSeasonName" placeholder="e.g., Season 2 – Tribal Warfare">
+              </div>
+              <div class="form-group">
+                <label>Champion Badge (Icon + Title)</label>
+                <div class="flex" style="flex-wrap:nowrap">
+                  <input type="text" id="queueBadgeIcon" placeholder="🐉" maxlength="6" style="width:68px;text-align:center">
+                  <input type="text" id="queueBadgeTitle" placeholder="e.g., Tribal Warfare Champion" maxlength="55">
+                </div>
+              </div>
+            </div>
+            <div class="admin-grid">
+              <div class="form-group">
+                <label>Start Date (optional)</label>
+                <input type="date" id="queueStartDate">
+              </div>
+              <div class="form-group">
+                <label>End Date (optional)</label>
+                <input type="date" id="queueEndDate">
+              </div>
+            </div>
+            <button type="button" class="btn btn-sm btn-primary" onclick="addQueuedSeason()">+ Add to Season Queue</button>
+            <div id="adminSeasonQueueList" class="mt-2"></div>
+          </div>
+
           <button class="btn btn-primary" onclick="saveMeta()">Save Meta</button>
           <button class="btn mt-1" onclick="recalcWeekFromDate()">Recalculate Week from Start Date</button>
         </div>
@@ -1006,6 +1071,44 @@
           <h2>🔑 Player Profiles &amp; PIN Reset</h2>
           <p class="muted">Reset a player's 4-digit PIN if they forget it or get locked out of their Deck Vault.</p>
           <div id="adminProfilesList"></div>
+        </div>
+        <div class="card">
+          <h2>🏅 Season Champion &amp; Achievement Badges</h2>
+          <p class="muted">Award permanent season winner badges (e.g., 🎅 Santa Season Champion) or fun achievements to any player's profile.</p>
+          <div class="admin-grid mt-1">
+            <div class="form-group">
+              <label>Player</label>
+              <select id="badgeTargetPlayer"></select>
+            </div>
+            <div class="form-group">
+              <label>Quick Preset (or type custom below)</label>
+              <select id="badgePresetSelect" onchange="applyBadgePreset(this.value)">
+                <option value="">-- Choose a Preset or Custom --</option>
+                <option value="🎅|Santa Season Champion">🎅 Santa Season Champion</option>
+                <option value="🏆|League Season Champion">🏆 League Season Champion</option>
+                <option value="💥|Boardwipe Survivor">💥 Boardwipe Survivor</option>
+                <option value="💀|First Blood">💀 First Blood</option>
+                <option value="👑|Table Monarch">👑 Table Monarch</option>
+                <option value="🎲|Chaos Gremlin">🎲 Chaos Gremlin</option>
+                <option value="🤝|Master Diplomat">🤝 Master Diplomat</option>
+                <option value="⚡|Turn-4 Menace">⚡ Turn-4 Menace</option>
+              </select>
+            </div>
+          </div>
+          <div class="admin-grid">
+            <div class="form-group">
+              <label>Badge Emoji / Icon</label>
+              <input type="text" id="badgeCustomIcon" placeholder="e.g., 🎅" maxlength="6" style="max-width:120px">
+            </div>
+            <div class="form-group">
+              <label>Badge Title &amp; Season</label>
+              <input type="text" id="badgeCustomLabel" placeholder="e.g., Santa Season Champion (Season 1)" maxlength="60">
+            </div>
+          </div>
+          <button class="btn btn-primary" onclick="awardPlayerBadge()">🏅 Award Badge to Player</button>
+
+          <h3 class="mt-2">Awarded Player Badges</h3>
+          <div id="adminAwardedBadgesList" class="mt-1"></div>
         </div>
 
         <div class="card">
@@ -1379,11 +1482,19 @@
         });
     }
     function migrateData(d) {
+    Object.values(d.playerProfiles || {}).forEach(function(prof) {
+      if (prof && !Array.isArray(prof.badges)) prof.badges = [];
+    });
+
       if (!d.leagueTitle) d.leagueTitle = DEFAULT_DATA.leagueTitle;
 	  if (typeof d.notifyWebhookUrl !== 'string') d.notifyWebhookUrl = '';
       if (!d.playerProfiles || typeof d.playerProfiles !== 'object') {
         d.playerProfiles = {};
       }
+	  if (typeof d.seasonBadgeIcon !== 'string') d.seasonBadgeIcon = '🎅';
+      if (typeof d.seasonBadgeTitle !== 'string') d.seasonBadgeTitle = 'Santa Season Champion';
+      if (!Array.isArray(d.seasonQueue)) d.seasonQueue = [];
+ 	
 	  if (!d.council || typeof d.council !== 'object') {
         d.council = {
           president: '',
@@ -2416,6 +2527,28 @@ function renderPodsHtml(pods, isAdminPreview = false) {
             '<span class="badge">Season Prize Budget: ' + seasonBudgetStr + '</span>' +
             '<span class="badge">My LGS Spend: ' + mySpentStr + '</span>' +
           '</div>';
+	  const allBadges = getAllPlayerBadges(displayName);
+	  if (allBadges.length) {
+	    const trophyDiv = document.createElement('div');
+        trophyDiv.style.cssText = 'margin-top:0.65rem;padding-top:0.55rem;border-top:1px solid var(--border);display:flex;flex-wrap:wrap;gap:0.4rem;align-items:center';
+	
+        const lbl = document.createElement('span');
+        lbl.className = 'muted';
+        lbl.style.fontSize = '0.8rem';
+        lbl.textContent = '🏅 Trophy Case:';
+        trophyDiv.appendChild(lbl);
+	
+        allBadges.forEach(function(b) {
+          const pill = document.createElement('span');
+          pill.className = 'badge';
+          pill.style.cssText = 'border-color:var(--accent);color:var(--text);padding:0.2rem 0.6rem';
+          pill.textContent = b.icon + ' ' + b.label;
+          trophyDiv.appendChild(pill);
+        });
+	
+	     body.appendChild(trophyDiv);
+	   }
+
 		renderHomeTonightDeckSelector();  
         return;
       }
@@ -2581,6 +2714,12 @@ function renderPodsHtml(pods, isAdminPreview = false) {
         return;
       }
       
+      const prof = data.playerProfiles && data.playerProfiles[(p.name || '').trim().toLowerCase()];
+      const trophyIcons = (prof && Array.isArray(prof.badges))
+        ? prof.badges.map(function(b) {
+            return ' <span title="' + esc(b.label) + '" style="cursor:help">' + esc(b.icon) + '</span>';
+          }).join('')
+        : '';
 
       const weekly = (data.pointsMode || 'weekly') === 'weekly';
       let head = '<th>#</th><th>Player</th>';
@@ -2608,7 +2747,7 @@ function renderPodsHtml(pods, isAdminPreview = false) {
         const councilBadge = councilRoles.map(function(r) {
           return ' <span class="badge" title="' + esc(r.full) + '">' + esc(r.short) + '</span>';
         }).join('');
-        let row = `<tr><td class="rank ${rankClass}">${i + 1}</td><td>${esc(p.name)}${chBadge}${promoBadge}${councilBadge}<span class="muted" style="font-size:0.78rem">${tbNote}</span></td>`;
+        let row = `<tr><td class="rank ${rankClass}">${i + 1}</td><td>${esc(p.name)}${chBadge}${promoBadge}${councilBadge}${trophyIcons}<span class="muted" style="font-size:0.78rem">${tbNote}</span></td>`;
 
 
         if (weekly) {
@@ -3061,6 +3200,169 @@ function renderPodsHtml(pods, isAdminPreview = false) {
         );
       }).join('');
     }
+    // ========== PERMANENT TROPHY BADGES & FUN ACHIEVEMENTS ==========
+    function getAutoAchievementsForPlayer(displayName) {
+      const norm = (displayName || '').trim().toLowerCase();
+      if (!norm) return [];
+      const unlocked = [];
+
+      const playerObj = (data.players || []).find(function(p) {
+        return (p.name || '').trim().toLowerCase() === norm;
+      });
+
+      if (playerObj) {
+        ensureWeekly(playerObj);
+        if (playerTotalWins(playerObj) >= 3) {
+          unlocked.push({ icon: '🔥', label: 'Hat Trick (3+ Pod Wins)' });
+        }
+        if (playerObj.challengeWeek) {
+          unlocked.push({ icon: '⭐', label: 'Season Challenge Completed' });
+        }
+        if (playerObj.promoPoint) {
+          unlocked.push({ icon: '🎁', label: 'LGS Supporter' });
+        }
+      }
+
+      if (getPlayerSeasonAttendanceCount(displayName) >= NUM_WEEKS) {
+        unlocked.push({ icon: '🛡️', label: 'Iron Planeswalker (6/6 Attendance)' });
+      }
+
+      const pilotStats = computePilotPersonalDeckStats(norm);
+      if (pilotStats.borrowedWins >= 1) {
+        unlocked.push({ icon: '🃏', label: 'Borrowed Glory (Won w/ Friend\'s Deck)' });
+      }
+
+      return unlocked;
+    }
+
+    function getAllPlayerBadges(displayName) {
+      const norm = (displayName || '').trim().toLowerCase();
+      if (!norm) return [];
+      const prof = data.playerProfiles && data.playerProfiles[norm];
+      const custom = (prof && Array.isArray(prof.badges)) ? prof.badges : [];
+      const auto = getAutoAchievementsForPlayer(displayName);
+      return custom.concat(auto);
+    }
+
+    function applyBadgePreset(val) {
+      if (!val) return;
+      const parts = val.split('|');
+      const iconInp = document.getElementById('badgeCustomIcon');
+      const labelInp = document.getElementById('badgeCustomLabel');
+      if (iconInp) iconInp.value = parts.at(0) || '🏅';
+      if (labelInp) {
+        const base = parts.at(1) || '';
+        labelInp.value = data.season ? base + ' (' + data.season + ')' : base;
+      }
+    }
+
+    function awardPlayerBadge() {
+      if (!adminUnlocked) return;
+      const targetName = (document.getElementById('badgeTargetPlayer').value || '').trim();
+      const icon = (document.getElementById('badgeCustomIcon').value || '🏅').trim();
+      const label = (document.getElementById('badgeCustomLabel').value || '').trim();
+
+      if (!targetName) return alert('Select a player first.');
+      if (!label) return alert('Enter a badge title (e.g., Santa Season Champion).');
+
+      const key = targetName.toLowerCase();
+      if (!data.playerProfiles) data.playerProfiles = {};
+      if (!data.playerProfiles[key]) {
+        data.playerProfiles[key] = {
+          displayName: targetName,
+          pin: '0000',
+          decks: [],
+          badges: []
+        };
+      }
+      if (!Array.isArray(data.playerProfiles[key].badges)) {
+        data.playerProfiles[key].badges = [];
+      }
+
+      data.playerProfiles[key].badges.push({
+        id: Date.now(),
+        icon: icon.slice(0, 6),
+        label: label.slice(0, 60),
+        awardedAt: new Date().toISOString()
+      });
+
+      document.getElementById('badgeCustomIcon').value = '';
+      document.getElementById('badgeCustomLabel').value = '';
+      document.getElementById('badgePresetSelect').value = '';
+
+      saveData();
+      renderAll();
+      renderAdminBadgesPanel();
+      alert('Awarded ' + icon + ' ' + label + ' to ' + targetName + '!');
+    }
+
+    function removePlayerBadge(profileKey, badgeId) {
+      if (!adminUnlocked) return;
+      const prof = data.playerProfiles && data.playerProfiles[profileKey];
+      if (!prof || !Array.isArray(prof.badges)) return;
+      prof.badges = prof.badges.filter(function(b) { return b.id !== badgeId; });
+      saveData();
+      renderAll();
+      renderAdminBadgesPanel();
+    }
+
+    function renderAdminBadgesPanel() {
+      const sel = document.getElementById('badgeTargetPlayer');
+      const listEl = document.getElementById('adminAwardedBadgesList');
+      if (!sel || !listEl) return;
+
+      const nameSet = new Set();
+      (data.players || []).forEach(function(p) { if (p.name) nameSet.add(p.name.trim()); });
+      Object.values(data.playerProfiles || {}).forEach(function(prof) {
+        if (prof && prof.displayName) nameSet.add(prof.displayName.trim());
+      });
+
+      const prevVal = sel.value;
+      sel.innerHTML = '';
+      const defOpt = document.createElement('option');
+      defOpt.value = '';
+      defOpt.textContent = '-- Select Player --';
+      sel.appendChild(defOpt);
+
+      [...nameSet].sort(function(a, b) { return a.localeCompare(b); }).forEach(function(n) {
+        const opt = document.createElement('option');
+        opt.value = n;
+        opt.textContent = n;
+        if (n === prevVal) opt.selected = true;
+        sel.appendChild(opt);
+      });
+
+      listEl.innerHTML = '';
+      let count = 0;
+      Object.entries(data.playerProfiles || {}).forEach(function(entry) {
+        const key = entry.at(0);
+        const prof = entry.at(1);
+        (prof.badges || []).forEach(function(b) {
+          count++;
+          const row = document.createElement('div');
+          row.className = 'voter-log-row';
+
+          const left = document.createElement('span');
+          left.textContent = b.icon + ' ' + b.label + ' — ' + (prof.displayName || key);
+
+          const delBtn = document.createElement('button');
+          delBtn.className = 'btn btn-sm btn-danger';
+          delBtn.textContent = 'Remove';
+          delBtn.onclick = function() { removePlayerBadge(key, b.id); };
+
+          row.appendChild(left);
+          row.appendChild(delBtn);
+          listEl.appendChild(row);
+        });
+      });
+
+      if (!count) {
+        const emptyP = document.createElement('p');
+        emptyP.className = 'muted';
+        emptyP.textContent = 'No custom badges awarded yet.';
+        listEl.appendChild(emptyP);
+      }
+    }
 
     function adminResetPlayerPin(profileKey) {
       if (!adminUnlocked) return;
@@ -3123,6 +3425,12 @@ function renderPodsHtml(pods, isAdminPreview = false) {
       const cfgInput = document.getElementById('firebaseConfigInput');
       if (cfgInput && cfg && !cfgInput.value) {
         cfgInput.value = JSON.stringify(cfg, null, 2);
+	  const sbIcon = document.getElementById('adminSeasonBadgeIcon');
+      const sbTitle = document.getElementById('adminSeasonBadgeTitle');
+      if (sbIcon) sbIcon.value = data.seasonBadgeIcon || '';
+      if (sbTitle) sbTitle.value = data.seasonBadgeTitle || '';
+      renderAdminSeasonQueue();
+	  
       }
       updateCloudStatus();
       renderAdminAttendanceAndTables();
@@ -3250,6 +3558,8 @@ function renderPodsHtml(pods, isAdminPreview = false) {
     function saveMeta() {
       data.leagueTitle = document.getElementById('adminLeagueTitle').value.trim() || data.leagueTitle || 'Commander League';
       data.season = document.getElementById('adminSeason').value.trim() || data.season;
+	  data.seasonBadgeIcon = (document.getElementById('adminSeasonBadgeIcon').value || '🏆').trim();
+      data.seasonBadgeTitle = (document.getElementById('adminSeasonBadgeTitle').value || '').trim();
       const startDate = document.getElementById('adminStartDate').value;
       if (startDate) data.seasonStartDate = startDate;
       const endDate = document.getElementById('adminEndDate')?.value;
@@ -5271,6 +5581,174 @@ function renderPodsHtml(pods, isAdminPreview = false) {
             }).join('')
           : '<p class="muted">No messages on the board yet.</p>';
       }
+    }
+    // ========== SEASON CHAMPION BADGE PRESETS & UPCOMING QUEUE ==========
+    function applySeasonBadgePreset(val) {
+      if (!val) return;
+      const parts = val.split('|');
+      const iconInp = document.getElementById('adminSeasonBadgeIcon');
+      const titleInp = document.getElementById('adminSeasonBadgeTitle');
+      if (iconInp) iconInp.value = parts.at(0) || '🏆';
+      if (titleInp) titleInp.value = parts.at(1) || '';
+    }
+
+    function addQueuedSeason() {
+      if (!adminUnlocked) return;
+      const name = (document.getElementById('queueSeasonName').value || '').trim();
+      const icon = (document.getElementById('queueBadgeIcon').value || '🏆').trim();
+      const badgeTitle = (document.getElementById('queueBadgeTitle').value || '').trim();
+      const startDate = document.getElementById('queueStartDate').value || '';
+      const endDate = document.getElementById('queueEndDate').value || '';
+
+      if (!name) return alert('Enter a Season Name for the queue.');
+      if (!badgeTitle) return alert('Enter a Champion Badge Title (e.g., Tribal Warfare Champion).');
+
+      if (!Array.isArray(data.seasonQueue)) data.seasonQueue = [];
+      data.seasonQueue.push({
+        id: Date.now(),
+        seasonName: name.slice(0, 60),
+        badgeIcon: icon.slice(0, 6),
+        badgeTitle: badgeTitle.slice(0, 55),
+        startDate: startDate,
+        endDate: endDate
+      });
+
+      document.getElementById('queueSeasonName').value = '';
+      document.getElementById('queueBadgeIcon').value = '';
+      document.getElementById('queueBadgeTitle').value = '';
+      document.getElementById('queueStartDate').value = '';
+      document.getElementById('queueEndDate').value = '';
+
+      saveData();
+      renderAdminSeasonQueue();
+    }
+
+    function removeQueuedSeason(id) {
+      if (!adminUnlocked) return;
+      data.seasonQueue = (data.seasonQueue || []).filter(function(q) { return q.id !== id; });
+      saveData();
+      renderAdminSeasonQueue();
+    }
+
+    function activateQueuedSeason(id) {
+      if (!adminUnlocked) return;
+      const item = (data.seasonQueue || []).find(function(q) { return q.id === id; });
+      if (!item) return;
+
+      const askReset = confirm(
+        'Activate "' + item.seasonName + '" (' + item.badgeIcon + ' ' + item.badgeTitle + ')?\n\n' +
+        'Click OK to switch to this season now (you can reset points separately or via Reset Season Cycle).'
+      );
+      if (!askReset) return;
+
+      data.season = item.seasonName;
+      data.seasonBadgeIcon = item.badgeIcon;
+      data.seasonBadgeTitle = item.badgeTitle;
+      if (item.startDate) {
+        data.seasonStartDate = item.startDate;
+        data.autoWeekLock = false;
+        data.week = calcWeekFromStartDate(item.startDate);
+      } else {
+        data.week = 1;
+      }
+      if (item.endDate) data.seasonEndDate = item.endDate;
+
+      data.seasonQueue = data.seasonQueue.filter(function(q) { return q.id !== id; });
+
+      saveData();
+      renderAll();
+      renderAdmin();
+      alert('Activated ' + data.season + ' with Champion Badge ' + data.seasonBadgeIcon + ' ' + data.seasonBadgeTitle + '!');
+    }
+
+    function crownCurrentSeasonChampion() {
+      if (!adminUnlocked) return;
+      const ranked = sortedPlayers();
+      if (!ranked.length) return alert('No players on the standings board yet.');
+
+      // Prefer highest-ranked prize-eligible player, or #1 overall if none eligible yet
+      const eligibleTop = ranked.find(function(p) { return getPlayerPrizeStatus(p.name).eligible; });
+      const defaultChamp = eligibleTop || ranked.at(0);
+
+      const champName = prompt(
+        'Award "' + (data.seasonBadgeIcon || '🏆') + ' ' + (data.seasonBadgeTitle || 'Season Champion') + ' (' + data.season + ')" to which player?',
+        defaultChamp.name
+      );
+      if (!champName || !champName.trim()) return;
+
+      const cleanName = champName.trim();
+      const key = cleanName.toLowerCase();
+      if (!data.playerProfiles) data.playerProfiles = {};
+      if (!data.playerProfiles[key]) {
+        data.playerProfiles[key] = {
+          displayName: cleanName,
+          pin: '0000',
+          decks: [],
+          badges: []
+        };
+      }
+      if (!Array.isArray(data.playerProfiles[key].badges)) {
+        data.playerProfiles[key].badges = [];
+      }
+
+      const fullLabel = (data.seasonBadgeTitle || 'Season Champion') + ' (' + data.season + ')';
+      data.playerProfiles[key].badges.push({
+        id: Date.now(),
+        icon: (data.seasonBadgeIcon || '🏆').slice(0, 6),
+        label: fullLabel.slice(0, 60),
+        awardedAt: new Date().toISOString()
+      });
+
+      saveData();
+      renderAll();
+      renderAdminBadgesPanel();
+      alert('Crowned ' + cleanName + ' with ' + (data.seasonBadgeIcon || '🏆') + ' ' + fullLabel + '!');
+    }
+
+    function renderAdminSeasonQueue() {
+      const wrap = document.getElementById('adminSeasonQueueList');
+      if (!wrap) return;
+      const list = Array.isArray(data.seasonQueue) ? data.seasonQueue : [];
+
+      wrap.innerHTML = '';
+      if (!list.length) {
+        const emptyP = document.createElement('p');
+        emptyP.className = 'muted';
+        emptyP.style.fontSize = '0.85rem';
+        emptyP.textContent = 'No upcoming seasons queued yet.';
+        wrap.appendChild(emptyP);
+        return;
+      }
+
+      list.forEach(function(item) {
+        const row = document.createElement('div');
+        row.className = 'voter-log-row';
+
+        const left = document.createElement('span');
+        const dateNote = item.startDate ? ' · Starts ' + item.startDate : '';
+        left.textContent = item.badgeIcon + ' ' + item.seasonName + ' — Badge: "' + item.badgeTitle + '"' + dateNote;
+
+        const btns = document.createElement('div');
+        btns.className = 'flex';
+
+        const actBtn = document.createElement('button');
+        actBtn.type = 'button';
+        actBtn.className = 'btn btn-sm btn-primary';
+        actBtn.textContent = '▶ Activate';
+        actBtn.onclick = function() { activateQueuedSeason(item.id); };
+
+        const delBtn = document.createElement('button');
+        delBtn.type = 'button';
+        delBtn.className = 'btn btn-sm btn-danger';
+        delBtn.textContent = '✕';
+        delBtn.onclick = function() { removeQueuedSeason(item.id); };
+
+        btns.appendChild(actBtn);
+        btns.appendChild(delBtn);
+        row.appendChild(left);
+        row.appendChild(btns);
+        wrap.appendChild(row);
+      });
     }
 
      // Init
