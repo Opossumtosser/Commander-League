@@ -505,6 +505,8 @@
         <button id="headerAccountBtn" class="btn-sm" style="border-color:var(--accent);color:var(--accent)" onclick="openWelcomeGate()">Sign In</button>
 		<button data-section="treasury" onclick="showSection('treasury')">Treasury</button>
 		<button data-section="vp" onclick="showSection('vp')">VP</button>
+		<button data-section="scoresheet" onclick="showSection('scoresheet')">Score Sheet</button>
+
 
 
       </nav>
@@ -544,7 +546,7 @@
   <main class="container">
     <!-- HOME -->
     <section id="home" class="section active">
-      <div class="week-banner">
+    <div class="week-banner">
         <div>
           <div class="label">Current Week</div>
           <div class="value" id="homeWeek">Week 1</div>
@@ -552,12 +554,10 @@
         <div>
           <div class="label">Season</div>
           <div class="value" id="homeSeason" style="font-size:1.1rem">Season 1</div>
-			      <div class="week-banner">
-        <div>
-          <div class="label">Current Week</div>
-          <div class="value" id="homeWeek">Week 1</div>
+          <div id="homeSeasonBadgePreview" style="font-size:0.85rem;color:var(--accent);margin-top:0.2rem"></div>
         </div>
-        <div>
+      </div>
+
           <div class="label">Season</div>
           <div class="value" id="homeSeason" style="font-size:1.1rem">Season 1</div>
           <div id="homeSeasonBadgePreview" style="font-size:0.85rem;color:var(--accent);margin-top:0.2rem"></div>
