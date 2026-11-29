@@ -407,6 +407,18 @@
         <div>
           <div class="label">Season</div>
           <div class="value" id="homeSeason" style="font-size:1.1rem">Season 1</div>
+			      <div class="week-banner">
+        <div>
+          <div class="label">Current Week</div>
+          <div class="value" id="homeWeek">Week 1</div>
+        </div>
+        <div>
+          <div class="label">Season</div>
+          <div class="value" id="homeSeason" style="font-size:1.1rem">Season 1</div>
+          <div id="homeSeasonBadgePreview" style="font-size:0.85rem;color:var(--accent);margin-top:0.2rem"></div>
+        </div>
+      </div>
+
         </div>
       </div>
       <!-- SIGNED-IN PLAYER PERSONAL SNAPSHOT -->
@@ -935,6 +947,12 @@
                 <option value="⚙️|Artifact Mastery Champion">⚙️ Artifact Mastery Champion</option>
                 <option value="Planeswalker|Planeswalkers Unite Champion">🔥 Planeswalkers Unite Champion</option>
                 <option value="💰|Budget Brews Champion">💰 Budget Brews Champion</option>
+				<option value="🧙‍♂️|Archmage Champion">🧙‍♂️ Archmage Champion</option>
+				<option value="🧛|Innistrad Night Champion">🧛 Innistrad Night Champion</option>
+				<option value="🏴‍☠️|Pirate Plunder Champion">🏴‍☠️ Pirate Plunder Champion</option>
+				<option value="🤖|Phyrexian Compleat Champion">🤖 Phyrexian Compleat Champion</option>
+				<option value="🎲|Chaos Draft Champion">🎲 Chaos Draft Champion</option>
+
               </select>
             </div>
             <div class="form-group">
@@ -2608,6 +2626,13 @@ function renderPodsHtml(pods, isAdminPreview = false) {
       const postNote = isWeekPostponed(data.week) ? ' (Postponed)' : '';
       document.getElementById('homeWeek').textContent = `Week ${data.week}${postNote}`;
       document.getElementById('homeSeason').textContent = data.season;
+	  const sbPreview = document.getElementById('homeSeasonBadgePreview');
+      if (sbPreview) {
+        const icon = (data.seasonBadgeIcon || '').trim();
+        const title = (data.seasonBadgeTitle || '').trim();
+        sbPreview.textContent = title ? ('Playing for: ' + (icon ? icon + ' ' : '') + title) : '';
+      }
+
 
       updateKnownPlayersDatalist();
       const checkinSub = document.getElementById('checkinSubtitle');
@@ -3205,6 +3230,10 @@ function renderPodsHtml(pods, isAdminPreview = false) {
       const norm = (displayName || '').trim().toLowerCase();
       if (!norm) return [];
       const unlocked = [];
+	  const prof = data.playerProfiles && data.playerProfiles[norm];
+	  if (prof && Array.isArray(prof.decks) && prof.decks.length >= 3) {
+	    unlocked.push({ icon: '📚', label: 'Master Deck Brewer (3+ Vault Decks)' });
+	  }
 
       const playerObj = (data.players || []).find(function(p) {
         return (p.name || '').trim().toLowerCase() === norm;
