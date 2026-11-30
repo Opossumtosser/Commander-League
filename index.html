@@ -7605,7 +7605,11 @@ function renderPodsHtml(pods, isAdminPreview = false) {
           ? prof.decks.find(function(d) { return d.id === deck.deckId; })
           : null;
 
-        if (storedDeck && Array.isArray(storedDeck.colorIdentity) && storedDeck.colorIdentity.length) {
+        const isStaleC = storedDeck && Array.isArray(storedDeck.colorIdentity) &&
+          storedDeck.colorIdentity.length === 1 && storedDeck.colorIdentity.at(0) === 'C' &&
+          !/eldrazi|kozilek|ulamog|emrakul|zhulodok|karn|hope of ghirapur|liberator/i.test(deck.commander);
+
+        if (storedDeck && Array.isArray(storedDeck.colorIdentity) && storedDeck.colorIdentity.length && !isStaleC) {
           deck.colorIdentity = storedDeck.colorIdentity;
         } else {
           deck.colorIdentity = await fetchCommanderColorIdentity(deck.commander);
@@ -7614,6 +7618,7 @@ function renderPodsHtml(pods, isAdminPreview = false) {
             updatedAny = true;
           }
         }
+
         deck.colorIdentity.forEach(function(c) {
           if (counts[c] !== undefined) counts[c]++;
         });
