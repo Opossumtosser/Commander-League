@@ -6612,7 +6612,7 @@ function renderPodsHtml(pods, isAdminPreview = false) {
         const scGrp = document.createElement('div');
         scGrp.className = 'flex';
         if (data.usePlacementPoints) {
-          [1, 2, 3, 4].forEach(function(rk) {
+          Array.of(1, 2, 3, 4).forEach(function(rk) {
             const mine = Number(sheet.players[idx].placement) === rk;
             const taken = !mine && sheet.players.some(function(pl) { return Number(pl.placement) === rk; });
             const pBtn = document.createElement('button');
@@ -6916,7 +6916,7 @@ function renderPodsHtml(pods, isAdminPreview = false) {
 
       const nameTr = document.createElement('tr');
       nameTr.innerHTML = '<td style="text-align:center">Player Name</td><td class="paper-crossed"></td>' +
-        [0, 1, 2, 3].map(function(c) { return '<td style="text-align:center;font-weight:700">' + (players[c] ? esc(players[c].playerName) : '—') + '</td>'; }).join('');
+        Array.of(0, 1, 2, 3).map(function(w) { return '<td style="text-align:center;font-weight:700">' + (players[c] ? esc(players[c].playerName) : '—') + '</td>'; }).join('');
       tbody.appendChild(nameTr);
 
       const cats = [
