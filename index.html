@@ -1454,23 +1454,28 @@
       </div>
     </section>
   </main>
-  <!-- 4-PLAYER COMMANDER LIFE, TAX & LIVE POD SCORING TRACKER -->
-  <div id="lifeTrackerOverlay" class="hidden" style="position:fixed;inset:0;background:#0a0a10;z-index:2500;overflow-y:auto;padding:0.75rem">
-    <div style="max-width:1050px;margin:0 auto">
-      <div class="flex" style="justify-content:space-between;margin-bottom:0.65rem;padding-bottom:0.5rem;border-bottom:1px solid var(--border)">
-        <div>
-          <strong style="color:var(--accent);font-size:1.1rem" id="ltHeaderTitle">⚔️ Pod Life &amp; Score Tracker</strong>
-          <span class="muted" style="font-size:0.82rem;margin-left:0.5rem" id="ltHeaderMeta"></span>
-        </div>
-        <div class="flex">
-          <button type="button" class="btn btn-sm" onclick="resetLifeTrackerGame()">🔄 Reset 40 Life</button>
-          <button type="button" class="btn btn-sm btn-primary" onclick="closeLifeTracker(true)">✅ Done &amp; View Sheet</button>
-          <button type="button" class="btn btn-sm" onclick="closeLifeTracker(false)">✕ Close</button>
-        </div>
-      </div>
-      <div id="lifeTrackerGrid" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:0.75rem"></div>
+    <!-- FULL-SCREEN LIFETAP TABLETOP TRACKER -->
+  <div id="lifeTrackerOverlay" class="lt-fullscreen hidden">
+    <div id="lifeTrackerGrid" class="lt-grid-2x2"></div>
+    <div style="display:flex;justify-content:space-around;align-items:center;padding:6px 8px;background:#111118;border-top:1px solid #2e2e42;gap:6px">
+      <button type="button" class="btn btn-sm" onclick="toggleLtTabletopFlip()">🔄 Flip Top Seats</button>
+      <button type="button" class="btn btn-sm" onclick="resetLifeTrackerGame()">40 Life</button>
+      <button type="button" class="btn btn-sm btn-primary" onclick="closeLifeTracker(true)">📝 Score Sheet</button>
+      <button type="button" class="btn btn-sm btn-danger" onclick="closeLifeTracker(false)">✕ Exit</button>
     </div>
   </div>
+
+  <!-- PLAYER COUNTERS & COMMANDER DAMAGE POPUP -->
+  <div id="ltCounterModal" class="hidden" style="position:fixed;inset:0;background:rgba(0,0,0,0.82);z-index:2600;display:flex;align-items:center;justify-content:center;padding:1rem">
+    <div class="card" style="max-width:420px;width:100%;margin:0;border-color:var(--accent)">
+      <div class="flex" style="justify-content:space-between;margin-bottom:0.65rem">
+        <h3 style="margin:0;color:var(--accent)" id="ltModalPlayerTitle">Counters &amp; Damage</h3>
+        <button type="button" class="btn btn-sm" onclick="closeLtCounterModal()">✕ Done</button>
+      </div>
+      <div id="ltModalBody"></div>
+    </div>
+  </div>
+
 
   <footer>
     Commander League Hub · <span id="footerSync">Local mode</span>
@@ -6328,6 +6333,14 @@ function renderPodsHtml(pods, isAdminPreview = false) {
     let ltActiveTable = null;
     let ltState = {};
 
+        // ========== PART 2: AUTO-FULLSCREEN & 2x2 LIFETAP RENDERER ==========
+    let ltFlipTopSeats = true;
+
+    function toggleLtTabletopFlip() {
+      ltFlipTopSeats = !ltFlipTopSeats;
+      renderLifeTracker();
+    }
+
     function openLifeTrackerForTable(tableNum) {
       const gt = data.generatedTables;
       const pods = (gt && gt.week === data.week && Array.isArray(gt.pods)) ? gt.pods : [];
@@ -6341,13 +6354,105 @@ function renderPodsHtml(pods, isAdminPreview = false) {
           return { name: pl, life: 40, tax: 0, poison: 0, energy: 0, rad: 0, exp: 0, cmdDmg: {} };
         });
       }
-      document.getElementById('lifeTrackerOverlay').classList.remove('hidden');
+
+      const ov = document.getElementById('lifeTrackerOverlay');
+      if (ov) {
+        ov.classList.remove('hidden');
+        if (ov.requestFullscreen && window.innerWidth <= 900) {
+          ov.requestFullscreen().catch(function() {});
+        }
+      }
       renderLifeTracker();
     }
 
     function closeLifeTracker(openSheetAfter) {
-      document.getElementById('lifeTrackerOverlay').classList.add('hidden');
+      if (document.fullscreenElement && document.exitFullscreen) {
+        document.exitFullscreen().catch(function() {});
+      }
+      const ov = document.getElementById('lifeTrackerOverlay');
+      if (ov) ov.classList.add('hidden');
       if (openSheetAfter && ltActiveTable) jumpToPodScoreSheet(ltActiveTable);
+    }
+
+    function renderLifeTracker() {
+      const grid = document.getElementById('lifeTrackerGrid');
+      const list = ltState[ltActiveTable];
+      if (!grid || !list) return;
+
+      const sheetKey = makeScoreSheetKey(data.season, data.week, ltActiveTable);
+      const sheet = data.podScoreSheets && data.podScoreSheets[sheetKey];
+      const canEdit = sheet ? canCurrentUserEditPodSheet(sheet.players.map(function(p) { return p.playerName; }), sheet) : false;
+      const template = (sheet && sheet.template) ? sheet.template : getDefaultSantaScoreTemplate();
+
+      grid.innerHTML = '';
+      list.forEach(function(p, idx) {
+        const lethalCmd = Object.values(p.cmdDmg || {}).some(function(d) { return d >= 21; });
+        const isDead = p.life <= 0 || p.poison >= 10 || lethalCmd;
+        const card = document.createElement('div');
+        card.className = 'lt-tap-card' + (isDead ? ' dead' : '') + ((ltFlipTopSeats && idx < 2) ? ' rotated' : '');
+        card.style.background = LT_PLAYER_THEMES[idx % LT_PLAYER_THEMES.length];
+
+        buildLtPanelContent(card, p, idx, list, sheet, sheetKey, canEdit, template, isDead);
+        grid.appendChild(card);
+      });
+    }
+    // ========== PART 3: LIFETAP PANEL CONTENT & EXCLUSIVE SCORING ==========
+    function buildLtPanelContent(card, p, idx, list, sheet, sheetKey, canEdit, template, isDead) {
+      const topHud = document.createElement('div');
+      topHud.className = 'lt-hud-top';
+      const podPts = sheet ? calculateSheetPlayerTotal(sheet, idx) : 0;
+      const nameEl = document.createElement('strong');
+      nameEl.style.cssText = 'color:#fff;font-size:0.88rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis';
+      nameEl.textContent = p.name + (isDead ? ' 💀' : '') + ' · ' + podPts + 'p';
+
+      const cntBtn = document.createElement('button');
+      cntBtn.type = 'button'; cntBtn.className = 'btn btn-sm';
+      cntBtn.style.cssText = 'padding:2px 7px;font-size:0.72rem;background:rgba(0,0,0,0.55);border-color:rgba(255,255,255,0.35);color:#fff';
+      cntBtn.textContent = '🎛️ Counters';
+      cntBtn.onclick = function(ev) { ev.stopPropagation(); openLtCounterModal(idx); };
+      topHud.append(nameEl, cntBtn);
+      card.appendChild(topHud);
+
+      const tapWrap = document.createElement('div');
+      tapWrap.className = 'lt-tap-zones';
+
+      const leftZone = document.createElement('div');
+      leftZone.className = 'lt-zone-left';
+      leftZone.textContent = '−';
+      leftZone.onclick = function() { ltAdjustStat(idx, 'life', -1); };
+
+      const rightZone = document.createElement('div');
+      rightZone.className = 'lt-zone-right';
+      rightZone.textContent = '+';
+      rightZone.onclick = function() { ltAdjustStat(idx, 'life', 1); };
+
+      const center = document.createElement('div');
+      center.className = 'lt-life-center';
+      const lifeNum = document.createElement('div');
+      lifeNum.className = 'lt-life-num';
+      lifeNum.textContent = p.life;
+      center.appendChild(lifeNum);
+
+      const tags = [];
+      if (p.tax) tags.push('Tax +' + (p.tax * 2));
+      if (p.poison) tags.push('☠️' + p.poison);
+      if (p.energy) tags.push('⚡' + p.energy);
+      if (p.rad) tags.push('☢️' + p.rad);
+      if (p.exp) tags.push('⭐' + p.exp);
+      Object.entries(p.cmdDmg || {}).forEach(function(e) {
+        if (e.at(1) > 0 && list[e.at(0)]) tags.push('⚔️' + list[e.at(0)].name.slice(0, 5) + ':' + e.at(1));
+      });
+      if (tags.length) {
+        const tagPill = document.createElement('div');
+        tagPill.style.cssText = 'font-size:0.7rem;color:#ffd966;background:rgba(0,0,0,0.6);padding:1px 7px;border-radius:999px;margin-top:3px';
+        tagPill.textContent = tags.join(' ');
+        center.appendChild(tagPill);
+      }
+
+      tapWrap.append(leftZone, rightZone, center);
+      card.appendChild(tapWrap);
+
+      appendLtBottomControls(card, sheet, sheetKey, idx, canEdit, template);
     }
 
     function resetLifeTrackerGame() {
@@ -6407,97 +6512,86 @@ function renderPodsHtml(pods, isAdminPreview = false) {
       renderLifeTracker();
     }
 
-       // ========== TAP-ZONE JS BLOCK 1: LIFETAP-STYLE LIFE PANELS ==========
-    const LT_PLAYER_THEMES = [
-      'linear-gradient(135deg, #1b3b5c 0%, #0f1f33 100%)',
-      'linear-gradient(135deg, #4a1e1e 0%, #261010 100%)',
-      'linear-gradient(135deg, #1c4228 0%, #0e2416 100%)',
-      'linear-gradient(135deg, #3c2654 0%, #1f132e 100%)'
-    ];
-
-    function renderLifeTracker() {
-      const grid = document.getElementById('lifeTrackerGrid');
-      const list = ltState[ltActiveTable];
-      if (!grid || !list) return;
-
-      const sheetKey = makeScoreSheetKey(data.season, data.week, ltActiveTable);
-      const sheet = data.podScoreSheets && data.podScoreSheets[sheetKey];
-      const canEdit = sheet ? canCurrentUserEditPodSheet(sheet.players.map(function(p) { return p.playerName; }), sheet) : false;
-      const template = (sheet && sheet.template) ? sheet.template : getDefaultSantaScoreTemplate();
-
-      document.getElementById('ltHeaderTitle').textContent = '⚔️ Table ' + ltActiveTable + ' Life & Score Tracker';
-      document.getElementById('ltHeaderMeta').textContent = canEdit ? 'Tap Left (−1) / Right (+1) · Live Scoring On' : 'Read-Only View';
-      grid.innerHTML = '';
-
-      list.forEach(function(p, idx) {
-        const lethalCmd = Object.values(p.cmdDmg || {}).some(function(d) { return d >= 21; });
-        const isDead = p.life <= 0 || p.poison >= 10 || lethalCmd;
-        const card = document.createElement('div');
-        card.className = 'lt-tap-card' + (isDead ? ' dead' : '');
-        card.style.background = LT_PLAYER_THEMES[idx % LT_PLAYER_THEMES.length];
-
-        // Top Bar: Name + Pod Points + Counters Popup Button
-        const topBar = document.createElement('div');
-        topBar.className = 'flex';
-        topBar.style.cssText = 'justify-content:space-between;padding:0.55rem 0.75rem;background:rgba(0,0,0,0.35)';
-        const podPts = sheet ? calculateSheetPlayerTotal(sheet, idx) : 0;
-        const nameSpan = document.createElement('strong');
-        nameSpan.style.cssText = 'color:#fff;font-size:1rem';
-        nameSpan.textContent = p.name + (isDead ? ' 💀' : '') + ' (' + podPts + ' pts)';
-
-        const cntBtn = document.createElement('button');
-        cntBtn.type = 'button'; cntBtn.className = 'btn btn-sm';
-        cntBtn.style.cssText = 'background:rgba(0,0,0,0.55);border-color:rgba(255,255,255,0.3);color:#fff';
-        cntBtn.textContent = '🎛️ Counters / Dmg';
-        cntBtn.onclick = function(ev) { ev.stopPropagation(); openLtCounterModal(idx); };
-        topBar.append(nameSpan, cntBtn);
-        card.appendChild(topBar);
-
-        // Lifetap Left (-1) / Right (+1) Tap Zones
-        const tapWrap = document.createElement('div');
-        tapWrap.className = 'lt-tap-zones';
-
-        const leftZone = document.createElement('div');
-        leftZone.className = 'lt-zone-left';
-        leftZone.textContent = '−';
-        leftZone.onclick = function() { ltAdjustStat(idx, 'life', -1); };
-
-        const rightZone = document.createElement('div');
-        rightZone.className = 'lt-zone-right';
-        rightZone.textContent = '+';
-        rightZone.onclick = function() { ltAdjustStat(idx, 'life', 1); };
-
-        const centerLife = document.createElement('div');
-        centerLife.className = 'lt-life-center';
-        const lifeNum = document.createElement('div');
-        lifeNum.className = 'lt-life-num';
-        lifeNum.textContent = p.life;
-        centerLife.appendChild(lifeNum);
-
-        // Active mini counter badges under life total
-        const activeTags = [];
-        if (p.tax) activeTags.push('Tax +' + (p.tax * 2));
-        if (p.poison) activeTags.push('☠️ ' + p.poison);
-        if (p.energy) activeTags.push('⚡ ' + p.energy);
-        if (p.rad) activeTags.push('☢️ ' + p.rad);
-        if (p.exp) activeTags.push('⭐ ' + p.exp);
-        Object.entries(p.cmdDmg || {}).forEach(function(e) {
-          if (e.at(1) > 0 && list[e.at(0)]) activeTags.push('⚔️' + list[e.at(0)].name.slice(0, 6) + ':' + e.at(1));
-        });
-        if (activeTags.length) {
-          const tagLine = document.createElement('div');
-          tagLine.style.cssText = 'font-size:0.75rem;color:#ffd966;background:rgba(0,0,0,0.55);padding:2px 8px;border-radius:999px;margin-top:4px';
-          tagLine.textContent = activeTags.join(' · ');
-          centerLife.appendChild(tagLine);
-        }
-
-        tapWrap.append(leftZone, rightZone, centerLife);
-        card.appendChild(tapWrap);
-
-        // Quick -5 / +5 + Exclusive Scoring Buttons Bar
-        appendLtBottomControls(card, sheet, sheetKey, idx, canEdit, template);
-        grid.appendChild(card);
-      });
+          /* LIFETAP FULL-SCREEN 2x2 TABLETOP LAYOUT */
+    .lt-fullscreen {
+      position: fixed;
+      inset: 0;
+      width: 100vw;
+      height: 100dvh;
+      background: #000;
+      z-index: 2500;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+    }
+    .lt-grid-2x2 {
+      flex: 1;
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      grid-template-rows: 1fr 1fr;
+      gap: 4px;
+      padding: 4px;
+      background: #000;
+      min-height: 0;
+    }
+    .lt-tap-card {
+      position: relative;
+      border-radius: 14px;
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      user-select: none;
+      touch-action: manipulation;
+    }
+    .lt-tap-card.rotated { transform: rotate(180deg); }
+    .lt-tap-card.dead { filter: grayscale(0.75) brightness(0.65); }
+    .lt-tap-zones {
+      position: absolute;
+      inset: 0;
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      z-index: 1;
+    }
+    .lt-zone-left, .lt-zone-right {
+      display: flex;
+      align-items: center;
+      padding: 0 12%;
+      font-size: 2rem;
+      font-weight: 800;
+      color: rgba(255,255,255,0.45);
+      cursor: pointer;
+    }
+    .lt-zone-left { justify-content: flex-start; }
+    .lt-zone-right { justify-content: flex-end; }
+    .lt-zone-left:active { background: rgba(220,50,50,0.3); }
+    .lt-zone-right:active { background: rgba(50,200,90,0.3); }
+    .lt-life-center {
+      position: absolute;
+      inset: 0;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      pointer-events: none;
+      z-index: 2;
+    }
+    .lt-life-num {
+      font-size: clamp(3.4rem, 11vw, 5.5rem);
+      font-weight: 900;
+      color: #fff;
+      text-shadow: 0 3px 16px rgba(0,0,0,0.85);
+      line-height: 1;
+    }
+    .lt-hud-top, .lt-hud-bot {
+      position: relative;
+      z-index: 3;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 6px 10px;
+      background: rgba(0,0,0,0.32);
+      gap: 4px;
     }
 
        // ========== TAP-ZONE JS BLOCK 2: BOTTOM BAR & COUNTERS POPUP ==========
