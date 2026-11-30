@@ -7570,19 +7570,37 @@ function renderPodsHtml(pods, isAdminPreview = false) {
         return;
       }
 
-      // Compute average power & bracket
       const avgPower = Math.round((catalog.reduce(function(s, d) { return s + (d.stats.power10 || 5); }, 0) / catalog.length) * 10) / 10;
       const avgBracket = Math.round((catalog.reduce(function(s, d) { return s + (d.stats.bracket || 2); }, 0) / catalog.length) * 10) / 10;
 
       const counts = { W: 0, U: 0, B: 0, R: 0, G: 0, C: 0 };
+      let updatedAny = false;
+
       for (let i = 0; i < catalog.length; i++) {
         const deck = catalog[i];
-        if (!Array.isArray(deck.colorIdentity)) {
+        const prof = data.playerProfiles && data.playerProfiles[deck.ownerKey];
+        const storedDeck = prof && Array.isArray(prof.decks)
+          ? prof.decks.find(function(d) { return d.id === deck.deckId; })
+          : null;
+
+        if (storedDeck && Array.isArray(storedDeck.colorIdentity) && storedDeck.colorIdentity.length) {
+          deck.colorIdentity = storedDeck.colorIdentity;
+        } else {
           deck.colorIdentity = await fetchCommanderColorIdentity(deck.commander);
+          if (storedDeck) {
+            storedDeck.colorIdentity = deck.colorIdentity;
+            updatedAny = true;
+          }
         }
         deck.colorIdentity.forEach(function(c) {
           if (counts[c] !== undefined) counts[c]++;
         });
+      }
+
+      if (updatedAny) {
+        saveData();
+        renderDecks();
+        return;
       }
 
       const manaMeta = [
@@ -7630,6 +7648,7 @@ function renderPodsHtml(pods, isAdminPreview = false) {
         barsEl.appendChild(row);
       });
     }
+
     // ========== LIVE OFFICIAL COMMANDER AUTOCOMPLETE (SCRYFALL) ==========
     let cmdSearchTimer = null;
     const cmdSearchCache = {};
@@ -7640,7 +7659,6 @@ function renderPodsHtml(pods, isAdminPreview = false) {
       if (!dd) return;
 
       const text = String(rawVal || '');
-      // Support Partner / Background after "+"
       const plusIdx = text.lastIndexOf('+');
       const prefix = plusIdx !== -1 ? text.slice(0, plusIdx + 1) + ' ' : '';
       const queryPart = (plusIdx !== -1 ? text.slice(plusIdx + 1) : text).trim();
@@ -7717,14 +7735,6 @@ function renderPodsHtml(pods, isAdminPreview = false) {
         dd.classList.remove('hidden');
       }, 240);
     }
-
-    document.addEventListener('click', function(ev) {
-      const dd = document.getElementById('commanderSuggestDropdown');
-      const inp = document.getElementById('newDeckCommander');
-      if (dd && ev.target !== inp && !dd.contains(ev.target)) {
-        dd.classList.add('hidden');
-      }
-    });
 
      // Init
 	 loadData();
