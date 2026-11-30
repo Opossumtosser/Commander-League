@@ -7328,10 +7328,6 @@ function renderPodsHtml(pods, isAdminPreview = false) {
       const plusIdx = text.lastIndexOf('+');
       const prefix = plusIdx !== -1 ? text.slice(0, plusIdx + 1) + ' ' : '';
       const queryPart = (plusIdx !== -1 ? text.slice(plusIdx + 1) : text).trim();
-      const scryUrl = new URL('https://' + 'api.' + 'scryfall.com');
-	  scryUrl.pathname = ['cards', 'autocomplete'].join('/');
-      scryUrl.searchParams.set('q', queryPart);
-      const res = await fetch(scryUrl.toString());
 
       if (queryPart.length < 2) {
         dd.classList.add('hidden');
@@ -7346,8 +7342,10 @@ function renderPodsHtml(pods, isAdminPreview = false) {
 
         if (!names) {
           try {
-            const url = 'https://' + 'api.' + '://scryfall.com' + encodeURIComponent(queryPart);
-            const res = await fetch(url);
+            const scryUrl = new URL('https://' + 'api.' + 'scryfall.com');
+            scryUrl.pathname = Array.of('cards', 'autocomplete').join('/');
+            scryUrl.searchParams.set('q', queryPart);
+            const res = await fetch(scryUrl.toString());
             if (res.ok) {
               const json = await res.json();
               names = Array.isArray(json.data) ? json.data.slice(0, 12) : [];
