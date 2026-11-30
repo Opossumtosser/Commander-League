@@ -653,6 +653,15 @@
       <h1>League Standings</h1>
       <p class="muted" id="standingsMeta"></p>
       <div class="card" style="overflow-x:auto">
+		        <!-- COMMANDER HALL OF FAME (TOP 3 PODIUM ARCHIVE) -->
+      <div class="card" style="margin-top:1.25rem;border-color:var(--accent)">
+        <div class="flex" style="justify-content:space-between;margin-bottom:0.65rem">
+          <h2 style="margin:0;color:var(--accent)">🏛️ Commander Hall of Fame (Top 3 Podiums)</h2>
+          <span class="muted" style="font-size:0.82rem">Permanent Past Season Champions &amp; Runners-Up</span>
+        </div>
+        <div id="hallOfFameList"></div>
+      </div>
+
         <div id="fullStandings"></div>
       </div>
     </section>
@@ -1712,6 +1721,10 @@
       if (!Array.isArray(d.scoreSheetTemplate) || !d.scoreSheetTemplate.length) {
         d.scoreSheetTemplate = getDefaultSantaScoreTemplate();
       }
+	  if (!Array.isArray(d.hallOfFame)) {
+      d.hallOfFame = [];
+      }
+
       if (!d.podScoreSheets || typeof d.podScoreSheets !== 'object') {
         d.podScoreSheets = {};
       }
@@ -2835,35 +2848,52 @@ function renderPodsHtml(pods, isAdminPreview = false) {
         trophySection.appendChild(customRow);
       }
 
-      const achHeader = document.createElement('div');
-      achHeader.className = 'muted';
-      achHeader.style.cssText = 'font-size:0.8rem;font-weight:600;margin-bottom:0.4rem';
-      achHeader.textContent = '🎖️ League Achievements & How to Unlock:';
-      trophySection.appendChild(achHeader);
-
-      const achGrid = document.createElement('div');
-      achGrid.style.cssText = 'display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:0.45rem';
-
-      achievements.forEach(function(a) {
-        const item = document.createElement('div');
-        item.style.cssText = 'background:var(--surface);border:1px solid ' + (a.unlocked ? 'var(--success)' : 'var(--border)') + ';border-radius:8px;padding:0.45rem 0.65rem;opacity:' + (a.unlocked ? '1' : '0.72');
-
-        const top = document.createElement('div');
-        top.style.cssText = 'font-size:0.82rem;font-weight:700;color:' + (a.unlocked ? '#6cd484' : 'var(--text)');
-        top.textContent = (a.unlocked ? '✅ ' : '🔒 ') + a.icon + ' ' + a.title;
-
-        const desc = document.createElement('div');
-        desc.className = 'muted';
-        desc.style.cssText = 'font-size:0.74rem;margin-top:0.15rem';
-        desc.textContent = a.howToGet;
-
-        item.appendChild(top);
-        item.appendChild(desc);
-        achGrid.appendChild(item);
-      });
-
-      trophySection.appendChild(achGrid);
-      body.appendChild(trophySection);
+	      const achHeader = document.createElement('div');
+	      achHeader.className = 'muted';
+	      achHeader.style.cssText = 'font-size:0.8rem;font-weight:600;margin-bottom:0.4rem';
+	      achHeader.textContent = '🎖️ League Achievements & How to Unlock:';
+	      trophySection.appendChild(achHeader);
+	
+	      const achGrid = document.createElement('div');
+	      achGrid.style.cssText = 'display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:0.45rem';
+	
+	      achievements.forEach(function(a) {
+	        const item = document.createElement('div');
+	        item.style.cssText = 'background:var(--surface);border:1px solid ' + (a.unlocked ? 'var(--success)' : 'var(--border)') + ';border-radius:8px;padding:0.45rem 0.65rem;opacity:' + (a.unlocked ? '1' : '0.72');
+	
+	        const top = document.createElement('div');
+	        top.style.cssText = 'font-size:0.82rem;font-weight:700;color:' + (a.unlocked ? '#6cd484' : 'var(--text)');
+	        top.textContent = (a.unlocked ? '✅ ' : '🔒 ') + a.icon + ' ' + a.title;
+	
+	        const desc = document.createElement('div');
+	        desc.className = 'muted';
+	        desc.style.cssText = 'font-size:0.74rem;margin-top:0.15rem';
+	        desc.textContent = a.howToGet;
+	
+	        item.appendChild(top);
+	        item.appendChild(desc);
+	        achGrid.appendChild(item);
+	      });
+	
+	      trophySection.appendChild(achGrid);
+	      body.appendChild(trophySection);
+	   const riv = computePlayerRivalries(normName);
+	   if (riv.nemesis || riv.target) {
+	     const rivDiv = document.createElement('div');
+	     rivDiv.style.cssText = 'margin-top:0.65rem;padding-top:0.55rem;border-top:1px solid var(--border);display:flex;gap:1rem;flex-wrap:wrap;font-size:0.84rem';
+	
+	     if (riv.nemesis) {
+	       const nemSpan = document.createElement('span');
+	       nemSpan.textContent = '😈 Nemesis: ' + riv.nemesis.name + ' (' + riv.nemesis.theirWins + 'W vs you in ' + riv.nemesis.games + ' pods)';
+	       rivDiv.appendChild(nemSpan);
+	     }
+	     if (riv.target) {
+	       const tgtSpan = document.createElement('span');
+	       tgtSpan.textContent = '🎯 Favorite Target: ' + riv.target.name + ' (' + riv.target.myWins + 'W vs them in ' + riv.target.games + ' pods)';
+	       rivDiv.appendChild(tgtSpan);
+	     }
+	     body.appendChild(rivDiv);
+   }
 
       renderHomeTonightDeckSelector();
     }
@@ -2983,6 +3013,7 @@ function renderPodsHtml(pods, isAdminPreview = false) {
     function renderStandings() {
       const postNote = isWeekPostponed(data.week) ? ' · Week postponed' : '';
       document.getElementById('standingsMeta').textContent =
+		  renderHallOfFame();
         `${data.season} · Week ${data.week}${postNote} · Prize Rule: 3+ weeks attended + Week 6 attendance`;
      
 
@@ -4417,6 +4448,11 @@ function renderPodsHtml(pods, isAdminPreview = false) {
       cmdDiv.className = 'muted';
       cmdDiv.style.fontSize = '0.84rem';
       cmdDiv.textContent = deck.commander;
+	  cmdDiv.style.cursor = 'pointer';
+      cmdDiv.style.textDecoration = 'underline';
+      cmdDiv.title = 'Click to preview Commander card art';
+      cmdDiv.onclick = function() { openCardArtPreview(deck.commander); };
+
       top.appendChild(cmdDiv);
 
       const statsWrap = document.createElement('div');
@@ -6047,6 +6083,31 @@ function renderPodsHtml(pods, isAdminPreview = false) {
         label: fullLabel.slice(0, 60),
         awardedAt: new Date().toISOString()
       });
+		   // Record Top 3 Podium in Hall of Fame (preserving true standings #1, #2, #3)
+	   const top3Podium = ranked.slice(0, 3).map(function(p, idx) {
+	     const pDeck = getPlayerTonightDeck(p.name);
+	     const prof = data.playerProfiles && data.playerProfiles[(p.name || '').trim().toLowerCase()];
+	     const activeDeck = prof && Array.isArray(prof.decks) ? prof.decks.find(function(d) { return d.active; }) : null;
+	     return {
+	       place: idx + 1,
+	       name: p.name,
+	       points: playerTotal(p),
+	       wins: playerTotalWins(p),
+	       commander: (pDeck && pDeck.commander) || (activeDeck && activeDeck.commander) || ''
+	     };
+	   });
+	
+	   if (!Array.isArray(data.hallOfFame)) data.hallOfFame = [];
+	   data.hallOfFame.unshift({
+	     id: Date.now(),
+	     season: data.season,
+	     badgeIcon: (data.seasonBadgeIcon || '🏆').slice(0, 6),
+	     badgeTitle: fullLabel,
+	     championName: cleanName,
+	     podium: top3Podium,
+	     recordedAt: new Date().toISOString()
+	   });
+
 
       saveData();
       renderAll();
@@ -6711,6 +6772,120 @@ function renderPodsHtml(pods, isAdminPreview = false) {
 
         rowDiv.append(topRow, summaryDiv);
         listEl.appendChild(rowDiv);
+      });
+    }
+    // ========== SCRYFALL CARD PREVIEW, RIVALRIES & HALL OF FAME ==========
+    function openCardArtPreview(cardName) {
+      const raw = (cardName || '').trim();
+      if (!raw) return;
+      // Handle partner commanders separated by "+" or "/"
+      const firstCard = raw.split(/\s*[+/]\s*/).at(0).trim();
+      const imgUrl = 'https://scryfall.com' + encodeURIComponent(firstCard) + '&format=image&version=normal';
+      openLightbox(imgUrl);
+    }
+
+    function computePlayerRivalries(pilotKey) {
+      const matches = Array.isArray(data.deckMatches) ? data.deckMatches : [];
+      const oppStats = {};
+
+      matches.forEach(function(m) {
+        const parts = Array.isArray(m.participants) ? m.participants : [];
+        const me = parts.find(function(pt) { return pt.playerKey === pilotKey; });
+        if (!me) return;
+
+        parts.forEach(function(opp) {
+          if (opp.playerKey === pilotKey) return;
+          if (!oppStats[opp.playerKey]) {
+            oppStats[opp.playerKey] = {
+              name: opp.playerName,
+              games: 0,
+              myWins: 0,
+              theirWins: 0
+            };
+          }
+          oppStats[opp.playerKey].games++;
+          if (me.won) oppStats[opp.playerKey].myWins++;
+          if (opp.won) oppStats[opp.playerKey].theirWins++;
+        });
+      });
+
+      const list = Object.values(oppStats);
+      let nemesis = null;
+      let target = null;
+
+      list.forEach(function(o) {
+        if (o.theirWins > 0 && (!nemesis || o.theirWins > nemesis.theirWins)) {
+          nemesis = o;
+        }
+        if (o.myWins > 0 && (!target || o.myWins > target.myWins)) {
+          target = o;
+        }
+      });
+
+      return { nemesis: nemesis, target: target };
+    }
+
+    function renderHallOfFame() {
+      const wrap = document.getElementById('hallOfFameList');
+      if (!wrap) return;
+      const entries = Array.isArray(data.hallOfFame) ? data.hallOfFame : [];
+
+      wrap.innerHTML = '';
+      if (!entries.length) {
+        const emptyP = document.createElement('p');
+        emptyP.className = 'muted';
+        emptyP.textContent = 'No past seasons archived yet. When a season ends, click "Crown #1 Season Champion" in Admin to immortalize the Top 3 podium here!';
+        wrap.appendChild(emptyP);
+        return;
+      }
+
+      const medals = ['🥇', '🥈', '🥉'];
+      entries.forEach(function(entry) {
+        const box = document.createElement('div');
+        box.style.cssText = 'background:var(--surface2);border:1px solid var(--border);border-radius:10px;padding:0.85rem 1rem;margin-bottom:0.75rem';
+
+        const head = document.createElement('div');
+        head.className = 'flex';
+        head.style.cssText = 'justify-content:space-between;margin-bottom:0.5rem';
+
+        const title = document.createElement('strong');
+        title.style.cssText = 'font-size:1.05rem;color:var(--accent)';
+        title.textContent = (entry.badgeIcon || '🏆') + ' ' + entry.season;
+
+        const badge = document.createElement('span');
+        badge.className = 'badge';
+        badge.textContent = entry.badgeTitle || 'Season Champion';
+
+        head.append(title, badge);
+        box.appendChild(head);
+
+        const podGrid = document.createElement('div');
+        podGrid.style.cssText = 'display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:0.5rem';
+
+        (entry.podium || []).slice(0, 3).forEach(function(p, idx) {
+          const card = document.createElement('div');
+          card.style.cssText = 'background:var(--surface);border:1px solid ' + (idx === 0 ? 'var(--accent)' : 'var(--border)') + ';border-radius:8px;padding:0.5rem 0.7rem';
+
+          const line1 = document.createElement('div');
+          line1.style.fontWeight = '700';
+          line1.textContent = (medals[idx] || '#' + (idx + 1)) + ' ' + p.name + ' (' + p.points + ' pts)';
+
+          card.appendChild(line1);
+
+          if (p.commander) {
+            const cmdLine = document.createElement('div');
+            cmdLine.className = 'muted';
+            cmdLine.style.cssText = 'font-size:0.78rem;cursor:pointer;text-decoration:underline;margin-top:0.15rem';
+            cmdLine.textContent = '🃏 ' + p.commander;
+            cmdLine.onclick = function() { openCardArtPreview(p.commander); };
+            card.appendChild(cmdLine);
+          }
+
+          podGrid.appendChild(card);
+        });
+
+        box.appendChild(podGrid);
+        wrap.appendChild(box);
       });
     }
 
