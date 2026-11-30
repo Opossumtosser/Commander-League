@@ -685,6 +685,7 @@
       <div class="card" id="activeScoreSheetCard" style="border-color:var(--accent)">
         <div id="activeScoreSheetBody"></div>
       </div>
+        <div id="scoreSheetSpecialCardBox" class="mt-2"></div>
 
       <!-- PERMANENT ARCHIVED SCORE SHEETS -->
       <div class="card">
@@ -1230,6 +1231,20 @@
           </div>
 
           <div id="adminScoreTemplateRows" class="mt-1"></div>
+          <div style="margin-top:0.85rem;padding-top:0.75rem;border-top:1px solid var(--border)">
+            <label style="color:var(--text);font-weight:600">🃏 Season Special Card / Emblem Image (e.g., Custom Santa Card)</label>
+            <div class="flex mt-1">
+              <input type="file" accept="image/*" onchange="uploadSeasonSpecialCard(event)" style="max-width:260px">
+              <button type="button" class="btn btn-sm btn-danger" onclick="clearSeasonSpecialCard()">Remove Card</button>
+            </div>
+            <label style="display:flex;align-items:center;gap:0.5rem;color:var(--text);cursor:pointer;margin-top:0.65rem">
+              <input type="checkbox" id="adminUsePlacementPoints" onchange="togglePlacementScoringMode(this.checked)" style="width:auto">
+              Enable +4 / +3 / +2 / +1 Placement Scoring (1st=4, 2nd=3, 3rd=2, 4th=1)
+            </label>
+          </div>
+          <div class="flex mt-2" style="padding-top:0.75rem;border-top:1px solid var(--border)">
+            <button type="button" class="btn btn-primary" onclick="adminSyncAllWeekSheets()">📥 Sync All Submitted Sheets for Current Week</button>
+          </div>
 
           <div class="flex mt-2">
             <button type="button" class="btn btn-sm" onclick="addScoreTemplateRow('mono')">+ Add Mono Row</button>
@@ -1439,6 +1454,23 @@
       </div>
     </section>
   </main>
+  <!-- 4-PLAYER COMMANDER LIFE, TAX & LIVE POD SCORING TRACKER -->
+  <div id="lifeTrackerOverlay" class="hidden" style="position:fixed;inset:0;background:#0a0a10;z-index:2500;overflow-y:auto;padding:0.75rem">
+    <div style="max-width:1050px;margin:0 auto">
+      <div class="flex" style="justify-content:space-between;margin-bottom:0.65rem;padding-bottom:0.5rem;border-bottom:1px solid var(--border)">
+        <div>
+          <strong style="color:var(--accent);font-size:1.1rem" id="ltHeaderTitle">⚔️ Pod Life &amp; Score Tracker</strong>
+          <span class="muted" style="font-size:0.82rem;margin-left:0.5rem" id="ltHeaderMeta"></span>
+        </div>
+        <div class="flex">
+          <button type="button" class="btn btn-sm" onclick="resetLifeTrackerGame()">🔄 Reset 40 Life</button>
+          <button type="button" class="btn btn-sm btn-primary" onclick="closeLifeTracker(true)">✅ Done &amp; View Sheet</button>
+          <button type="button" class="btn btn-sm" onclick="closeLifeTracker(false)">✕ Close</button>
+        </div>
+      </div>
+      <div id="lifeTrackerGrid" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:0.75rem"></div>
+    </div>
+  </div>
 
   <footer>
     Commander League Hub · <span id="footerSync">Local mode</span>
@@ -2536,8 +2568,10 @@ function renderPodsHtml(pods, isAdminPreview = false) {
     const podFooterHtml =
       '<div style="margin-top:0.6rem;padding-top:0.5rem;border-top:1px solid var(--border);display:flex;justify-content:space-between;align-items:center;gap:0.4rem;flex-wrap:wrap">' +
         '<button class="btn btn-sm ' + ((isMyPod && sheetStatus !== 'submitted') ? 'btn-primary' : '') + '" onclick="jumpToPodScoreSheet(' + pod.tableNumber + ')">' + sheetBtnLabel + '</button>' +
-        (isAdminPreview ? '<button class="btn btn-sm" onclick="recordPodGameResult(' + podIdx + ')">🏆 Quick Win Log</button>' : '') +
+        '<button class="btn btn-sm" style="border-color:var(--accent);color:var(--accent)" onclick="openLifeTrackerForTable(' + pod.tableNumber + ')">⚔️ Life &amp; Score</button>' +
+        (isAdminPreview ? '<button class="btn btn-sm" onclick="recordPodGameResult(' + podIdx + ')">🏆 Quick Win</button>' : '') +
       '</div>';
+
 
     return (
       '<div class="table-pod' + (isMyPod ? ' my-table' : '') + '">' +
@@ -3743,6 +3777,8 @@ function renderPodsHtml(pods, isAdminPreview = false) {
       document.getElementById('adminSeason').value = data.season;
       document.getElementById('adminWeek').value = data.week;
       document.getElementById('adminStartDate').value = data.seasonStartDate || '';
+	  const plChk = document.getElementById('adminUsePlacementPoints');
+      if (plChk) plChk.checked = !!data.usePlacementPoints;
       const endEl = document.getElementById('adminEndDate');
       if (endEl) endEl.value = data.seasonEndDate || '';
 	  const rulesBox = document.getElementById('adminFullRulesText');
@@ -6222,18 +6258,268 @@ function renderPodsHtml(pods, isAdminPreview = false) {
       }
       return data.podScoreSheets[key];
     }
+    // ========== JS BLOCK 2: PLACEMENT MATH, AUTO DECK SYNC & LIFE STATE ==========
+    function getPlacementBonusPoints(placementRank) {
+      if (!data.usePlacementPoints) return 0;
+      const map = { 1: 4, 2: 3, 3: 2, 4: 1 };
+      return map[Number(placementRank)] || 0;
+    }
 
     function calculateSheetPlayerTotal(sheet, playerIdx) {
       const pEntry = sheet.players[playerIdx];
       if (!pEntry) return 0;
       const template = sheet.template || getDefaultSantaScoreTemplate();
-      let total = 0;
+      let total = getPlacementBonusPoints(pEntry.placement);
       template.forEach(function(cond) {
         const val = Number(pEntry.scores && pEntry.scores[cond.id]) || 0;
         total += (cond.inputType === 'custom_neg') ? -Math.abs(val) : (val * (Number(cond.points) || 0));
       });
       return total;
     }
+
+    function adminSyncScoreSheetToStandings(sheetKey, silent) {
+      if (!adminUnlocked) return;
+      const sheet = data.podScoreSheets && data.podScoreSheets[sheetKey];
+      if (!sheet) return;
+      const wkIdx = Math.max(0, Math.min(NUM_WEEKS - 1, (sheet.week || data.week) - 1));
+      const template = sheet.template || getDefaultSantaScoreTemplate();
+      let winnerName = '';
+
+      sheet.players.forEach(function(pEntry, pIdx) {
+        const cleanName = (pEntry.playerName || '').trim();
+        if (!cleanName) return;
+        const norm = cleanName.toLowerCase();
+        let playerObj = (data.players || []).find(function(p) { return (p.name || '').trim().toLowerCase() === norm; });
+        if (!playerObj) {
+          playerObj = { name: cleanName, weeklyPoints: Array(NUM_WEEKS).fill(0), weeklyWins: Array(NUM_WEEKS).fill(false), challengeWeek: null, promoPoint: false };
+          data.players.push(playerObj);
+        }
+        ensureWeekly(playerObj);
+        playerObj.weeklyPoints[wkIdx] = calculateSheetPlayerTotal(sheet, pIdx);
+
+        const wonGame = Number(pEntry.placement) === 1 || template.some(function(c) { return c.isWin && (Number(pEntry.scores && pEntry.scores[c.id]) || 0) > 0; });
+        if (wonGame) { playerObj.weeklyWins[wkIdx] = true; winnerName = cleanName; }
+        if (template.some(function(c) { return c.isChallenge && (Number(pEntry.scores && pEntry.scores[c.id]) || 0) > 0; }) && !playerObj.challengeWeek) {
+          playerObj.challengeWeek = wkIdx + 1;
+        }
+      });
+
+      // Auto-record deck matchup stats if not already logged for this sheet
+      if (winnerName && !sheet.deckMatchRecorded) {
+        if (!Array.isArray(data.deckMatches)) data.deckMatches = [];
+        data.deckMatches.unshift({
+          id: Date.now(), week: sheet.week, tableNumber: sheet.tableNumber,
+          winnerName: winnerName, winnerKey: winnerName.toLowerCase(), date: new Date().toISOString(),
+          participants: sheet.players.map(function(pe) {
+            const dInfo = getPlayerTonightDeck(pe.playerName);
+            return { playerKey: pe.playerName.trim().toLowerCase(), playerName: pe.playerName, deckUid: dInfo ? dInfo.uid : null, deckTitle: dInfo ? dInfo.deckTitle : 'Unregistered', commander: dInfo ? dInfo.commander : '', borrowedFrom: dInfo ? dInfo.borrowedFrom : null, won: pe.playerName === winnerName };
+          })
+        });
+        sheet.deckMatchRecorded = true;
+      }
+
+      sheet.syncedToStandings = true;
+      if (!silent) {
+        saveData(); renderAll(); if (adminUnlocked) renderAdmin();
+        alert('Synced Table ' + sheet.tableNumber + ' totals & deck stats into Week ' + (wkIdx + 1) + ' Standings!');
+      }
+    }
+
+    let ltActiveTable = null;
+    let ltState = {};
+
+    function openLifeTrackerForTable(tableNum) {
+      const gt = data.generatedTables;
+      const pods = (gt && gt.week === data.week && Array.isArray(gt.pods)) ? gt.pods : [];
+      const pod = pods.find(function(p) { return p.tableNumber === tableNum; });
+      if (!pod) return alert('Pod not found for Table ' + tableNum);
+
+      ltActiveTable = tableNum;
+      ensurePodScoreSheetRecord(pod);
+      if (!ltState[tableNum]) {
+        ltState[tableNum] = pod.players.map(function(pl) {
+          return { name: pl, life: 40, tax: 0, poison: 0, energy: 0, rad: 0, exp: 0, cmdDmg: {} };
+        });
+      }
+      document.getElementById('lifeTrackerOverlay').classList.remove('hidden');
+      renderLifeTracker();
+    }
+
+    function closeLifeTracker(openSheetAfter) {
+      document.getElementById('lifeTrackerOverlay').classList.add('hidden');
+      if (openSheetAfter && ltActiveTable) jumpToPodScoreSheet(ltActiveTable);
+    }
+
+    function resetLifeTrackerGame() {
+      if (!ltActiveTable || !ltState[ltActiveTable]) return;
+      if (!confirm('Reset all players at Table ' + ltActiveTable + ' to 40 life and 0 counters?')) return;
+      ltState[ltActiveTable].forEach(function(p) { p.life = 40; p.tax = 0; p.poison = 0; p.energy = 0; p.rad = 0; p.exp = 0; p.cmdDmg = {}; });
+      renderLifeTracker();
+    }
+    // ========== JS BLOCK 3: INTERACTIVE LIFE TRACKER & EXCLUSIVE SCORING ==========
+    function ltAdjustStat(pIdx, field, delta) {
+      const list = ltState[ltActiveTable];
+      if (!list || !list[pIdx]) return;
+      if (field === 'life') list[pIdx].life += delta;
+      else if (field === 'tax') list[pIdx].tax = Math.max(0, list[pIdx].tax + delta);
+      else list[pIdx][field] = Math.max(0, (list[pIdx][field] || 0) + delta);
+      renderLifeTracker();
+    }
+
+    function ltAdjustCmdDmg(targetIdx, sourceIdx, delta) {
+      const list = ltState[ltActiveTable];
+      if (!list || !list[targetIdx]) return;
+      const cur = list[targetIdx].cmdDmg[sourceIdx] || 0;
+      const next = Math.max(0, cur + delta);
+      const actualDelta = next - cur;
+      list[targetIdx].cmdDmg[sourceIdx] = next;
+      list[targetIdx].life -= actualDelta;
+      renderLifeTracker();
+    }
+
+    function ltClaimExclusiveCondition(sheetKey, pIdx, condId, isMono) {
+      const sheet = data.podScoreSheets && data.podScoreSheets[sheetKey];
+      if (!sheet || !sheet.players[pIdx]) return;
+      const cur = Number(sheet.players[pIdx].scores && sheet.players[pIdx].scores[condId]) || 0;
+      if (isMono && cur === 0) {
+        const alreadyClaimed = sheet.players.some(function(pl, idx) {
+          return idx !== pIdx && (Number(pl.scores && pl.scores[condId]) || 0) > 0;
+        });
+        if (alreadyClaimed) return;
+      }
+      toggleOrStepScoreCell(sheetKey, pIdx, condId, isMono ? (cur === 0) : 1);
+      renderLifeTracker();
+    }
+
+    function ltSetPlacement(sheetKey, pIdx, rankNum) {
+      const sheet = data.podScoreSheets && data.podScoreSheets[sheetKey];
+      if (!sheet || !sheet.players[pIdx]) return;
+      const cur = Number(sheet.players[pIdx].placement) || 0;
+      if (cur === rankNum) {
+        sheet.players[pIdx].placement = 0;
+      } else {
+        const taken = sheet.players.some(function(pl, idx) { return idx !== pIdx && Number(pl.placement) === rankNum; });
+        if (taken) return;
+        sheet.players[pIdx].placement = rankNum;
+      }
+      saveData();
+      renderScoreSheetTab();
+      renderLifeTracker();
+    }
+
+    function renderLifeTracker() {
+      const grid = document.getElementById('lifeTrackerGrid');
+      const list = ltState[ltActiveTable];
+      if (!grid || !list) return;
+
+      const sheetKey = makeScoreSheetKey(data.season, data.week, ltActiveTable);
+      const sheet = data.podScoreSheets && data.podScoreSheets[sheetKey];
+      const canEdit = sheet ? canCurrentUserEditPodSheet(sheet.players.map(function(p) { return p.playerName; }), sheet) : false;
+      const template = (sheet && sheet.template) ? sheet.template : getDefaultSantaScoreTemplate();
+
+      document.getElementById('ltHeaderTitle').textContent = '⚔️ Table ' + ltActiveTable + ' Life & Score Tracker';
+      document.getElementById('ltHeaderMeta').textContent = canEdit ? 'Live Pod Scoring Active' : 'Read-Only View';
+      grid.innerHTML = '';
+
+      list.forEach(function(p, idx) {
+        const lethalCmd = Object.values(p.cmdDmg || {}).some(function(d) { return d >= 21; });
+        const isDead = p.life <= 0 || p.poison >= 10 || lethalCmd;
+        const card = document.createElement('div');
+        card.className = 'card';
+        card.style.cssText = 'margin:0;border:2px solid ' + (isDead ? 'var(--danger)' : 'var(--accent)') + ';opacity:' + (isDead ? '0.78' : '1');
+
+        const podPts = sheet ? calculateSheetPlayerTotal(sheet, idx) : 0;
+        const head = document.createElement('div');
+        head.className = 'flex';
+        head.style.justifyContent = 'space-between';
+        head.innerHTML = '<strong style="font-size:1.05rem">' + esc(p.name) + (isDead ? ' 💀' : '') + '</strong><span class="badge">' + podPts + ' pts</span>';
+        card.appendChild(head);
+
+        const lifeRow = document.createElement('div');
+        lifeRow.style.cssText = 'display:flex;align-items:center;justify-content:center;gap:0.4rem;margin:0.65rem 0';
+        [-5, -1, 0, 1, 5].forEach(function(step) {
+          if (step === 0) {
+            const val = document.createElement('div');
+            val.style.cssText = 'font-size:2.3rem;font-weight:800;color:var(--accent);min-width:74px;text-align:center';
+            val.textContent = p.life;
+            lifeRow.appendChild(val);
+          } else {
+            const b = document.createElement('button');
+            b.type = 'button'; b.className = 'btn btn-sm'; b.textContent = (step > 0 ? '+' : '') + step;
+            b.onclick = function() { ltAdjustStat(idx, 'life', step); };
+            lifeRow.appendChild(b);
+          }
+        });
+        card.appendChild(lifeRow);
+
+        const countersDiv = document.createElement('div');
+        countersDiv.style.cssText = 'display:grid;grid-template-columns:repeat(5,1fr);gap:4px;text-align:center;font-size:0.74rem;margin-bottom:0.55rem';
+        [['tax', 'Tax'], ['poison', 'Poison'], ['energy', 'Energy'], ['rad', 'Rad'], ['exp', 'Exp']].forEach(function(pair) {
+          const box = document.createElement('div');
+          box.style.cssText = 'background:var(--surface2);padding:4px;border-radius:6px;border:1px solid var(--border)';
+          box.innerHTML = '<div class="muted">' + pair + '</div><strong>' + (p[pair] || 0) + '</strong><div></div>';
+          const btnRow = box.lastChild;
+          const m = document.createElement('button'); m.type = 'button'; m.className = 'paper-tally-btn'; m.textContent = '−'; m.onclick = function() { ltAdjustStat(idx, pair, -1); };
+          const pl = document.createElement('button'); pl.type = 'button'; pl.className = 'paper-tally-btn'; pl.textContent = '+'; pl.onclick = function() { ltAdjustStat(idx, pair, 1); };
+          btnRow.append(m, pl);
+          countersDiv.appendChild(box);
+        });
+        card.appendChild(countersDiv);
+
+        // Commander damage taken from opponents
+        const cmdWrap = document.createElement('div');
+        cmdWrap.style.cssText = 'font-size:0.78rem;margin-bottom:0.55rem;padding-top:0.4rem;border-top:1px solid var(--border)';
+        list.forEach(function(opp, oIdx) {
+          if (oIdx === idx) return;
+          const dmg = (p.cmdDmg && p.cmdDmg[oIdx]) || 0;
+          const row = document.createElement('div');
+          row.className = 'flex'; row.style.cssText = 'justify-content:space-between;margin-bottom:3px';
+          const lbl = document.createElement('span'); lbl.textContent = 'Cmdr dmg from ' + opp.name + ': ' + dmg;
+          if (dmg >= 21) lbl.style.color = 'var(--danger)';
+          const btns = document.createElement('div'); btns.className = 'flex';
+          const b1 = document.createElement('button'); b1.type = 'button'; b1.className = 'paper-tally-btn'; b1.textContent = '−'; b1.onclick = function() { ltAdjustCmdDmg(idx, oIdx, -1); };
+          const b2 = document.createElement('button'); b2.type = 'button'; b2.className = 'paper-tally-btn'; b2.textContent = '+'; b2.onclick = function() { ltAdjustCmdDmg(idx, oIdx, 1); };
+          btns.append(b1, b2); row.append(lbl, btns); cmdWrap.appendChild(row);
+        });
+        card.appendChild(cmdWrap);
+
+        // Live Exclusive Mono / Placement Scoring Buttons
+        if (sheet && canEdit) {
+          const scoreBox = document.createElement('div');
+          scoreBox.style.cssText = 'padding-top:0.45rem;border-top:1px solid var(--border);display:flex;flex-wrap:wrap;gap:4px';
+
+          if (data.usePlacementPoints) {
+            [1, 2, 3, 4].forEach(function(rk) {
+              const mine = Number(sheet.players[idx].placement) === rk;
+              const taken = !mine && sheet.players.some(function(pl) { return Number(pl.placement) === rk; });
+              const pBtn = document.createElement('button');
+              pBtn.type = 'button'; pBtn.className = 'btn btn-sm ' + (mine ? 'btn-primary' : '');
+              pBtn.disabled = taken;
+              pBtn.textContent = rk + (rk === 1 ? 'st (+4)' : rk === 2 ? 'nd (+3)' : rk === 3 ? 'rd (+2)' : 'th (+1)');
+              pBtn.onclick = function() { ltSetPlacement(sheetKey, idx, rk); };
+              scoreBox.appendChild(pBtn);
+            });
+          }
+
+          template.filter(function(c) { return c.category === 'mono' || c.category === 'challenge'; }).forEach(function(cond) {
+            const isMono = cond.category === 'mono';
+            const mine = (Number(sheet.players[idx].scores && sheet.players[idx].scores[cond.id]) || 0) > 0;
+            const lockedOut = isMono && !mine && sheet.players.some(function(pl) { return (Number(pl.scores && pl.scores[cond.id]) || 0) > 0; });
+            const cBtn = document.createElement('button');
+            cBtn.type = 'button'; cBtn.className = 'btn btn-sm ' + (mine ? 'btn-primary' : '');
+            cBtn.disabled = lockedOut;
+            cBtn.textContent = (mine ? '✓ ' : '') + cond.label + ' (' + cond.pointsLabel + ')';
+            cBtn.onclick = function() { ltClaimExclusiveCondition(sheetKey, idx, cond.id, isMono); };
+            scoreBox.appendChild(cBtn);
+          });
+          card.appendChild(scoreBox);
+        }
+
+        grid.appendChild(card);
+      });
+    }
+
+   
 
     function toggleOrStepScoreCell(sheetKey, playerIdx, condId, deltaOrBool) {
       const sheet = data.podScoreSheets && data.podScoreSheets[sheetKey];
@@ -6284,41 +6570,7 @@ function renderPodsHtml(pods, isAdminPreview = false) {
       renderAll();
     }
     // ========== BLOCK 3: STANDINGS SYNC & TEMPLATE EDITOR ==========
-    function adminSyncScoreSheetToStandings(sheetKey) {
-      if (!adminUnlocked) return;
-      const sheet = data.podScoreSheets && data.podScoreSheets[sheetKey];
-      if (!sheet) return;
-
-      const wkIdx = Math.max(0, Math.min(NUM_WEEKS - 1, (sheet.week || data.week) - 1));
-      const template = sheet.template || getDefaultSantaScoreTemplate();
-
-      sheet.players.forEach(function(pEntry, pIdx) {
-        const cleanName = (pEntry.playerName || '').trim();
-        if (!cleanName) return;
-        const norm = cleanName.toLowerCase();
-
-        let playerObj = (data.players || []).find(function(p) { return (p.name || '').trim().toLowerCase() === norm; });
-        if (!playerObj) {
-          playerObj = { name: cleanName, weeklyPoints: Array(NUM_WEEKS).fill(0), weeklyWins: Array(NUM_WEEKS).fill(false), challengeWeek: null, promoPoint: false };
-          data.players.push(playerObj);
-        }
-        ensureWeekly(playerObj);
-        playerObj.weeklyPoints[wkIdx] = calculateSheetPlayerTotal(sheet, pIdx);
-
-        if (template.some(function(c) { return c.isWin && (Number(pEntry.scores && pEntry.scores[c.id]) || 0) > 0; })) {
-          playerObj.weeklyWins[wkIdx] = true;
-        }
-        if (template.some(function(c) { return c.isChallenge && (Number(pEntry.scores && pEntry.scores[c.id]) || 0) > 0; }) && !playerObj.challengeWeek) {
-          playerObj.challengeWeek = wkIdx + 1;
-        }
-      });
-
-      sheet.syncedToStandings = true;
-      saveData();
-      renderAll();
-      if (adminUnlocked) renderAdmin();
-      alert('Synced Table ' + sheet.tableNumber + ' totals into Week ' + (wkIdx + 1) + ' Standings!');
-    }
+    
 
     function renderAdminScoreTemplateEditor() {
       const wrap = document.getElementById('adminScoreTemplateRows');
@@ -6573,6 +6825,7 @@ function renderPodsHtml(pods, isAdminPreview = false) {
         p.className = 'empty';
         p.textContent = 'No tables generated for Week ' + data.week + ' yet. Browse archived sheets below!';
         bodyEl.appendChild(p);
+		renderSeasonSpecialCardShowcase();
         renderScoreSheetArchive();
         return;
       }
@@ -6885,6 +7138,75 @@ function renderPodsHtml(pods, isAdminPreview = false) {
       });
     }
 
+    // ========== JS BLOCK 1: SYNC ALL SHEETS, SPECIAL CARD & PLACEMENT ==========
+    function togglePlacementScoringMode(enabled) {
+      if (!adminUnlocked) return;
+      data.usePlacementPoints = !!enabled;
+      saveData();
+      renderScoreSheetTab();
+    }
+
+    function uploadSeasonSpecialCard(e) {
+      if (!adminUnlocked) return;
+      const file = e.target.files && e.target.files[0];
+      if (!file) return;
+      if (file.size > 450 * 1024) return alert('Keep card image under 450 KB for Firebase sync.');
+      const reader = new FileReader();
+      reader.onload = function() {
+        data.seasonSpecialCardUrl = reader.result;
+        saveData();
+        renderAll();
+        alert('Season Special Card uploaded!');
+      };
+      reader.readAsDataURL(file);
+      e.target.value = '';
+    }
+
+    function clearSeasonSpecialCard() {
+      if (!adminUnlocked) return;
+      data.seasonSpecialCardUrl = '';
+      saveData();
+      renderAll();
+    }
+
+    function renderSeasonSpecialCardShowcase() {
+      const box = document.getElementById('scoreSheetSpecialCardBox');
+      if (!box) return;
+      box.innerHTML = '';
+      if (!data.seasonSpecialCardUrl) return;
+
+      const wrap = document.createElement('div');
+      wrap.style.cssText = 'text-align:center;padding:0.75rem;background:var(--surface2);border:1px solid var(--border);border-radius:8px';
+      const lbl = document.createElement('div');
+      lbl.className = 'muted';
+      lbl.style.cssText = 'font-size:0.82rem;margin-bottom:0.4rem;font-weight:600';
+      lbl.textContent = '🃏 Season Special Card / Emblem (Tap to Zoom)';
+      const img = document.createElement('img');
+      img.src = data.seasonSpecialCardUrl;
+      img.alt = 'Season Special Card';
+      img.style.cssText = 'max-height:260px;border-radius:10px;cursor:pointer;box-shadow:0 4px 16px rgba(0,0,0,0.5)';
+      img.onclick = function() { openLightbox(data.seasonSpecialCardUrl); };
+      wrap.append(lbl, img);
+      box.appendChild(wrap);
+    }
+
+    function adminSyncAllWeekSheets() {
+      if (!adminUnlocked) return;
+      const sheets = Object.values(data.podScoreSheets || {}).filter(function(s) {
+        return s && s.season === data.season && s.week === data.week && s.status === 'submitted';
+      });
+      if (!sheets.length) return alert('No submitted Score Sheets found for Week ' + data.week + ' yet.');
+
+      let syncedCount = 0;
+      sheets.forEach(function(sheet) {
+        adminSyncScoreSheetToStandings(sheet.key, true);
+        syncedCount++;
+      });
+      saveData();
+      renderAll();
+      if (adminUnlocked) renderAdmin();
+      alert('Synced all ' + syncedCount + ' submitted Score Sheet(s) for Week ' + data.week + ' into Standings & Deck Stats!');
+    }
 
      // Init
 	 loadData();
