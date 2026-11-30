@@ -4731,76 +4731,7 @@ function renderPodsHtml(pods, isAdminPreview = false) {
     }
 
 
-      const isStaleC = Array.isArray(deck.colorIdentity) && deck.colorIdentity.length === 1 && deck.colorIdentity.at(0) === 'C' &&
-        !/eldrazi|kozilek|ulamog|emrakul|zhulodok|karn|hope of ghirapur|liberator/i.test(deck.commander);
-
-      if (Array.isArray(deck.colorIdentity) && deck.colorIdentity.length && !isStaleC) {
-        renderDeckColorPips(deck.colorIdentity);
-      } else {
-        fetchCommanderColorIdentity(deck.commander).then(function(cols) {
-          deck.colorIdentity = cols;
-          renderDeckColorPips(cols);
-        });
-      }
-
-
-      if (Array.isArray(deck.colorIdentity) && deck.colorIdentity.length && !(deck.colorIdentity.length === 1 && deck.colorIdentity[0] === 'C' && !/eldrazi|kozilek|ulamog|emrakul|zhulodok|karn|hope of ghirapur|liberator/i.test(deck.commander))) {
-        renderDeckColorPips(deck.colorIdentity);
-      } else {
-        fetchCommanderColorIdentity(deck.commander).then(function(cols) {
-          deck.colorIdentity = cols;
-          renderDeckColorPips(cols);
-        });
-      }
-
-      const statsWrap = document.createElement('div');
-      statsWrap.innerHTML = renderPowerWidgetHtml(deck.stats);
-      top.appendChild(statsWrap);
-      card.appendChild(top);
-
-      const actions = document.createElement('div');
-      actions.className = 'flex mt-1';
-      if (isOwnerView || adminUnlocked) {
-        const editBtn = document.createElement('button');
-        editBtn.className = 'btn btn-sm';
-        editBtn.textContent = '✏️ Edit';
-        editBtn.onclick = function() { editRegisteredDeckInfo(ownerKey, deck.id); };
-        actions.appendChild(editBtn);
-      }
-
-      if (isOwnerView && !deck.active) {
-        const setBtn = document.createElement('button');
-        setBtn.className = 'btn btn-sm btn-primary';
-        setBtn.textContent = 'Set Active';
-        setBtn.onclick = function() { setActivePlayerDeck(deck.id); };
-        actions.appendChild(setBtn);
-      }
-
-      const viewBtn = document.createElement('button');
-      viewBtn.className = 'btn btn-sm';
-      viewBtn.textContent = 'View List';
-      viewBtn.onclick = function() { viewDecklistModal(ownerKey, deck.id); };
-      actions.appendChild(viewBtn);
-
-      if (isOwnerView) {
-        const delBtn = document.createElement('button');
-        delBtn.className = 'btn btn-sm btn-danger';
-        delBtn.textContent = 'Delete';
-        delBtn.onclick = function() { deletePlayerDeck(deck.id); };
-        actions.appendChild(delBtn);
-      } else if (deck.url) {
-        const extLink = document.createElement('a');
-        extLink.className = 'btn btn-sm';
-        extLink.href = deck.url;
-        extLink.target = '_blank';
-        extLink.rel = 'noopener';
-        extLink.style.textDecoration = 'none';
-        extLink.textContent = 'External Link ↗';
-        actions.appendChild(extLink);
-      
-
-      card.appendChild(actions);
-      return card;
+    
     }
 
     function renderDecks() {
