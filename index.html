@@ -7343,11 +7343,11 @@ function renderPodsHtml(pods, isAdminPreview = false) {
     function openCardArtPreview(cardName) {
       const raw = (cardName || '').trim();
       if (!raw) return;
-      // Handle partner commanders separated by "+" or "/"
       const firstCard = raw.split(/\s*[+/]\s*/).at(0).trim();
       const imgUrl = 'https://scryfall.com' + encodeURIComponent(firstCard) + '&format=image&version=normal';
       openLightbox(imgUrl);
     }
+
 
     function computePlayerRivalries(pilotKey) {
       const matches = Array.isArray(data.deckMatches) ? data.deckMatches : [];
