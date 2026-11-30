@@ -7301,16 +7301,26 @@ function renderPodsHtml(pods, isAdminPreview = false) {
     }
 
 
-    // ========== LIVE OFFICIAL COMMANDER AUTOCOMPLETE (SCRYFALL) ==========
+       // ========== LIVE OFFICIAL COMMANDER AUTOCOMPLETE (SCRYFALL) ==========
     let cmdSearchTimer = null;
     const cmdSearchCache = {};
 
     function onCommanderInputTyped(rawVal) {
-      const dd = document.getElementById('commanderSuggestDropdown');
-      const dl = document.getElementById('commanderAutocompleteList');
-      if (!dd) return;
+      const inp = document.getElementById('newDeckCommander');
+      let dd = document.getElementById('commanderSuggestDropdown');
+      if (!inp) return;
 
-      const text = String(rawVal || '');
+      if (!dd) {
+        dd = document.createElement('div');
+        dd.id = 'commanderSuggestDropdown';
+        dd.style.cssText = 'position:absolute;left:0;right:0;top:100%;z-index:500;background:var(--surface2);border:1px solid var(--accent);border-radius:8px;max-height:220px;overflow-y:auto;box-shadow:0 8px 24px rgba(0,0,0,0.6)';
+        if (inp.parentElement) {
+          inp.parentElement.style.position = 'relative';
+          inp.parentElement.appendChild(dd);
+        }
+      }
+
+      const text = String(rawVal || inp.value || '');
       const plusIdx = text.lastIndexOf('+');
       const prefix = plusIdx !== -1 ? text.slice(0, plusIdx + 1) + ' ' : '';
       const queryPart = (plusIdx !== -1 ? text.slice(plusIdx + 1) : text).trim();
@@ -7324,72 +7334,55 @@ function renderPodsHtml(pods, isAdminPreview = false) {
       clearTimeout(cmdSearchTimer);
       cmdSearchTimer = setTimeout(async function() {
         const cacheKey = queryPart.toLowerCase();
-        let matches = cmdSearchCache[cacheKey];
+        let names = cmdSearchCache[cacheKey];
 
-        if (!matches) {
+        if (!names) {
           try {
-            const q = 'is:commander name:' + JSON.stringify(queryPart);
-            const searchBase = 'https://' + 'api.' + '://scryfall.com';
-            const res = await fetch(searchBase + encodeURIComponent(q));
-
-
+            const url = 'https://' + 'api.' + '://scryfall.com' + encodeURIComponent(queryPart);
+            const res = await fetch(url);
             if (res.ok) {
               const json = await res.json();
-              matches = (json.data || []).slice(0, 12).map(function(card) {
-                return {
-                  name: card.name,
-                  colors: (card.color_identity && card.color_identity.length) ? card.color_identity.join('') : 'C',
-                  typeLine: card.type_line || ''
-                };
-              });
+              names = Array.isArray(json.data) ? json.data.slice(0, 12) : [];
             } else {
-              matches = [];
+              names = [];
             }
           } catch (_) {
-            matches = [];
+            names = [];
           }
-          cmdSearchCache[cacheKey] = matches;
-        }
-
-        if (dl) {
-          dl.innerHTML = '';
-          matches.forEach(function(m) {
-            const opt = document.createElement('option');
-            opt.value = prefix + m.name;
-            dl.appendChild(opt);
-          });
+          cmdSearchCache[cacheKey] = names;
         }
 
         dd.innerHTML = '';
-        if (!matches.length) {
+        if (!names.length) {
           dd.classList.add('hidden');
           return;
         }
 
-        matches.forEach(function(m) {
+        names.forEach(function(cardName) {
           const item = document.createElement('div');
-          item.style.cssText = 'padding:0.5rem 0.75rem;cursor:pointer;border-bottom:1px solid var(--border);display:flex;justify-content:space-between;align-items:center;gap:0.5rem;font-size:0.88rem';
-          item.onmouseenter = function() { item.style.background = 'rgba(201,162,39,0.16)'; };
+          item.style.cssText = 'padding:0.5rem 0.75rem;cursor:pointer;border-bottom:1px solid var(--border);font-size:0.9rem;color:var(--text)';
+          item.onmouseenter = function() { item.style.background = 'rgba(201,162,39,0.2)'; };
           item.onmouseleave = function() { item.style.background = 'transparent'; };
           item.onmousedown = function(ev) {
             ev.preventDefault();
-            const inp = document.getElementById('newDeckCommander');
-            if (inp) inp.value = prefix + m.name;
+            inp.value = prefix + cardName;
             dd.classList.add('hidden');
           };
-
-          const left = document.createElement('strong');
-          left.textContent = m.name;
-          const right = document.createElement('span');
-          right.className = 'badge';
-          right.textContent = m.colors;
-
-          item.append(left, right);
+          item.textContent = cardName;
           dd.appendChild(item);
         });
         dd.classList.remove('hidden');
-      }, 240);
+      }, 200);
     }
+
+    (function bindCommanderAutocomplete() {
+      const inp = document.getElementById('newDeckCommander');
+      if (inp && !inp.dataset.acBound) {
+        inp.dataset.acBound = '1';
+        inp.addEventListener('input', function() { onCommanderInputTyped(inp.value); });
+      }
+    })();
+
 
 
      // Init
