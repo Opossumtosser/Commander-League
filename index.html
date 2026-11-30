@@ -6958,7 +6958,7 @@ function renderPodsHtml(pods, isAdminPreview = false) {
       const raw = (cardName || '').trim();
       if (!raw) return;
       const firstCard = raw.split(/\s*[+/]\s*/).at(0).trim();
-      const imgUrl = 'https://scryfall.com' + '/cards/named?fuzzy=' + encodeURIComponent(firstCard) + '&format=image&version=normal';
+      const imgUrl = 'https://' + 'api.' + 'scryfall.com/cards/named?fuzzy=' + encodeURIComponent(firstCard) + '&format=image&version=normal';
       openLightbox(imgUrl);
 
     }
@@ -7153,8 +7153,9 @@ function renderPodsHtml(pods, isAdminPreview = false) {
 
       for (let i = 0; i < names.length; i++) {
         try {
-          const url = 'https://scryfall.com' + '/cards/named?fuzzy=' + encodeURIComponent(names[i]);
-          const res = await fetch(url);
+      const url = 'https://' + 'api.' + 'scryfall.com/cards/named?fuzzy=' + encodeURIComponent(names[i]);
+      const res = await fetch(url);
+
 
           if (res.ok) {
             const cardData = await res.json();
@@ -7301,8 +7302,9 @@ function renderPodsHtml(pods, isAdminPreview = false) {
         if (!matches) {
           try {
             const q = 'is:commander name:' + JSON.stringify(queryPart);
-            const searchBase = 'https://scryfall.com' + '/cards/search?order=edhrec&q=';
+            const searchBase = 'https://' + 'api.' + '://scryfall.com';
             const res = await fetch(searchBase + encodeURIComponent(q));
+
 
             if (res.ok) {
               const json = await res.json();
