@@ -4678,6 +4678,30 @@ function renderPodsHtml(pods, isAdminPreview = false) {
       cmdDiv.onclick = function() { openCardArtPreview(deck.commander); };
 
       top.appendChild(cmdDiv);
+      const pipRow = document.createElement('div');
+      pipRow.className = 'flex';
+      pipRow.style.marginTop = '0.35rem';
+      top.appendChild(pipRow);
+
+      function renderDeckColorPips(colors) {
+        const pipColors = { W: '#f0e6d0', U: '#5b9fd4', B: '#7a6b8a', R: '#d45b4a', G: '#4a9b5e', C: '#8a8d99' };
+        pipRow.innerHTML = '';
+        (colors || []).forEach(function(code) {
+          const pip = document.createElement('span');
+          pip.style.cssText = 'display:inline-flex;align-items:center;justify-content:center;width:22px;height:22px;border-radius:50%;font-size:0.74rem;font-weight:800;border:1px solid rgba(0,0,0,0.45);background:' + (pipColors[code] || '#888') + ';color:' + (code === 'B' || code === 'R' || code === 'G' ? '#fff' : '#111');
+          pip.textContent = code;
+          pipRow.appendChild(pip);
+        });
+      }
+
+      if (Array.isArray(deck.colorIdentity) && deck.colorIdentity.length && !(deck.colorIdentity.length === 1 && deck.colorIdentity[0] === 'C' && !/eldrazi|kozilek|ulamog|emrakul|zhulodok|karn|hope of ghirapur|liberator/i.test(deck.commander))) {
+        renderDeckColorPips(deck.colorIdentity);
+      } else {
+        fetchCommanderColorIdentity(deck.commander).then(function(cols) {
+          deck.colorIdentity = cols;
+          renderDeckColorPips(cols);
+        });
+      }
 
       const statsWrap = document.createElement('div');
       statsWrap.innerHTML = renderPowerWidgetHtml(deck.stats);
