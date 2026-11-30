@@ -1207,16 +1207,33 @@
           <button class="btn btn-primary" onclick="saveFullRules()">Save Rules</button>
         </div>
         <div class="card">
+                  <div class="card">
           <h2>📝 Season Score Sheet Template Editor</h2>
-          <p class="muted">Customize the rows on the interactive Pod Score Sheet for each season. Standard Mono &amp; Deduction rules stay fixed while you edit the seasonal Poly &amp; Challenge rows.</p>
+          <p class="muted">Edit rows directly, add rows to any category, or paste/upload a new season's score sheet text to auto-fill all rows.</p>
+
+          <!-- QUICK PASTE / FILE UPLOAD AUTO-IMPORTER -->
+          <div style="background:var(--surface2);border:1px solid var(--border);border-radius:8px;padding:0.75rem;margin-bottom:0.85rem">
+            <label style="color:var(--text);font-weight:600">📄 Quick Import From Word / PDF Text or .txt File</label>
+            <p class="muted" style="font-size:0.8rem;margin-bottom:0.4rem">Copy your table text from Word/PDF and paste below (or choose a .txt/.csv file), then click <strong>Auto-Fill Rows</strong>.</p>
+            <input type="file" accept=".txt,.csv,.tsv" onchange="importScoreSheetFromFile(event)" style="margin-bottom:0.5rem">
+            <textarea id="scoreSheetPasteImportBox" rows="4" placeholder="Paste score sheet lines here (e.g., Mono, Participate In a game +1, Poly, Control Santa... +3, Challenge, Give away 5... +10, Deductions, Go infinite -X)"></textarea>
+            <button type="button" class="btn btn-sm btn-primary mt-1" onclick="parseAndFillScoreTemplate()">⚡ Auto-Fill Rows From Text</button>
+          </div>
+
           <div id="adminScoreTemplateRows" class="mt-1"></div>
+
           <div class="flex mt-2">
+            <button type="button" class="btn btn-sm" onclick="addScoreTemplateRow('mono')">+ Add Mono Row</button>
             <button type="button" class="btn btn-sm" onclick="addScoreTemplateRow('poly')">+ Add Poly Row</button>
             <button type="button" class="btn btn-sm" onclick="addScoreTemplateRow('challenge')">+ Add Challenge Row</button>
+            <button type="button" class="btn btn-sm" onclick="addScoreTemplateRow('deduction')">+ Add Deduction Row</button>
+          </div>
+          <div class="flex mt-1">
             <button type="button" class="btn btn-sm btn-primary" onclick="saveScoreSheetTemplate()">Save Score Sheet Template</button>
             <button type="button" class="btn btn-sm" onclick="resetScoreSheetToSantaPreset()">Load Santa Season Preset</button>
           </div>
         </div>
+
 
         <!-- ATTENDANCE & TABLE RANDOMIZER -->
         <div class="card">
@@ -6276,9 +6293,96 @@ function renderPodsHtml(pods, isAdminPreview = false) {
     function addScoreTemplateRow(category) {
       if (!adminUnlocked) return;
       if (!Array.isArray(data.scoreSheetTemplate)) data.scoreSheetTemplate = getDefaultSantaScoreTemplate();
-      const isChal = category === 'challenge';
-      data.scoreSheetTemplate.push({ id: category + '_' + Date.now(), category: category, label: isChal ? 'New Challenge' : 'New Poly Rule', points: isChal ? 10 : 1, pointsLabel: isChal ? '+10' : '+1', inputType: isChal ? 'check' : 'tally', isChallenge: isChal });
+
+      const presets = {
+        mono: { label: 'New Mono Condition', points: 1, pointsLabel: '+1', inputType: 'check' },
+        poly: { label: 'New Poly Condition', points: 1, pointsLabel: '+1', inputType: 'tally' },
+        challenge: { label: 'New Season Challenge', points: 10, pointsLabel: '+10', inputType: 'check', isChallenge: true },
+        deduction: { label: 'New Deduction Penalty', points: -2, pointsLabel: '-2', inputType: 'tally' }
+      };
+      const cfg = presets[category] || presets.poly;
+
+      data.scoreSheetTemplate.push({
+        id: category + '_' + Date.now() + '_' + Math.floor(Math.random() * 1000),
+        category: category,
+        label: cfg.label,
+        points: cfg.points,
+        pointsLabel: cfg.pointsLabel,
+        inputType: cfg.inputType,
+        isChallenge: !!cfg.isChallenge
+      });
       renderAdminScoreTemplateEditor();
+    }
+
+    function importScoreSheetFromFile(e) {
+      const file = e.target.files && e.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = function() {
+        const box = document.getElementById('scoreSheetPasteImportBox');
+        if (box) box.value = String(reader.result || '');
+        parseAndFillScoreTemplate();
+      };
+      reader.readAsText(file);
+      e.target.value = '';
+    }
+
+    function parseAndFillScoreTemplate() {
+      if (!adminUnlocked) return;
+      const box = document.getElementById('scoreSheetPasteImportBox');
+      const raw = (box ? box.value : '').trim();
+      if (!raw) return alert('Paste your score sheet text or upload a .txt/.csv file first.');
+
+      const lines = raw.split(/\r?\n/).map(function(l) { return l.replace(/\|/g, ' ').trim(); }).filter(Boolean);
+      let currentCat = 'mono';
+      const parsedRows = [];
+
+      lines.forEach(function(line, idx) {
+        const lower = line.toLowerCase();
+        // Skip header/footer boilerplate
+        if (/^(scoring as follows|condition\s+points|player name|point totals|week\s+1)/i.test(lower)) return;
+
+        // Detect category headings
+        if (/^mono\b/i.test(lower)) { currentCat = 'mono'; return; }
+        if (/^poly\b/i.test(lower)) { currentCat = 'poly'; return; }
+        if (/^challenge\b/i.test(lower)) { currentCat = 'challenge'; return; }
+        if (/^deductions?\b/i.test(lower)) { currentCat = 'deduction'; return; }
+
+        // Match trailing point token like +1, +3, +10, -2, -X
+        const match = line.match(/^(.*?)\s+([+-]\d+|-x)\s*$/i);
+        if (!match) return;
+
+        const label = match.at(1).trim();
+        const token = match.at(2).toUpperCase();
+        if (!label) return;
+
+        const isCustomNeg = token === '-X';
+        const pts = isCustomNeg ? -1 : (parseInt(token) || 0);
+        const isWin = currentCat === 'mono' && /\bwin\b/i.test(label);
+        const isChallenge = currentCat === 'challenge';
+
+        parsedRows.push({
+          id: currentCat + '_' + Date.now() + '_' + idx,
+          category: currentCat,
+          label: label,
+          points: pts,
+          pointsLabel: token,
+          inputType: isCustomNeg ? 'custom_neg' : ((currentCat === 'mono' || isChallenge) ? 'check' : 'tally'),
+          isWin: isWin,
+          isChallenge: isChallenge
+        });
+      });
+
+      if (!parsedRows.length) {
+        return alert('Could not detect any condition + point rows (e.g., "Win the game +3"). Make sure each condition ends with its point value like +1, +3, -2, or -X.');
+      }
+
+      data.scoreSheetTemplate = parsedRows;
+      if (box) box.value = '';
+      saveData();
+      renderAdminScoreTemplateEditor();
+      renderScoreSheetTab();
+      alert('Imported ' + parsedRows.length + ' scoring rows across Mono, Poly, Challenge, and Deductions!');
     }
 
     function saveScoreSheetTemplate() {
