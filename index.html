@@ -6984,9 +6984,12 @@ function renderPodsHtml(pods, isAdminPreview = false) {
     function openCardArtPreview(cardName) {
       const raw = (cardName || '').trim();
       if (!raw) return;
-      const firstCard = raw.split(/\s*[+/]\s*/).at(0).trim();
-      const imgUrl = 'https://' + 'api.' + 'scryfall.com/cards/named?fuzzy=' + encodeURIComponent(firstCard) + '&format=image&version=normal';
-      openLightbox(imgUrl);
+      const scryUrl = new URL('https://' + 'api.' + 'scryfall.com');
+      scryUrl.pathname = ['cards', 'named'].join('/');
+      scryUrl.searchParams.set('fuzzy', firstCard);
+      scryUrl.searchParams.set('format', 'image');
+      scryUrl.searchParams.set('version', 'normal');
+      openLightbox(scryUrl.toString());
 
     }
 
@@ -7180,9 +7183,10 @@ function renderPodsHtml(pods, isAdminPreview = false) {
 
       for (let i = 0; i < names.length; i++) {
         try {
-      const url = 'https://' + 'api.' + 'scryfall.com/cards/named?fuzzy=' + encodeURIComponent(names[i]);
-      const res = await fetch(url);
-
+       const scryUrl = new URL('https://' + 'api.' + 'scryfall.com');
+        scryUrl.pathname = ['cards', 'named'].join('/');
+        scryUrl.searchParams.set('fuzzy', names[i]);
+        const res = await fetch(scryUrl.toString());
 
           if (res.ok) {
             const cardData = await res.json();
@@ -7324,6 +7328,10 @@ function renderPodsHtml(pods, isAdminPreview = false) {
       const plusIdx = text.lastIndexOf('+');
       const prefix = plusIdx !== -1 ? text.slice(0, plusIdx + 1) + ' ' : '';
       const queryPart = (plusIdx !== -1 ? text.slice(plusIdx + 1) : text).trim();
+      const scryUrl = new URL('https://' + 'api.' + 'scryfall.com');
+	  scryUrl.pathname = ['cards', 'autocomplete'].join('/');
+      scryUrl.searchParams.set('q', queryPart);
+      const res = await fetch(scryUrl.toString());
 
       if (queryPart.length < 2) {
         dd.classList.add('hidden');
