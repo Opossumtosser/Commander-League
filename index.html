@@ -6329,19 +6329,37 @@ function renderPodsHtml(pods, isAdminPreview = false) {
     function ensurePodScoreSheetRecord(pod) {
       const key = makeScoreSheetKey(data.season, data.week, pod.tableNumber);
       if (!data.podScoreSheets) data.podScoreSheets = {};
-      if (!data.podScoreSheets[key]) {
+      let sheet = data.podScoreSheets[key];
+
+      if (!sheet) {
         const template = Array.isArray(data.scoreSheetTemplate) && data.scoreSheetTemplate.length
           ? JSON.parse(JSON.stringify(data.scoreSheetTemplate))
           : getDefaultSantaScoreTemplate();
-        data.podScoreSheets[key] = {
+        sheet = {
           key: key, season: data.season, week: data.week, tableNumber: pod.tableNumber,
           status: 'draft', submittedBy: null, submittedAt: null, syncedToStandings: false,
           template: template,
           players: pod.players.map(function(pl, idx) { return { seat: idx + 1, playerName: pl, scores: {} }; })
         };
+        data.podScoreSheets[key] = sheet;
       }
-      return data.podScoreSheets[key];
+
+      // Upgrade any legacy sheet.rows structure so sheet.players is always valid
+      if (!Array.isArray(sheet.players)) {
+        const legacy = Array.isArray(sheet.rows) ? sheet.rows : [];
+        sheet.players = pod.players.map(function(pl, idx) {
+          const old = legacy[idx] || {};
+          return {
+            seat: idx + 1,
+            playerName: old.playerName || pl,
+            placement: old.placement || 0,
+            scores: old.scores || {}
+          };
+        });
+      }
+      return sheet;
     }
+
     // ========== JS BLOCK 2: PLACEMENT MATH, AUTO DECK SYNC & LIFE STATE ==========
     function getPlacementBonusPoints(placementRank) {
       if (!data.usePlacementPoints) return 0;
@@ -6613,7 +6631,8 @@ function renderPodsHtml(pods, isAdminPreview = false) {
       fiveGrp.append(bM5, bP5);
       bot.appendChild(fiveGrp);
 
-      if (sheet && canEdit) {
+      if (sheet && Array.isArray(sheet.players) && sheet.players[idx] && canEdit) {
+
         const scGrp = document.createElement('div');
         scGrp.className = 'flex';
         if (data.usePlacementPoints) {
