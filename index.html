@@ -6452,6 +6452,12 @@ function renderPodsHtml(pods, isAdminPreview = false) {
       if (ov) ov.classList.add('hidden');
       if (openSheetAfter && ltActiveTable) jumpToPodScoreSheet(ltActiveTable);
     }
+    const LT_PLAYER_THEMES = [
+      'linear-gradient(135deg, #1b3b5c 0%, #0f1f33 100%)',
+      'linear-gradient(135deg, #4a1e1e 0%, #261010 100%)',
+      'linear-gradient(135deg, #1c4228 0%, #0e2416 100%)',
+      'linear-gradient(135deg, #3c2654 0%, #1f132e 100%)'
+    ];
 
     function renderLifeTracker() {
       const grid = document.getElementById('lifeTrackerGrid');
