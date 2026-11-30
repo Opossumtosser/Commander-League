@@ -4552,6 +4552,53 @@ function renderPodsHtml(pods, isAdminPreview = false) {
         deck.rawList
       );
     }
+    function editRegisteredDeckInfo(ownerKey, deckId) {
+      const profile = data.playerProfiles && data.playerProfiles[ownerKey];
+      const deck = profile && Array.isArray(profile.decks)
+        ? profile.decks.find(function(d) { return d.id === deckId; })
+        : null;
+      if (!deck) return;
+
+      if (!adminUnlocked && currentDeckUser !== ownerKey) {
+        return alert('Only the deck owner or Admin can edit this deck.');
+      }
+
+      const nextTitle = prompt('Edit Deck Name:', deck.title || '');
+      if (nextTitle === null) return;
+      const cleanTitle = nextTitle.trim();
+      if (!cleanTitle) return alert('Deck Name cannot be empty.');
+
+      const nextCmd = prompt('Edit Commander(s) (use + for Partner/Background):', deck.commander || '');
+      if (nextCmd === null) return;
+      const cleanCmd = nextCmd.trim();
+      if (!cleanCmd) return alert('Commander(s) cannot be empty.');
+
+      deck.title = cleanTitle.slice(0, 60);
+      deck.commander = cleanCmd.slice(0, 90);
+      delete deck.colorIdentity;
+
+      // Also update any active "tonightDecks" or past match records referencing this deck
+      const targetUid = ownerKey + '::' + deck.id;
+      Object.values(data.tonightDecks || {}).forEach(function(td) {
+        if (td && td.uid === targetUid) {
+          td.deckTitle = deck.title;
+          td.commander = deck.commander;
+        }
+      });
+      (data.deckMatches || []).forEach(function(m) {
+        (m.participants || []).forEach(function(pt) {
+          if (pt && pt.deckUid === targetUid) {
+            pt.deckTitle = deck.title;
+            pt.commander = deck.commander;
+          }
+        });
+      });
+
+      saveData();
+      renderAll();
+      if (adminUnlocked) renderAdmin();
+      alert('Updated "' + deck.title + '" (' + deck.commander + ')!');
+    }
 
     function buildDeckCardHtml(ownerKey, ownerName, deck, isOwnerView) {
       const card = document.createElement('div');
@@ -4626,6 +4673,13 @@ function renderPodsHtml(pods, isAdminPreview = false) {
 
       const actions = document.createElement('div');
       actions.className = 'flex mt-1';
+      if (isOwnerView || adminUnlocked) {
+        const editBtn = document.createElement('button');
+        editBtn.className = 'btn btn-sm';
+        editBtn.textContent = '✏️ Edit';
+        editBtn.onclick = function() { editRegisteredDeckInfo(ownerKey, deck.id); };
+        actions.appendChild(editBtn);
+      }
 
       if (isOwnerView && !deck.active) {
         const setBtn = document.createElement('button');
