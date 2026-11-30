@@ -4633,17 +4633,7 @@ function renderPodsHtml(pods, isAdminPreview = false) {
         }
       }
       top.appendChild(header);
-      if (Array.isArray(deck.colorIdentity) && deck.colorIdentity.length) {
-        const pipColors = { W: '#f0e6d0', U: '#5b9fd4', B: '#7a6b8a', R: '#d45b4a', G: '#4a9b5e', C: '#8a8d99' };
-        const pipRow = document.createElement('div');
-        pipRow.className = 'flex';
-        pipRow.style.marginTop = '0.35rem';
-        deck.colorIdentity.forEach(function(code) {
-          const pip = document.createElement('span');
-          pip.style.cssText = 'display:inline-flex;align-items:center;justify-content:center;width:22px;height:22px;border-radius:50%;font-size:0.74rem;font-weight:800;border:1px solid rgba(0,0,0,0.45);background:' + (pipColors[code] || '#888') + ';color:' + (code === 'B' || code === 'R' || code === 'G' ? '#fff' : '#111');
-          pip.textContent = code;
-          pipRow.appendChild(pip);
-        });
+      
         top.appendChild(pipRow);
       }
 
@@ -4658,17 +4648,7 @@ function renderPodsHtml(pods, isAdminPreview = false) {
       cmdDiv.className = 'muted';
       cmdDiv.style.fontSize = '0.84rem';
       cmdDiv.textContent = deck.commander;
-	  if (Array.isArray(deck.colorIdentity) && deck.colorIdentity.length) {
-        const pipColors = { W: '#f0e6d0', U: '#5b9fd4', B: '#7a6b8a', R: '#d45b4a', G: '#4a9b5e', C: '#8a8d99' };
-        const pipRow = document.createElement('div');
-        pipRow.className = 'flex';
-        pipRow.style.marginTop = '0.25rem';
-        deck.colorIdentity.forEach(function(code) {
-          const pip = document.createElement('span');
-          pip.style.cssText = 'display:inline-flex;align-items:center;justify-content:center;width:20px;height:20px;border-radius:50%;font-size:0.72rem;font-weight:800;background:' + (pipColors[code] || '#888') + ';color:' + (code === 'B' || code === 'R' || code === 'G' ? '#fff' : '#111');
-          pip.textContent = code;
-          pipRow.appendChild(pip);
-        });
+	  
         top.appendChild(pipRow);
       }
 
@@ -4693,6 +4673,19 @@ function renderPodsHtml(pods, isAdminPreview = false) {
           pipRow.appendChild(pip);
         });
       }
+
+      const isStaleC = Array.isArray(deck.colorIdentity) && deck.colorIdentity.length === 1 && deck.colorIdentity.at(0) === 'C' &&
+        !/eldrazi|kozilek|ulamog|emrakul|zhulodok|karn|hope of ghirapur|liberator/i.test(deck.commander);
+
+      if (Array.isArray(deck.colorIdentity) && deck.colorIdentity.length && !isStaleC) {
+        renderDeckColorPips(deck.colorIdentity);
+      } else {
+        fetchCommanderColorIdentity(deck.commander).then(function(cols) {
+          deck.colorIdentity = cols;
+          renderDeckColorPips(cols);
+        });
+      }
+
 
       if (Array.isArray(deck.colorIdentity) && deck.colorIdentity.length && !(deck.colorIdentity.length === 1 && deck.colorIdentity[0] === 'C' && !/eldrazi|kozilek|ulamog|emrakul|zhulodok|karn|hope of ghirapur|liberator/i.test(deck.commander))) {
         renderDeckColorPips(deck.colorIdentity);
@@ -7577,9 +7570,8 @@ function renderPodsHtml(pods, isAdminPreview = false) {
 
       for (let i = 0; i < names.length; i++) {
         try {
-          const apiBase = 'https://' + '://scryfall.com';
+          const apiBase = 'https://' + '://scryfall.com' + '/cards/named?fuzzy=';
           const res = await fetch(apiBase + encodeURIComponent(names[i]));
-
           if (res.ok) {
             const cardData = await res.json();
             (cardData.color_identity || []).forEach(function(c) { combined.add(c); });
