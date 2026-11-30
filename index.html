@@ -481,88 +481,7 @@
     .rules-doc-sheet ol { padding-left: 1.4rem; }
     .rules-doc-sheet li { margin-bottom: 0.65rem; }
     .rules-doc-sheet a { color: #0563c1; text-decoration: underline; }
- /* LIFETAP FULL-SCREEN 2x2 TABLETOP LAYOUT */
-    .lt-fullscreen {
-      position: fixed;
-      inset: 0;
-      width: 100vw;
-      height: 100dvh;
-      background: #000;
-      z-index: 2500;
-      display: flex;
-      flex-direction: column;
-      overflow: hidden;
-    }
-    .lt-grid-2x2 {
-      flex: 1;
-      display: grid;
-      grid-template-columns: 1fr 1fr;
-      grid-template-rows: 1fr 1fr;
-      gap: 4px;
-      padding: 4px;
-      background: #000;
-      min-height: 0;
-    }
-    .lt-tap-card {
-      position: relative;
-      border-radius: 14px;
-      overflow: hidden;
-      display: flex;
-      flex-direction: column;
-      justify-content: space-between;
-      user-select: none;
-      touch-action: manipulation;
-    }
-    .lt-tap-card.rotated { transform: rotate(180deg); }
-    .lt-tap-card.dead { filter: grayscale(0.75) brightness(0.65); }
-    .lt-tap-zones {
-      position: absolute;
-      inset: 0;
-      display: grid;
-      grid-template-columns: 1fr 1fr;
-      z-index: 1;
-    }
-    .lt-zone-left, .lt-zone-right {
-      display: flex;
-      align-items: center;
-      padding: 0 12%;
-      font-size: 2rem;
-      font-weight: 800;
-      color: rgba(255,255,255,0.45);
-      cursor: pointer;
-    }
-    .lt-zone-left { justify-content: flex-start; }
-    .lt-zone-right { justify-content: flex-end; }
-    .lt-zone-left:active { background: rgba(220,50,50,0.3); }
-    .lt-zone-right:active { background: rgba(50,200,90,0.3); }
-    .lt-life-center {
-      position: absolute;
-      inset: 0;
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      justify-content: center;
-      pointer-events: none;
-      z-index: 2;
-    }
-    .lt-life-num {
-      font-size: clamp(3.4rem, 11vw, 5.5rem);
-      font-weight: 900;
-      color: #fff;
-      text-shadow: 0 3px 16px rgba(0,0,0,0.85);
-      line-height: 1;
-    }
-    .lt-hud-top, .lt-hud-bot {
-      position: relative;
-      z-index: 3;
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      padding: 6px 10px;
-      background: rgba(0,0,0,0.32);
-      gap: 4px;
-    }
-
+ 
 
   </style>
 </head>
@@ -765,7 +684,7 @@
             <select id="scoreSheetPodSelect" onchange="openPodScoreSheet(parseInt(this.value))" style="width:auto;min-width:210px"></select>
           </div>
           <div class="flex">
-            <button type="button" class="btn btn-sm btn-primary" id="scoreSheetBackToLifeBtn" onclick="openLifeTrackerForTable(selectedScoreSheetTable)">⚔️ Back to Life Tracker</button>
+           
             <span class="badge" id="scoreSheetAccessBadge">Read-Only</span>
           </div>
         </div>
@@ -1563,27 +1482,7 @@
       </div>
     </section>
   </main>
-    <!-- FULL-SCREEN LIFETAP TABLETOP TRACKER -->
-  <div id="lifeTrackerOverlay" class="lt-fullscreen hidden">
-    <div id="lifeTrackerGrid" class="lt-grid-2x2"></div>
-    <div style="display:flex;justify-content:space-around;align-items:center;padding:6px 8px;background:#111118;border-top:1px solid #2e2e42;gap:6px">
-      <button type="button" class="btn btn-sm" onclick="toggleLtTabletopFlip()">🔄 Flip Top Seats</button>
-      <button type="button" class="btn btn-sm" onclick="resetLifeTrackerGame()">40 Life</button>
-      <button type="button" class="btn btn-sm btn-primary" onclick="closeLifeTracker(true)">📝 Score Sheet</button>
-      <button type="button" class="btn btn-sm btn-danger" onclick="closeLifeTracker(false)">✕ Exit</button>
-    </div>
-  </div>
-
-  <!-- PLAYER COUNTERS & COMMANDER DAMAGE POPUP -->
-  <div id="ltCounterModal" class="hidden" style="position:fixed;inset:0;background:rgba(0,0,0,0.82);z-index:2600;display:flex;align-items:center;justify-content:center;padding:1rem">
-    <div class="card" style="max-width:420px;width:100%;margin:0;border-color:var(--accent)">
-      <div class="flex" style="justify-content:space-between;margin-bottom:0.65rem">
-        <h3 style="margin:0;color:var(--accent)" id="ltModalPlayerTitle">Counters &amp; Damage</h3>
-        <button type="button" class="btn btn-sm" onclick="closeLtCounterModal()">✕ Done</button>
-      </div>
-      <div id="ltModalBody"></div>
-    </div>
-  </div>
+   
 
 
   <footer>
@@ -2684,7 +2583,6 @@ function renderPodsHtml(pods, isAdminPreview = false) {
     const podFooterHtml =
       '<div style="margin-top:0.6rem;padding-top:0.5rem;border-top:1px solid var(--border);display:flex;justify-content:space-between;align-items:center;gap:0.4rem;flex-wrap:wrap">' +
         '<button class="btn btn-sm ' + ((isMyPod && sheetStatus !== 'submitted') ? 'btn-primary' : '') + '" onclick="jumpToPodScoreSheet(' + pod.tableNumber + ')">' + sheetBtnLabel + '</button>' +
-        '<button class="btn btn-sm" style="border-color:var(--accent);color:var(--accent)" onclick="openLifeTrackerForTable(' + pod.tableNumber + ')">⚔️ Life &amp; Score</button>' +
         (isAdminPreview ? '<button class="btn btn-sm" onclick="recordPodGameResult(' + podIdx + ')">🏆 Quick Win</button>' : '') +
       '</div>';
 
@@ -6546,311 +6444,10 @@ function renderPodsHtml(pods, isAdminPreview = false) {
       }
     }
 
-    let ltActiveTable = null;
-    let ltState = {};
+   
 
         // ========== PART 2: AUTO-FULLSCREEN & 2x2 LIFETAP RENDERER ==========
-    let ltFlipTopSeats = true;
-
-    function toggleLtTabletopFlip() {
-      ltFlipTopSeats = !ltFlipTopSeats;
-      renderLifeTracker();
-    }
-
-    function openLifeTrackerForTable(tableNum) {
-      const gt = data.generatedTables;
-      const pods = (gt && gt.week === data.week && Array.isArray(gt.pods)) ? gt.pods : [];
-      const pod = pods.find(function(p) { return p.tableNumber === tableNum; });
-      if (!pod) return alert('Pod not found for Table ' + tableNum);
-
-      ltActiveTable = tableNum;
-      ensurePodScoreSheetRecord(pod);
-      if (!ltState[tableNum]) {
-        ltState[tableNum] = pod.players.map(function(pl) {
-          return { name: pl, life: 40, tax: 0, poison: 0, energy: 0, rad: 0, exp: 0, cmdDmg: {} };
-        });
-      }
-
-      const ov = document.getElementById('lifeTrackerOverlay');
-      if (ov) {
-        ov.classList.remove('hidden');
-        if (ov.requestFullscreen && window.innerWidth <= 900) {
-          ov.requestFullscreen().catch(function() {});
-        }
-      }
-      renderLifeTracker();
-    }
-
-    function closeLifeTracker(openSheetAfter) {
-      if (document.fullscreenElement && document.exitFullscreen) {
-        document.exitFullscreen().catch(function() {});
-      }
-      const ov = document.getElementById('lifeTrackerOverlay');
-      if (ov) ov.classList.add('hidden');
-      if (openSheetAfter && ltActiveTable) jumpToPodScoreSheet(ltActiveTable);
-    }
-    const LT_PLAYER_THEMES = [
-      'linear-gradient(135deg, #1b3b5c 0%, #0f1f33 100%)',
-      'linear-gradient(135deg, #4a1e1e 0%, #261010 100%)',
-      'linear-gradient(135deg, #1c4228 0%, #0e2416 100%)',
-      'linear-gradient(135deg, #3c2654 0%, #1f132e 100%)'
-    ];
-
-    function renderLifeTracker() {
-      const grid = document.getElementById('lifeTrackerGrid');
-      const list = ltState[ltActiveTable];
-      if (!grid || !list) return;
-
-      const sheetKey = makeScoreSheetKey(data.season, data.week, ltActiveTable);
-      const sheet = data.podScoreSheets && data.podScoreSheets[sheetKey];
-      const canEdit = sheet ? canCurrentUserEditPodSheet(sheet.players.map(function(p) { return p.playerName; }), sheet) : false;
-      const template = (sheet && sheet.template) ? sheet.template : getDefaultSantaScoreTemplate();
-
-      grid.innerHTML = '';
-      list.forEach(function(p, idx) {
-        const lethalCmd = Object.values(p.cmdDmg || {}).some(function(d) { return d >= 21; });
-        const isDead = p.life <= 0 || p.poison >= 10 || lethalCmd;
-        const card = document.createElement('div');
-        card.className = 'lt-tap-card' + (isDead ? ' dead' : '') + ((ltFlipTopSeats && idx < 2) ? ' rotated' : '');
-        card.style.background = LT_PLAYER_THEMES[idx % LT_PLAYER_THEMES.length];
-
-        buildLtPanelContent(card, p, idx, list, sheet, sheetKey, canEdit, template, isDead);
-        grid.appendChild(card);
-      });
-    }
-    // ========== PART 3: LIFETAP PANEL CONTENT & EXCLUSIVE SCORING ==========
-    function buildLtPanelContent(card, p, idx, list, sheet, sheetKey, canEdit, template, isDead) {
-      const topHud = document.createElement('div');
-      topHud.className = 'lt-hud-top';
-      const podPts = sheet ? calculateSheetPlayerTotal(sheet, idx) : 0;
-      const nameEl = document.createElement('strong');
-      nameEl.style.cssText = 'color:#fff;font-size:0.88rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis';
-      nameEl.textContent = p.name + (isDead ? ' 💀' : '') + ' · ' + podPts + 'p';
-
-      const cntBtn = document.createElement('button');
-      cntBtn.type = 'button'; cntBtn.className = 'btn btn-sm';
-      cntBtn.style.cssText = 'padding:2px 7px;font-size:0.72rem;background:rgba(0,0,0,0.55);border-color:rgba(255,255,255,0.35);color:#fff';
-      cntBtn.textContent = '🎛️ Counters';
-      cntBtn.onclick = function(ev) { ev.stopPropagation(); openLtCounterModal(idx); };
-      topHud.append(nameEl, cntBtn);
-      card.appendChild(topHud);
-
-      const tapWrap = document.createElement('div');
-      tapWrap.className = 'lt-tap-zones';
-
-      const leftZone = document.createElement('div');
-      leftZone.className = 'lt-zone-left';
-      leftZone.textContent = '−';
-      leftZone.onclick = function() { ltAdjustStat(idx, 'life', -1); };
-
-      const rightZone = document.createElement('div');
-      rightZone.className = 'lt-zone-right';
-      rightZone.textContent = '+';
-      rightZone.onclick = function() { ltAdjustStat(idx, 'life', 1); };
-
-      const center = document.createElement('div');
-      center.className = 'lt-life-center';
-      const lifeNum = document.createElement('div');
-      lifeNum.className = 'lt-life-num';
-      lifeNum.textContent = p.life;
-      center.appendChild(lifeNum);
-
-      const tags = [];
-      if (p.tax) tags.push('Tax +' + (p.tax * 2));
-      if (p.poison) tags.push('☠️' + p.poison);
-      if (p.energy) tags.push('⚡' + p.energy);
-      if (p.rad) tags.push('☢️' + p.rad);
-      if (p.exp) tags.push('⭐' + p.exp);
-      Object.entries(p.cmdDmg || {}).forEach(function(e) {
-        if (e.at(1) > 0 && list[e.at(0)]) tags.push('⚔️' + list[e.at(0)].name.slice(0, 5) + ':' + e.at(1));
-      });
-      if (tags.length) {
-        const tagPill = document.createElement('div');
-        tagPill.style.cssText = 'font-size:0.7rem;color:#ffd966;background:rgba(0,0,0,0.6);padding:1px 7px;border-radius:999px;margin-top:3px';
-        tagPill.textContent = tags.join(' ');
-        center.appendChild(tagPill);
-      }
-
-      tapWrap.append(leftZone, rightZone, center);
-      card.appendChild(tapWrap);
-
-      appendLtBottomControls(card, sheet, sheetKey, idx, canEdit, template);
-    }
-
-    function resetLifeTrackerGame() {
-      if (!ltActiveTable || !ltState[ltActiveTable]) return;
-      if (!confirm('Reset all players at Table ' + ltActiveTable + ' to 40 life and 0 counters?')) return;
-      ltState[ltActiveTable].forEach(function(p) { p.life = 40; p.tax = 0; p.poison = 0; p.energy = 0; p.rad = 0; p.exp = 0; p.cmdDmg = {}; });
-      renderLifeTracker();
-    }
-    // ========== JS BLOCK 3: INTERACTIVE LIFE TRACKER & EXCLUSIVE SCORING ==========
-    function ltAdjustStat(pIdx, field, delta) {
-      const list = ltState[ltActiveTable];
-      if (!list || !list[pIdx]) return;
-      if (field === 'life') list[pIdx].life += delta;
-      else if (field === 'tax') list[pIdx].tax = Math.max(0, list[pIdx].tax + delta);
-      else list[pIdx][field] = Math.max(0, (list[pIdx][field] || 0) + delta);
-      renderLifeTracker();
-    }
-
-    function ltAdjustCmdDmg(targetIdx, sourceIdx, delta) {
-      const list = ltState[ltActiveTable];
-      if (!list || !list[targetIdx]) return;
-      const cur = list[targetIdx].cmdDmg[sourceIdx] || 0;
-      const next = Math.max(0, cur + delta);
-      const actualDelta = next - cur;
-      list[targetIdx].cmdDmg[sourceIdx] = next;
-      list[targetIdx].life -= actualDelta;
-      renderLifeTracker();
-    }
-
-    function ltClaimExclusiveCondition(sheetKey, pIdx, condId, isMono) {
-      const sheet = data.podScoreSheets && data.podScoreSheets[sheetKey];
-      if (!sheet || !sheet.players[pIdx]) return;
-      const cur = Number(sheet.players[pIdx].scores && sheet.players[pIdx].scores[condId]) || 0;
-      if (isMono && cur === 0) {
-        const alreadyClaimed = sheet.players.some(function(pl, idx) {
-          return idx !== pIdx && (Number(pl.scores && pl.scores[condId]) || 0) > 0;
-        });
-        if (alreadyClaimed) return;
-      }
-      toggleOrStepScoreCell(sheetKey, pIdx, condId, isMono ? (cur === 0) : 1);
-      renderLifeTracker();
-    }
-
-    function ltSetPlacement(sheetKey, pIdx, rankNum) {
-      const sheet = data.podScoreSheets && data.podScoreSheets[sheetKey];
-      if (!sheet || !sheet.players[pIdx]) return;
-      const cur = Number(sheet.players[pIdx].placement) || 0;
-      if (cur === rankNum) {
-        sheet.players[pIdx].placement = 0;
-      } else {
-        const taken = sheet.players.some(function(pl, idx) { return idx !== pIdx && Number(pl.placement) === rankNum; });
-        if (taken) return;
-        sheet.players[pIdx].placement = rankNum;
-      }
-      saveData();
-      renderScoreSheetTab();
-      renderLifeTracker();
-    }
-
-         
-
-       // ========== TAP-ZONE JS BLOCK 2: BOTTOM BAR & COUNTERS POPUP ==========
-    function appendLtBottomControls(card, sheet, sheetKey, idx, canEdit, template) {
-      const bot = document.createElement('div');
-      bot.style.cssText = 'padding:0.5rem 0.65rem;background:rgba(0,0,0,0.45);display:flex;flex-wrap:wrap;gap:4px;align-items:center;justify-content:space-between';
-
-      const fiveGrp = document.createElement('div');
-      fiveGrp.className = 'flex';
-      const bM5 = document.createElement('button'); bM5.type = 'button'; bM5.className = 'btn btn-sm'; bM5.textContent = '−5';
-      bM5.onclick = function() { ltAdjustStat(idx, 'life', -5); };
-      const bP5 = document.createElement('button'); bP5.type = 'button'; bP5.className = 'btn btn-sm'; bP5.textContent = '+5';
-      bP5.onclick = function() { ltAdjustStat(idx, 'life', 5); };
-      fiveGrp.append(bM5, bP5);
-      bot.appendChild(fiveGrp);
-
-      if (sheet && Array.isArray(sheet.players) && sheet.players[idx] && canEdit) {
-
-        const scGrp = document.createElement('div');
-        scGrp.className = 'flex';
-        if (data.usePlacementPoints) {
-          Array.of(1, 2, 3, 4).forEach(function(rk) {
-            const mine = Number(sheet.players[idx].placement) === rk;
-            const taken = !mine && sheet.players.some(function(pl) { return Number(pl.placement) === rk; });
-            const pBtn = document.createElement('button');
-            pBtn.type = 'button'; pBtn.className = 'btn btn-sm ' + (mine ? 'btn-primary' : '');
-            pBtn.disabled = taken;
-            pBtn.textContent = rk + (rk === 1 ? 'st(+4)' : rk === 2 ? 'nd(+3)' : rk === 3 ? 'rd(+2)' : 'th(+1)');
-            pBtn.onclick = function() { ltSetPlacement(sheetKey, idx, rk); };
-            scGrp.appendChild(pBtn);
-          });
-        }
-        template.filter(function(c) { return c.category === 'mono' || c.category === 'challenge'; }).forEach(function(cond) {
-          const isMono = cond.category === 'mono';
-          const mine = (Number(sheet.players[idx].scores && sheet.players[idx].scores[cond.id]) || 0) > 0;
-          const lockedOut = isMono && !mine && sheet.players.some(function(pl) { return (Number(pl.scores && pl.scores[cond.id]) || 0) > 0; });
-          const cBtn = document.createElement('button');
-          cBtn.type = 'button'; cBtn.className = 'btn btn-sm ' + (mine ? 'btn-primary' : '');
-          cBtn.disabled = lockedOut;
-          cBtn.textContent = (mine ? '✓ ' : '') + cond.label + ' (' + cond.pointsLabel + ')';
-          cBtn.onclick = function() { ltClaimExclusiveCondition(sheetKey, idx, cond.id, isMono); };
-          scGrp.appendChild(cBtn);
-        });
-        bot.appendChild(scGrp);
-      }
-      card.appendChild(bot);
-    }
-
-    let ltModalTargetIdx = null;
-
-    function openLtCounterModal(pIdx) {
-      ltModalTargetIdx = pIdx;
-      const modal = document.getElementById('ltCounterModal');
-      if (!modal) return;
-      modal.classList.remove('hidden');
-      renderLtCounterModal();
-    }
-
-    function closeLtCounterModal() {
-      ltModalTargetIdx = null;
-      const modal = document.getElementById('ltCounterModal');
-      if (modal) modal.classList.add('hidden');
-    }
-
-    function renderLtCounterModal() {
-      const list = ltState[ltActiveTable];
-      const body = document.getElementById('ltModalBody');
-      const title = document.getElementById('ltModalPlayerTitle');
-      if (!list || ltModalTargetIdx === null || !list[ltModalTargetIdx] || !body) return;
-
-      const p = list[ltModalTargetIdx];
-      if (title) title.textContent = '🎛️ ' + p.name + ' — Counters & Commander Damage';
-      body.innerHTML = '';
-
-      [['tax', 'Commander Tax (Casts)'], ['poison', '☠️ Poison Counters (10 = Lethal)'], ['energy', '⚡ Energy Counters'], ['rad', '☢️ Rad Counters'], ['exp', '⭐ Experience Counters']].forEach(function(pair) {
-        const row = document.createElement('div');
-        row.className = 'voter-log-row';
-        const lbl = document.createElement('span');
-        lbl.textContent = pair[1] + (pair[0] === 'tax' ? ' (+' + ((p.tax || 0) * 2) + ' mana)' : '');
-        const ctrls = document.createElement('div');
-        ctrls.className = 'flex';
-        const bDec = document.createElement('button'); bDec.type = 'button'; bDec.className = 'btn btn-sm'; bDec.textContent = '−';
-        bDec.onclick = function() { ltAdjustStat(ltModalTargetIdx, pair[0], -1); renderLtCounterModal(); };
-        const val = document.createElement('strong'); val.style.cssText = 'min-width:24px;text-align:center'; val.textContent = p[pair[0]] || 0;
-        const bInc = document.createElement('button'); bInc.type = 'button'; bInc.className = 'btn btn-sm btn-primary'; bInc.textContent = '+';
-        bInc.onclick = function() { ltAdjustStat(ltModalTargetIdx, pair[0], 1); renderLtCounterModal(); };
-        ctrls.append(bDec, val, bInc);
-        row.append(lbl, ctrls);
-        body.appendChild(row);
-      });
-
-      const cmdHead = document.createElement('h3');
-      cmdHead.style.cssText = 'margin:0.85rem 0 0.4rem;font-size:0.95rem;color:var(--accent)';
-      cmdHead.textContent = '⚔️ Commander Damage Taken (Auto-subtracts Life)';
-      body.appendChild(cmdHead);
-
-      list.forEach(function(opp, oIdx) {
-        if (oIdx === ltModalTargetIdx) return;
-        const dmg = (p.cmdDmg && p.cmdDmg[oIdx]) || 0;
-        const row = document.createElement('div');
-        row.className = 'voter-log-row';
-        const lbl = document.createElement('span');
-        lbl.textContent = 'From ' + opp.name + (dmg >= 21 ? ' (LETHAL 21!)' : '');
-        if (dmg >= 21) lbl.style.color = 'var(--danger)';
-        const ctrls = document.createElement('div');
-        ctrls.className = 'flex';
-        const bDec = document.createElement('button'); bDec.type = 'button'; bDec.className = 'btn btn-sm'; bDec.textContent = '−';
-        bDec.onclick = function() { ltAdjustCmdDmg(ltModalTargetIdx, oIdx, -1); renderLtCounterModal(); };
-        const val = document.createElement('strong'); val.style.cssText = 'min-width:24px;text-align:center'; val.textContent = dmg;
-        const bInc = document.createElement('button'); bInc.type = 'button'; bInc.className = 'btn btn-sm btn-primary'; bInc.textContent = '+';
-        bInc.onclick = function() { ltAdjustCmdDmg(ltModalTargetIdx, oIdx, 1); renderLtCounterModal(); };
-        ctrls.append(bDec, val, bInc);
-        row.append(lbl, ctrls);
-        body.appendChild(row);
-      });
-    }
-
+   
 
     function toggleOrStepScoreCell(sheetKey, playerIdx, condId, deltaOrBool) {
       const sheet = data.podScoreSheets && data.podScoreSheets[sheetKey];
@@ -7182,11 +6779,7 @@ function renderPodsHtml(pods, isAdminPreview = false) {
       });
 
       const activePod = pods.find(function(p) { return p.tableNumber === selectedScoreSheetTable; }) || pods.at(0);
-	  const backLifeBtn = document.getElementById('scoreSheetBackToLifeBtn');
-      if (backLifeBtn) {
-        backLifeBtn.classList.toggle('hidden', !activePod);
-        if (activePod) backLifeBtn.textContent = '⚔️ Table ' + activePod.tableNumber + ' Life Tracker';
-      }
+	  
 
       const sheet = ensurePodScoreSheetRecord(activePod);
       const canEdit = canCurrentUserEditPodSheet(activePod.players, sheet);
@@ -7365,8 +6958,9 @@ function renderPodsHtml(pods, isAdminPreview = false) {
       const raw = (cardName || '').trim();
       if (!raw) return;
       const firstCard = raw.split(/\s*[+/]\s*/).at(0).trim();
-      const imgUrl = 'https://api.' + '://scryfall.com' + encodeURIComponent(firstCard) + '&format=image&version=normal';
+      const imgUrl = 'https://scryfall.com' + '/cards/named?fuzzy=' + encodeURIComponent(firstCard) + '&format=image&version=normal';
       openLightbox(imgUrl);
+
     }
 
 
@@ -7559,8 +7153,9 @@ function renderPodsHtml(pods, isAdminPreview = false) {
 
       for (let i = 0; i < names.length; i++) {
         try {
-          const url = 'https://api.' + '://scryfall.com' + encodeURIComponent(names[i]);
+          const url = 'https://scryfall.com' + '/cards/named?fuzzy=' + encodeURIComponent(names[i]);
           const res = await fetch(url);
+
           if (res.ok) {
             const cardData = await res.json();
             (cardData.color_identity || []).forEach(function(c) { combined.add(c); });
@@ -7706,8 +7301,9 @@ function renderPodsHtml(pods, isAdminPreview = false) {
         if (!matches) {
           try {
             const q = 'is:commander name:' + JSON.stringify(queryPart);
-            const searchBase = 'https://' + 'api.scryfall.com' + '/cards/search?order=edhrec&q=';
+            const searchBase = 'https://scryfall.com' + '/cards/search?order=edhrec&q=';
             const res = await fetch(searchBase + encodeURIComponent(q));
+
             if (res.ok) {
               const json = await res.json();
               matches = (json.data || []).slice(0, 12).map(function(card) {
