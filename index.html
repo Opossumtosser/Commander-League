@@ -1765,6 +1765,12 @@
     Object.values(d.playerProfiles || {}).forEach(function(prof) {
       if (prof && !Array.isArray(prof.badges)) prof.badges = [];
     });
+    Object.values(d.playerProfiles || {}).forEach(function(prof) {
+         (prof && prof.decks || []).forEach(function(dk) {
+    if (dk && dk.rawList) dk.stats = analyzeDecklistText(dk.rawList);
+        });
+      });
+
       if (!Array.isArray(d.scoreSheetTemplate) || !d.scoreSheetTemplate.length) {
         d.scoreSheetTemplate = getDefaultSantaScoreTemplate();
       }
@@ -4185,20 +4191,23 @@ function renderPodsHtml(pods, isAdminPreview = false) {
 	 let currentDeckUser = null;
 
      const GAME_CHANGERS_LIST = new Set([
-	   "ad nauseam", "ancient tomb", "aura shards", "bolas's citadel", "chrome mox",
-	   "consecrated sphinx", "cyclonic rift", "deflecting swat", "demonic tutor",
-	   "dockside extortionist", "drannith magistrate", "enlightened tutor", "expropriate",
-	   "fierce guardianship", "force of will", "gaea's cradle", "gifts ungiven",
-	   "grand arbiter augustin iv", "grim monolith", "imperial seal", "intuition",
-	   "jeska's will", "jeweled lotus", "jin-gitaxias, core augur", "kinnan, bonder prodigy",
-	   "lion's eye diamond", "mana crypt", "mana drain", "mana vault", "mox diamond",
-	   "mystical tutor", "narset, parter of veils", "notion thief", "opposition agent",
-	   "orcish bowmasters", "panoptic mirror", "rhystic study", "seedborn muse",
-	   "serra's sanctum", "smothering tithe", "survival of the fittest", "tergrid, god of fright",
-	   "thassa's oracle", "the one ring", "the tabernacle at pendrell vale", "trinisphere",
-	   "trouble in pairs", "underworld breach", "urza, lord high artificer", "vampiric tutor",
-	   "vorinclex, voice of hunger", "winota, joiner of forces", "worldly tutor", "yawgmoth's will"
-	 ]);
+       "drannith magistrate", "enlightened tutor", "farewell", "humility",
+       "smothering tithe", "teferi's protection", "consecrated sphinx",
+       "cyclonic rift", "fierce guardianship", "force of will", "gifts ungiven",
+       "intuition", "mystical tutor", "narset, parter of veils", "rhystic study",
+       "thassa's oracle", "ad nauseam", "bolas's citadel", "braids, cabal minion",
+       "demonic tutor", "imperial seal", "necropotence", "opposition agent",
+       "orcish bowmasters", "tergrid, god of fright",
+       "tergrid, god of fright // tergrid's lantern", "vampiric tutor",
+       "gamble", "jeska's will", "underworld breach", "biorhythm",
+       "crop rotation", "natural order", "seedborn muse", "survival of the fittest",
+       "worldly tutor", "grand arbiter augustin iv", "notion thief",
+       "aura shards", "coalition victory", "chrome mox", "grim monolith",
+       "lion's eye diamond", "mana vault", "mox diamond", "panoptic mirror",
+       "the one ring", "serra's sanctum", "gaea's cradle", "ancient tomb",
+       "field of the dead", "glacial chasm", "mishra's workshop",
+       "the tabernacle at pendrell vale"
+     ]);
 
 	 const TUTOR_KEYWORDS = [
 	   "demonic tutor", "vampiric tutor", "enlightened tutor", "mystical tutor", "worldly tutor",
@@ -4224,6 +4233,26 @@ function renderPodsHtml(pods, isAdminPreview = false) {
 	   "stasis", "blood moon", "magus of the moon", "back to basics", "ruination",
 	   "jokulhaups", "obliterate", "decree of annihilation", "sunder", "vorinclex, voice of hunger"
 	 ]);
+     async function syncLiveGameChangersList() {
+       try {
+         const url = 'https://' + 'api.' + '://scryfall.com';
+         const res = await fetch(url);
+         if (!res.ok) return;
+         const json = await res.json();
+         if (Array.isArray(json.data) && json.data.length) {
+           GAME_CHANGERS_LIST.clear();
+           json.data.forEach(function(card) {
+             if (!card.name) return;
+             const full = card.name.toLowerCase();
+             GAME_CHANGERS_LIST.add(full);
+             if (full.includes(' // ')) {
+               full.split(' // ').forEach(function(face) { GAME_CHANGERS_LIST.add(face.trim()); });
+             }
+           });
+         }
+       } catch (_) {}
+     }
+
 
   function analyzeDecklistText(rawText) {
    const lines = (rawText || '').split(/\r?\n/).map(function(l) { return l.trim(); }).filter(Boolean);
