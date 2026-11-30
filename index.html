@@ -5067,7 +5067,7 @@ function renderPodsHtml(pods, isAdminPreview = false) {
       const clean = (cardName || '').split(/\s*[+/]\s*/).at(0).trim();
       if (!clean) return;
 
-      const scryUrl = new URL(Array.of('https:', '', 'api.' + 'scryfall.com').join('/');
+      const scryUrl = new URL(Array.of('https:', '', 'api.' + 'scryfall.com').join('/'));
       scryUrl.pathname = Array.of('cards', 'named').join('/');
       scryUrl.searchParams.set('fuzzy', clean);
       scryUrl.searchParams.set('format', 'image');
@@ -7079,7 +7079,7 @@ function renderPodsHtml(pods, isAdminPreview = false) {
     function openCardArtPreview(cardName) {
       const raw = (cardName || '').trim();
       if (!raw) return;
-      const scryUrl = new URL(Array.of('https:', '', 'api.' + 'scryfall.com').join('/');
+      const scryUrl = new URL(Array.of('https:', '', 'api.' + 'scryfall.com').join('/'));
       scryUrl.pathname = ['cards', 'named'].join('/');
       scryUrl.searchParams.set('fuzzy', firstCard);
       scryUrl.searchParams.set('format', 'image');
@@ -7278,7 +7278,7 @@ function renderPodsHtml(pods, isAdminPreview = false) {
 
       for (let i = 0; i < names.length; i++) {
         try {
-       const scryUrl = new URL(Array.of('https:', '', 'api.' + 'scryfall.com').join('/');
+       const scryUrl = new URL(Array.of('https:', '', 'api.' + 'scryfall.com').join('/'));
         scryUrl.pathname = ['cards', 'named'].join('/');
         scryUrl.searchParams.set('fuzzy', names[i]);
         const res = await fetch(scryUrl.toString());
@@ -7437,7 +7437,7 @@ function renderPodsHtml(pods, isAdminPreview = false) {
 
         if (!names) {
           try {
-            const scryUrl = new URL(Array.of('https:', '', 'api.' + 'scryfall.com').join('/');
+            const scryUrl = new URL(Array.of('https:', '', 'api.' + 'scryfall.com').join('/'));
             scryUrl.pathname = Array.of('cards', 'autocomplete').join('/');
             scryUrl.searchParams.set('q', queryPart);
             const res = await fetch(scryUrl.toString());
