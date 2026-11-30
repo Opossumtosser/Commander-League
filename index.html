@@ -5041,11 +5041,32 @@ function renderPodsHtml(pods, isAdminPreview = false) {
 
 
 
- // ========== FULL LEAGUE RULES TAB (EXACT v1.26 DOCUMENT) ==========
-     // ========== FULL LEAGUE RULES TAB (EXACT v1.26 DOCUMENT) ==========
+ 
+       // ========== FULL LEAGUE RULES TAB + BANNED LIST ==========
     function renderRules() {
       const viewer = document.getElementById('fullRulesViewer');
       if (!viewer) return;
+
+      const bannedCards = [
+        'Ancestral Recall', 'Balance', 'Black Lotus', 'Channel', 'Chaos Orb',
+        'Dockside Extortionist', 'Emrakul, the Aeons Torn', 'Erayo, Soratami Ascendant',
+        'Falling Star', 'Fastbond', 'Flash', 'Golos, Tireless Pilgrim', 'Griselbrand',
+        'Hullbreacher', 'Iona, Shield of Emeria', 'Jeweled Lotus', 'Karakas',
+        'Leovold, Emissary of Trest', 'Library of Alexandria', 'Limited Resources',
+        'Lutri, the Spellchaser (Banned as Companion)', 'Mana Crypt', 'Mox Emerald',
+        'Mox Jet', 'Mox Pearl', 'Mox Ruby', 'Mox Sapphire', 'Nadu, Winged Wisdom',
+        'Paradox Engine', 'Primeval Titan', 'Prophet of Kruphix', 'Recurring Nightmare',
+        'Rofellos, Llanowar Emissary', 'Shahrazad', 'Sundering Titan', 'Sylvan Primordial',
+        'Time Vault', 'Time Walk', 'Tinker', 'Tolarian Academy', 'Trade Secrets',
+        'Upheaval', "Yawgmoth's Bargain"
+      ];
+
+      const bannedPills = bannedCards.map(function(name) {
+        const cleanLookup = name.replace(/\s*\(.*?\)\s*/g, '').replace(/'/g, "\\'");
+        return '<span onclick="openCardArtPreview(\'' + cleanLookup + '\')" title="Click to view card" ' +
+          'style="display:inline-block;padding:3px 9px;margin:3px;border-radius:6px;background:#f4cccc;color:#900;border:1px solid #d99;font-size:0.84rem;font-weight:600;cursor:pointer">' +
+          esc(name) + '</span>';
+      }).join('');
 
       const docHtml =
         '<div class="rules-doc-sheet">' +
@@ -5100,9 +5121,26 @@ function renderPodsHtml(pods, isAdminPreview = false) {
               '</div>' +
             '</li>' +
           '</ol>' +
+          '<hr style="margin:1.5rem 0;border:none;border-top:1.5px solid #ccc">' +
+          '<h3 style="color:#c00000;margin-bottom:0.5rem">🚫 Official Commander Banned List</h3>' +
+          '<ul style="margin-left:1.3rem;margin-bottom:0.85rem">' +
+            '<li><a href="https://gatherer.wizards.com/search?rules=ante." target="_blank" rel="noopener">All cards that refer to the ante mechanic</a></li>' +
+            '<li><a href="https://magic.wizards.com/en/news/announcements/depictions-racism-magic-2020-06-10" target="_blank" rel="noopener">All cards that Wizards has removed from constructed formats</a></li>' +
+            '<li><a href="https://gatherer.wizards.com/search?instanceType=eq~Conspiracy" target="_blank" rel="noopener">All cards with the Conspiracy card type</a></li>' +
+          '</ul>' +
+          '<div>' + bannedPills + '</div>' +
         '</div>';
 
-      viewer.innerHTML = docHtml;
+      // Also render any additional custom notes saved in Admin -> Full League Rules Page
+      let customAdminNotes = '';
+      if (data.fullRules && data.fullRules.trim()) {
+        customAdminNotes =
+          '<div style="margin-top:1.25rem;padding-top:1rem;border-top:1px solid var(--border);white-space:pre-wrap;line-height:1.6">' +
+            esc(data.fullRules.trim()) +
+          '</div>';
+      }
+
+      viewer.innerHTML = docHtml + customAdminNotes;
     }
 
 
