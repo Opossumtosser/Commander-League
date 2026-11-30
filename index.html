@@ -1023,6 +1023,13 @@
             <div class="form-group">
               <label>Commander(s)</label>
               <input type="text" id="newDeckCommander" placeholder="e.g., The Tenth Doctor + Clara Oswald" maxlength="80">
+			  <div class="form-group" style="position:relative">
+              <label>Commander(s) — Type to search official Commanders</label>
+              <input type="text" id="newDeckCommander" list="commanderAutocompleteList" placeholder="Start typing Commander name (use + for Partner)..." maxlength="90" autocomplete="off" oninput="onCommanderInputTyped(this.value)">
+              <datalist id="commanderAutocompleteList"></datalist>
+              <div id="commanderSuggestDropdown" class="hidden" style="position:absolute;left:0;right:0;top:100%;z-index:500;background:var(--surface2);border:1px solid var(--accent);border-radius:8px;max-height:220px;overflow-y:auto;box-shadow:0 8px 24px rgba(0,0,0,0.6)"></div>
+            </div>
+
             </div>
           </div>
           <div class="form-group">
@@ -7569,6 +7576,101 @@ function renderPodsHtml(pods, isAdminPreview = false) {
         barsEl.appendChild(row);
       });
     }
+    // ========== LIVE OFFICIAL COMMANDER AUTOCOMPLETE (SCRYFALL) ==========
+    let cmdSearchTimer = null;
+    const cmdSearchCache = {};
+
+    function onCommanderInputTyped(rawVal) {
+      const dd = document.getElementById('commanderSuggestDropdown');
+      const dl = document.getElementById('commanderAutocompleteList');
+      if (!dd) return;
+
+      const text = String(rawVal || '');
+      // Support Partner / Background after "+"
+      const plusIdx = text.lastIndexOf('+');
+      const prefix = plusIdx !== -1 ? text.slice(0, plusIdx + 1) + ' ' : '';
+      const queryPart = (plusIdx !== -1 ? text.slice(plusIdx + 1) : text).trim();
+
+      if (queryPart.length < 2) {
+        dd.classList.add('hidden');
+        dd.innerHTML = '';
+        return;
+      }
+
+      clearTimeout(cmdSearchTimer);
+      cmdSearchTimer = setTimeout(async function() {
+        const cacheKey = queryPart.toLowerCase();
+        let matches = cmdSearchCache[cacheKey];
+
+        if (!matches) {
+          try {
+            const q = 'is:commander name:' + JSON.stringify(queryPart);
+            const res = await fetch('https://scryfall.com' + encodeURIComponent(q));
+            if (res.ok) {
+              const json = await res.json();
+              matches = (json.data || []).slice(0, 12).map(function(card) {
+                return {
+                  name: card.name,
+                  colors: (card.color_identity && card.color_identity.length) ? card.color_identity.join('') : 'C',
+                  typeLine: card.type_line || ''
+                };
+              });
+            } else {
+              matches = [];
+            }
+          } catch (_) {
+            matches = [];
+          }
+          cmdSearchCache[cacheKey] = matches;
+        }
+
+        if (dl) {
+          dl.innerHTML = '';
+          matches.forEach(function(m) {
+            const opt = document.createElement('option');
+            opt.value = prefix + m.name;
+            dl.appendChild(opt);
+          });
+        }
+
+        dd.innerHTML = '';
+        if (!matches.length) {
+          dd.classList.add('hidden');
+          return;
+        }
+
+        matches.forEach(function(m) {
+          const item = document.createElement('div');
+          item.style.cssText = 'padding:0.5rem 0.75rem;cursor:pointer;border-bottom:1px solid var(--border);display:flex;justify-content:space-between;align-items:center;gap:0.5rem;font-size:0.88rem';
+          item.onmouseenter = function() { item.style.background = 'rgba(201,162,39,0.16)'; };
+          item.onmouseleave = function() { item.style.background = 'transparent'; };
+          item.onmousedown = function(ev) {
+            ev.preventDefault();
+            const inp = document.getElementById('newDeckCommander');
+            if (inp) inp.value = prefix + m.name;
+            dd.classList.add('hidden');
+          };
+
+          const left = document.createElement('strong');
+          left.textContent = m.name;
+          const right = document.createElement('span');
+          right.className = 'badge';
+          right.textContent = m.colors;
+
+          item.append(left, right);
+          dd.appendChild(item);
+        });
+        dd.classList.remove('hidden');
+      }, 240);
+    }
+
+    document.addEventListener('click', function(ev) {
+      const dd = document.getElementById('commanderSuggestDropdown');
+      const inp = document.getElementById('newDeckCommander');
+      if (dd && ev.target !== inp && !dd.contains(ev.target)) {
+        dd.classList.add('hidden');
+      }
+    });
 
      // Init
 	 loadData();
