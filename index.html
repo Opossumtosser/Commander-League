@@ -481,7 +481,87 @@
     .rules-doc-sheet ol { padding-left: 1.4rem; }
     .rules-doc-sheet li { margin-bottom: 0.65rem; }
     .rules-doc-sheet a { color: #0563c1; text-decoration: underline; }
-
+ /* LIFETAP FULL-SCREEN 2x2 TABLETOP LAYOUT */
+    .lt-fullscreen {
+      position: fixed;
+      inset: 0;
+      width: 100vw;
+      height: 100dvh;
+      background: #000;
+      z-index: 2500;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+    }
+    .lt-grid-2x2 {
+      flex: 1;
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      grid-template-rows: 1fr 1fr;
+      gap: 4px;
+      padding: 4px;
+      background: #000;
+      min-height: 0;
+    }
+    .lt-tap-card {
+      position: relative;
+      border-radius: 14px;
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      user-select: none;
+      touch-action: manipulation;
+    }
+    .lt-tap-card.rotated { transform: rotate(180deg); }
+    .lt-tap-card.dead { filter: grayscale(0.75) brightness(0.65); }
+    .lt-tap-zones {
+      position: absolute;
+      inset: 0;
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      z-index: 1;
+    }
+    .lt-zone-left, .lt-zone-right {
+      display: flex;
+      align-items: center;
+      padding: 0 12%;
+      font-size: 2rem;
+      font-weight: 800;
+      color: rgba(255,255,255,0.45);
+      cursor: pointer;
+    }
+    .lt-zone-left { justify-content: flex-start; }
+    .lt-zone-right { justify-content: flex-end; }
+    .lt-zone-left:active { background: rgba(220,50,50,0.3); }
+    .lt-zone-right:active { background: rgba(50,200,90,0.3); }
+    .lt-life-center {
+      position: absolute;
+      inset: 0;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      pointer-events: none;
+      z-index: 2;
+    }
+    .lt-life-num {
+      font-size: clamp(3.4rem, 11vw, 5.5rem);
+      font-weight: 900;
+      color: #fff;
+      text-shadow: 0 3px 16px rgba(0,0,0,0.85);
+      line-height: 1;
+    }
+    .lt-hud-top, .lt-hud-bot {
+      position: relative;
+      z-index: 3;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 6px 10px;
+      background: rgba(0,0,0,0.32);
+      gap: 4px;
+    }
 
 
   </style>
@@ -562,8 +642,7 @@
         </div>
       </div>
 
-        </div>
-      </div>
+   
       <!-- SIGNED-IN PLAYER PERSONAL SNAPSHOT -->
       <div class="card hidden" id="myPersonalStatsCard" style="border-color:var(--accent);background:linear-gradient(135deg, #221e14, #1a1a24)">
         <div class="flex" style="justify-content:space-between;margin-bottom:0.5rem">
@@ -3052,8 +3131,8 @@ function renderPodsHtml(pods, isAdminPreview = false) {
     function renderStandings() {
       const postNote = isWeekPostponed(data.week) ? ' · Week postponed' : '';
       document.getElementById('standingsMeta').textContent =
-		  renderHallOfFame();
         `${data.season} · Week ${data.week}${postNote} · Prize Rule: 3+ weeks attended + Week 6 attendance`;
+
      
 
       const players = sortedPlayers();
@@ -3062,7 +3141,7 @@ function renderPodsHtml(pods, isAdminPreview = false) {
         return;
       }
       
-      
+      renderHallOfFame();
       
 
       const weekly = (data.pointsMode || 'weekly') === 'weekly';
@@ -6512,87 +6591,7 @@ function renderPodsHtml(pods, isAdminPreview = false) {
       renderLifeTracker();
     }
 
-          /* LIFETAP FULL-SCREEN 2x2 TABLETOP LAYOUT */
-    .lt-fullscreen {
-      position: fixed;
-      inset: 0;
-      width: 100vw;
-      height: 100dvh;
-      background: #000;
-      z-index: 2500;
-      display: flex;
-      flex-direction: column;
-      overflow: hidden;
-    }
-    .lt-grid-2x2 {
-      flex: 1;
-      display: grid;
-      grid-template-columns: 1fr 1fr;
-      grid-template-rows: 1fr 1fr;
-      gap: 4px;
-      padding: 4px;
-      background: #000;
-      min-height: 0;
-    }
-    .lt-tap-card {
-      position: relative;
-      border-radius: 14px;
-      overflow: hidden;
-      display: flex;
-      flex-direction: column;
-      justify-content: space-between;
-      user-select: none;
-      touch-action: manipulation;
-    }
-    .lt-tap-card.rotated { transform: rotate(180deg); }
-    .lt-tap-card.dead { filter: grayscale(0.75) brightness(0.65); }
-    .lt-tap-zones {
-      position: absolute;
-      inset: 0;
-      display: grid;
-      grid-template-columns: 1fr 1fr;
-      z-index: 1;
-    }
-    .lt-zone-left, .lt-zone-right {
-      display: flex;
-      align-items: center;
-      padding: 0 12%;
-      font-size: 2rem;
-      font-weight: 800;
-      color: rgba(255,255,255,0.45);
-      cursor: pointer;
-    }
-    .lt-zone-left { justify-content: flex-start; }
-    .lt-zone-right { justify-content: flex-end; }
-    .lt-zone-left:active { background: rgba(220,50,50,0.3); }
-    .lt-zone-right:active { background: rgba(50,200,90,0.3); }
-    .lt-life-center {
-      position: absolute;
-      inset: 0;
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      justify-content: center;
-      pointer-events: none;
-      z-index: 2;
-    }
-    .lt-life-num {
-      font-size: clamp(3.4rem, 11vw, 5.5rem);
-      font-weight: 900;
-      color: #fff;
-      text-shadow: 0 3px 16px rgba(0,0,0,0.85);
-      line-height: 1;
-    }
-    .lt-hud-top, .lt-hud-bot {
-      position: relative;
-      z-index: 3;
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      padding: 6px 10px;
-      background: rgba(0,0,0,0.32);
-      gap: 4px;
-    }
+         
 
        // ========== TAP-ZONE JS BLOCK 2: BOTTOM BAR & COUNTERS POPUP ==========
     function appendLtBottomControls(card, sheet, sheetKey, idx, canEdit, template) {
@@ -6916,7 +6915,7 @@ function renderPodsHtml(pods, isAdminPreview = false) {
 
       const nameTr = document.createElement('tr');
       nameTr.innerHTML = '<td style="text-align:center">Player Name</td><td class="paper-crossed"></td>' +
-        Array.of(0, 1, 2, 3).map(function(w) { return '<td style="text-align:center;font-weight:700">' + (players[c] ? esc(players[c].playerName) : '—') + '</td>'; }).join('');
+        Array.of(0, 1, 2, 3).map(function(c) { return '<td style="text-align:center;font-weight:700">' + (players[c] ? esc(players[c].playerName) : '—') + '</td>'; }).join('');
       tbody.appendChild(nameTr);
 
       const cats = [
