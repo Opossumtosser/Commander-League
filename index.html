@@ -5112,18 +5112,6 @@ function renderPodsHtml(pods, isAdminPreview = false) {
         'Upheaval', "Yawgmoth's Bargain"
       ];
 
-      const bannedPills = bannedCards.map(function(name) {
-        const cleanLookup = name.replace(/\s*\(.*?\)\s*/g, '').replace(/'/g, "\\'");
-        return '<span ' +
-          'onmouseenter="showCardHoverPreview(event,\'' + cleanLookup + '\')" ' +
-          'onmousemove="moveCardHoverPreview(event)" ' +
-          'onmouseleave="hideCardHoverPreview()" ' +
-          'onclick="hideCardHoverPreview();openCardArtPreview(\'' + cleanLookup + '\')" ' +
-          'title="Hover to preview · Click to zoom" ' +
-          'style="display:inline-block;padding:3px 9px;margin:3px;border-radius:6px;background:#f4cccc;color:#900;border:1px solid #d99;font-size:0.84rem;font-weight:600;cursor:pointer">' +
-          esc(name) + '</span>';
-      }).join('');
-
       viewer.innerHTML =
         '<div class="rules-doc-sheet">' +
           '<h2>Commander League</h2>' +
@@ -5184,9 +5172,29 @@ function renderPodsHtml(pods, isAdminPreview = false) {
             '<li><a href="https://wizards.com" target="_blank" rel="noopener">All cards that Wizards has removed from constructed formats</a></li>' +
             '<li><a href="https://wizards.com" target="_blank" rel="noopener">All cards with the Conspiracy card type</a></li>' +
           '</ul>' +
-          '<div>' + bannedPills + '</div>' +
+          '<div id="bannedCardsPillWrap"></div>' +
         '</div>';
+
+      const pillWrap = document.getElementById('bannedCardsPillWrap');
+      if (pillWrap) {
+        bannedCards.forEach(function(name) {
+          const cleanLookup = name.replace(/\s*\(.*?\)\s*/g, '').trim();
+          const pill = document.createElement('span');
+          pill.style.cssText = 'display:inline-block;padding:3px 9px;margin:3px;border-radius:6px;background:#f4cccc;color:#900;border:1px solid #d99;font-size:0.84rem;font-weight:600;cursor:pointer';
+          pill.title = 'Hover to preview · Click to zoom';
+          pill.textContent = name;
+          pill.onmouseenter = function(ev) { showCardHoverPreview(ev, cleanLookup); };
+          pill.onmousemove = moveCardHoverPreview;
+          pill.onmouseleave = hideCardHoverPreview;
+          pill.onclick = function() {
+            hideCardHoverPreview();
+            openCardArtPreview(cleanLookup);
+          };
+          pillWrap.appendChild(pill);
+        });
+      }
     }
+
 
 
       viewer.innerHTML = docHtml + customAdminNotes;
