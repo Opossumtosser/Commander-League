@@ -1043,6 +1043,16 @@
           <div id="mySavedDecksGrid" class="deck-grid mt-1"></div>
         </div>
       </div>
+		      <!-- LEAGUE META & COLOR IDENTITY BREAKDOWN -->
+      <div class="card">
+        <div class="flex" style="justify-content:space-between;margin-bottom:0.65rem">
+          <h2 style="margin:0">🎨 League Meta &amp; Color Identity Breakdown</h2>
+          <span class="badge" id="metaDeckCountBadge">0 Decks Analyzed</span>
+        </div>
+        <div id="leagueMetaColorSummary" class="flex" style="gap:1rem;margin-bottom:0.75rem"></div>
+        <div id="leagueMetaColorBars"></div>
+      </div>
+
       <!-- DECK MATCHUP & WIN PROBABILITY EXPLORER -->
       <div class="card">
         <h2>📊 Deck Win Rates &amp; Matchup Probability Estimator</h2>
@@ -4581,6 +4591,20 @@ function renderPodsHtml(pods, isAdminPreview = false) {
       cmdDiv.className = 'muted';
       cmdDiv.style.fontSize = '0.84rem';
       cmdDiv.textContent = deck.commander;
+	  if (Array.isArray(deck.colorIdentity) && deck.colorIdentity.length) {
+        const pipColors = { W: '#f0e6d0', U: '#5b9fd4', B: '#7a6b8a', R: '#d45b4a', G: '#4a9b5e', C: '#8a8d99' };
+        const pipRow = document.createElement('div');
+        pipRow.className = 'flex';
+        pipRow.style.marginTop = '0.25rem';
+        deck.colorIdentity.forEach(function(code) {
+          const pip = document.createElement('span');
+          pip.style.cssText = 'display:inline-flex;align-items:center;justify-content:center;width:20px;height:20px;border-radius:50%;font-size:0.72rem;font-weight:800;background:' + (pipColors[code] || '#888') + ';color:' + (code === 'B' || code === 'R' || code === 'G' ? '#fff' : '#111');
+          pip.textContent = code;
+          pipRow.appendChild(pip);
+        });
+        top.appendChild(pipRow);
+      }
+
 	  cmdDiv.style.cursor = 'pointer';
       cmdDiv.style.textDecoration = 'underline';
       cmdDiv.title = 'Click to preview Commander card art';
@@ -7437,6 +7461,113 @@ function renderPodsHtml(pods, isAdminPreview = false) {
       renderAll();
       if (adminUnlocked) renderAdmin();
       alert('Synced all ' + syncedCount + ' submitted Score Sheet(s) for Week ' + data.week + ' into Standings & Deck Stats!');
+    }
+    // ========== COMMANDER COLOR IDENTITY & LEAGUE META ==========
+    const colorIdentityCache = {};
+
+    async function fetchCommanderColorIdentity(commanderName) {
+      const raw = (commanderName || '').trim();
+      if (!raw) return ['C'];
+      const key = raw.toLowerCase();
+      if (colorIdentityCache[key]) return colorIdentityCache[key];
+
+      // Support partner commanders separated by "+" or "/"
+      const names = raw.split(/\s*[+/]\s*/).map(function(n) { return n.trim(); }).filter(Boolean);
+      const combined = new Set();
+
+      for (let i = 0; i < names.length; i++) {
+        try {
+          const res = await fetch('https://scryfall.com' + encodeURIComponent(names[i]));
+          if (res.ok) {
+            const cardData = await res.json();
+            (cardData.color_identity || []).forEach(function(c) { combined.add(c); });
+          }
+        } catch (_) {}
+      }
+
+      const result = combined.size ? [...combined] : ['C'];
+      colorIdentityCache[key] = result;
+      return result;
+    }
+
+    async function renderLeagueColorMeta() {
+      const countBadge = document.getElementById('metaDeckCountBadge');
+      const sumEl = document.getElementById('leagueMetaColorSummary');
+      const barsEl = document.getElementById('leagueMetaColorBars');
+      if (!sumEl || !barsEl) return;
+
+      const catalog = getAllLeagueDecksCatalog();
+      if (countBadge) countBadge.textContent = catalog.length + ' Registered Deck' + (catalog.length === 1 ? '' : 's');
+
+      if (!catalog.length) {
+        sumEl.innerHTML = '';
+        barsEl.innerHTML = '';
+        const p = document.createElement('p');
+        p.className = 'muted';
+        p.textContent = 'Register decks in your vault above to see league color distribution and average power.';
+        barsEl.appendChild(p);
+        return;
+      }
+
+      // Compute average power & bracket
+      const avgPower = Math.round((catalog.reduce(function(s, d) { return s + (d.stats.power10 || 5); }, 0) / catalog.length) * 10) / 10;
+      const avgBracket = Math.round((catalog.reduce(function(s, d) { return s + (d.stats.bracket || 2); }, 0) / catalog.length) * 10) / 10;
+
+      const counts = { W: 0, U: 0, B: 0, R: 0, G: 0, C: 0 };
+      for (let i = 0; i < catalog.length; i++) {
+        const deck = catalog[i];
+        if (!Array.isArray(deck.colorIdentity)) {
+          deck.colorIdentity = await fetchCommanderColorIdentity(deck.commander);
+        }
+        deck.colorIdentity.forEach(function(c) {
+          if (counts[c] !== undefined) counts[c]++;
+        });
+      }
+
+      const manaMeta = [
+        { code: 'W', name: 'White', icon: '☀️', bg: '#f0e6d0', fg: '#111' },
+        { code: 'U', name: 'Blue', icon: '💧', bg: '#5b9fd4', fg: '#111' },
+        { code: 'B', name: 'Black', icon: '💀', bg: '#7a6b8a', fg: '#fff' },
+        { code: 'R', name: 'Red', icon: '🔥', bg: '#d45b4a', fg: '#fff' },
+        { code: 'G', name: 'Green', icon: '🌲', bg: '#4a9b5e', fg: '#fff' },
+        { code: 'C', name: 'Colorless', icon: '💠', bg: '#8a8d99', fg: '#111' }
+      ];
+
+      sumEl.innerHTML = '';
+      const pwrBadge = document.createElement('span');
+      pwrBadge.className = 'badge';
+      pwrBadge.textContent = '⚡ League Avg Power: ' + avgPower + '/10';
+      const brkBadge = document.createElement('span');
+      brkBadge.className = 'badge';
+      brkBadge.textContent = '📊 League Avg Bracket: ' + avgBracket;
+      sumEl.append(pwrBadge, brkBadge);
+
+      barsEl.innerHTML = '';
+      manaMeta.forEach(function(m) {
+        const cnt = counts[m.code] || 0;
+        const pct = Math.round((cnt / catalog.length) * 100);
+        const row = document.createElement('div');
+        row.className = 'mini-stat-row';
+        row.style.marginBottom = '0.45rem';
+
+        const lbl = document.createElement('span');
+        lbl.style.cssText = 'min-width:110px;font-weight:600;color:var(--text)';
+        lbl.textContent = m.icon + ' ' + m.name + ' (' + cnt + ')';
+
+        const barWrap = document.createElement('div');
+        barWrap.className = 'mini-bar-wrap';
+        barWrap.style.height = '10px';
+        const fill = document.createElement('div');
+        fill.style.cssText = 'height:100%;width:' + pct + '%;background:' + m.bg + ';border-radius:3px;transition:width 0.3s';
+        barWrap.appendChild(fill);
+
+        const pctSpan = document.createElement('span');
+        pctSpan.style.cssText = 'min-width:42px;text-align:right;font-weight:700';
+        pctSpan.textContent = pct + '%';
+
+        row.append(lbl, barWrap, pctSpan);
+        barsEl.appendChild(row);
+      });
     }
 
      // Init
