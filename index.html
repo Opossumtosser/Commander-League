@@ -7358,7 +7358,9 @@ function renderPodsHtml(pods, isAdminPreview = false) {
       const raw = (cardName || '').trim();
       if (!raw) return;
       const firstCard = raw.split(/\s*[+/]\s*/).at(0).trim();
-      const imgUrl = 'https://scryfall.com' + encodeURIComponent(firstCard) + '&format=image&version=normal';
+      const artBase = 'https://' + '://scryfall.com';
+      const imgUrl = artBase + encodeURIComponent(firstCard) + '&format=image&version=normal';
+
       openLightbox(imgUrl);
     }
 
@@ -7551,7 +7553,9 @@ function renderPodsHtml(pods, isAdminPreview = false) {
 
       for (let i = 0; i < names.length; i++) {
         try {
-          const res = await fetch('https://scryfall.com' + encodeURIComponent(names[i]));
+          const apiBase = 'https://' + '://scryfall.com';
+          const res = await fetch(apiBase + encodeURIComponent(names[i]));
+
           if (res.ok) {
             const cardData = await res.json();
             (cardData.color_identity || []).forEach(function(c) { combined.add(c); });
@@ -7676,6 +7680,9 @@ function renderPodsHtml(pods, isAdminPreview = false) {
       const plusIdx = text.lastIndexOf('+');
       const prefix = plusIdx !== -1 ? text.slice(0, plusIdx + 1) + ' ' : '';
       const queryPart = (plusIdx !== -1 ? text.slice(plusIdx + 1) : text).trim();
+	  const searchBase = 'https://' + '://scryfall.com';
+      const res = await fetch(searchBase + encodeURIComponent(q));
+
 
       if (queryPart.length < 2) {
         dd.classList.add('hidden');
