@@ -7571,13 +7571,6 @@ function renderPodsHtml(pods, isAdminPreview = false) {
       return result;
     }
 
-
-      const result = combined.size ? [...combined] : ['C'];
-      colorIdentityCache[key] = result;
-      return result;
-    }
-
-
     async function renderLeagueColorMeta() {
       const countBadge = document.getElementById('metaDeckCountBadge');
       const sumEl = document.getElementById('leagueMetaColorSummary');
@@ -7596,14 +7589,6 @@ function renderPodsHtml(pods, isAdminPreview = false) {
         barsEl.appendChild(p);
         return;
       }
-        } else {
-          const fetched = await fetchCommanderColorIdentity(deck.commander);
-          deck.colorIdentity = fetched;
-          if (storedDeck && JSON.stringify(storedDeck.colorIdentity) !== JSON.stringify(fetched)) {
-            storedDeck.colorIdentity = fetched;
-            updatedAny = true;
-          }
-        }
 
       const avgPower = Math.round((catalog.reduce(function(s, d) { return s + (d.stats.power10 || 5); }, 0) / catalog.length) * 10) / 10;
       const avgBracket = Math.round((catalog.reduce(function(s, d) { return s + (d.stats.bracket || 2); }, 0) / catalog.length) * 10) / 10;
@@ -7625,9 +7610,10 @@ function renderPodsHtml(pods, isAdminPreview = false) {
         if (storedDeck && Array.isArray(storedDeck.colorIdentity) && storedDeck.colorIdentity.length && !isStaleC) {
           deck.colorIdentity = storedDeck.colorIdentity;
         } else {
-          deck.colorIdentity = await fetchCommanderColorIdentity(deck.commander);
-          if (storedDeck) {
-            storedDeck.colorIdentity = deck.colorIdentity;
+          const fetched = await fetchCommanderColorIdentity(deck.commander);
+          deck.colorIdentity = fetched;
+          if (storedDeck && JSON.stringify(storedDeck.colorIdentity) !== JSON.stringify(fetched)) {
+            storedDeck.colorIdentity = fetched;
             updatedAny = true;
           }
         }
@@ -7688,6 +7674,7 @@ function renderPodsHtml(pods, isAdminPreview = false) {
         barsEl.appendChild(row);
       });
     }
+
 
     // ========== LIVE OFFICIAL COMMANDER AUTOCOMPLETE (SCRYFALL) ==========
     let cmdSearchTimer = null;
