@@ -7363,11 +7363,10 @@ function renderPodsHtml(pods, isAdminPreview = false) {
       const raw = (cardName || '').trim();
       if (!raw) return;
       const firstCard = raw.split(/\s*[+/]\s*/).at(0).trim();
-      const artBase = 'https://' + '://scryfall.com';
-      const imgUrl = artBase + encodeURIComponent(firstCard) + '&format=image&version=normal';
-
+      const imgUrl = 'https://api.' + '://scryfall.com' + encodeURIComponent(firstCard) + '&format=image&version=normal';
       openLightbox(imgUrl);
     }
+
 
 
     function computePlayerRivalries(pilotKey) {
@@ -7558,14 +7557,20 @@ function renderPodsHtml(pods, isAdminPreview = false) {
 
       for (let i = 0; i < names.length; i++) {
         try {
-          const apiBase = 'https://' + '://scryfall.com' + '/cards/named?fuzzy=';
-          const res = await fetch(apiBase + encodeURIComponent(names[i]));
+          const url = 'https://api.' + '://scryfall.com' + encodeURIComponent(names[i]);
+          const res = await fetch(url);
           if (res.ok) {
             const cardData = await res.json();
             (cardData.color_identity || []).forEach(function(c) { combined.add(c); });
           }
         } catch (_) {}
       }
+
+      const result = combined.size ? [...combined] : ['C'];
+      colorIdentityCache[key] = result;
+      return result;
+    }
+
 
       const result = combined.size ? [...combined] : ['C'];
       colorIdentityCache[key] = result;
@@ -7591,6 +7596,14 @@ function renderPodsHtml(pods, isAdminPreview = false) {
         barsEl.appendChild(p);
         return;
       }
+        } else {
+          const fetched = await fetchCommanderColorIdentity(deck.commander);
+          deck.colorIdentity = fetched;
+          if (storedDeck && JSON.stringify(storedDeck.colorIdentity) !== JSON.stringify(fetched)) {
+            storedDeck.colorIdentity = fetched;
+            updatedAny = true;
+          }
+        }
 
       const avgPower = Math.round((catalog.reduce(function(s, d) { return s + (d.stats.power10 || 5); }, 0) / catalog.length) * 10) / 10;
       const avgBracket = Math.round((catalog.reduce(function(s, d) { return s + (d.stats.bracket || 2); }, 0) / catalog.length) * 10) / 10;
