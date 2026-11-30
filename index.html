@@ -1692,10 +1692,12 @@
         return false;
       }
       try {
-        if (!firebase.apps.length) {
-          firebase.initializeApp(cfg);
-        }
+       if (!firebase.apps.length) {
+         firebase.initializeApp(cfg);
+       }
         db = firebase.firestore();
+        db.settings({ experimentalForceLongPolling: true });
+
         cloudReady = true;
         listenToCloud();
         updateCloudStatus();
