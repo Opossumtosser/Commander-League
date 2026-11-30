@@ -1480,14 +1480,18 @@
       </div>
     </section>
   </main>
-   
 
+  <!-- HOVER CARD PREVIEW TOOLTIP -->
+  <div id="cardHoverTooltip" class="hidden" style="position:fixed;z-index:2600;pointer-events:none;border-radius:10px;overflow:hidden;box-shadow:0 8px 28px rgba(0,0,0,0.85);border:2px solid var(--accent);background:#0a0a10">
+    <img id="cardHoverImg" alt="Card preview" style="display:block;width:230px;height:auto">
+  </div>
 
   <footer>
     Commander League Hub · <span id="footerSync">Local mode</span>
   </footer>
 
-  <script>
+
+  >
     // ========== CLOUD CONFIG ==========
     const EMBEDDED_FIREBASE_CONFIG = {
       apiKey: "AIzaSyCLPrLiN3VhTjs3YhNA4yrZGnOMSORykPY",
@@ -4576,6 +4580,10 @@ function renderPodsHtml(pods, isAdminPreview = false) {
       cmdDiv.style.textDecoration = 'underline';
       cmdDiv.title = 'Click to preview Commander card art';
       cmdDiv.onclick = function() { openCardArtPreview(deck.commander); };
+	  cmdDiv.onmouseenter = function(ev) { showCardHoverPreview(ev, deck.commander); };
+      cmdDiv.onmousemove = moveCardHoverPreview;
+      cmdDiv.onmouseleave = hideCardHoverPreview;
+
       top.appendChild(cmdDiv);
 
       const pipRow = document.createElement('div');
@@ -5043,6 +5051,49 @@ function renderPodsHtml(pods, isAdminPreview = false) {
 
  
        // ========== FULL LEAGUE RULES TAB + BANNED LIST ==========
+       // ========== HOVER CARD PREVIEW + RULES TAB ==========
+    function showCardHoverPreview(ev, cardName) {
+      const tip = document.getElementById('cardHoverTooltip');
+      const img = document.getElementById('cardHoverImg');
+      if (!tip || !img) return;
+
+      const clean = (cardName || '').split(/\s*[+/]\s*/).at(0).trim();
+      if (!clean) return;
+
+      const scryUrl = new URL('https://' + 'api.' + 'scryfall.com');
+      scryUrl.pathname = Array.of('cards', 'named').join('/');
+      scryUrl.searchParams.set('fuzzy', clean);
+      scryUrl.searchParams.set('format', 'image');
+      scryUrl.searchParams.set('version', 'normal');
+
+      if (img.dataset.card !== clean) {
+        img.dataset.card = clean;
+        img.src = scryUrl.toString();
+      }
+      tip.classList.remove('hidden');
+      moveCardHoverPreview(ev);
+    }
+
+    function moveCardHoverPreview(ev) {
+      const tip = document.getElementById('cardHoverTooltip');
+      if (!tip || tip.classList.contains('hidden')) return;
+      const pad = 16;
+      const tipW = 240;
+      const tipH = 335;
+      let left = ev.clientX + pad;
+      let top = ev.clientY - 40;
+      if (left + tipW > window.innerWidth) left = ev.clientX - tipW - pad;
+      if (top + tipH > window.innerHeight) top = Math.max(8, window.innerHeight - tipH - 8);
+      if (top < 8) top = 8;
+      tip.style.left = left + 'px';
+      tip.style.top = top + 'px';
+    }
+
+    function hideCardHoverPreview() {
+      const tip = document.getElementById('cardHoverTooltip');
+      if (tip) tip.classList.add('hidden');
+    }
+
     function renderRules() {
       const viewer = document.getElementById('fullRulesViewer');
       if (!viewer) return;
@@ -5063,12 +5114,17 @@ function renderPodsHtml(pods, isAdminPreview = false) {
 
       const bannedPills = bannedCards.map(function(name) {
         const cleanLookup = name.replace(/\s*\(.*?\)\s*/g, '').replace(/'/g, "\\'");
-        return '<span onclick="openCardArtPreview(\'' + cleanLookup + '\')" title="Click to view card" ' +
+        return '<span ' +
+          'onmouseenter="showCardHoverPreview(event,\'' + cleanLookup + '\')" ' +
+          'onmousemove="moveCardHoverPreview(event)" ' +
+          'onmouseleave="hideCardHoverPreview()" ' +
+          'onclick="hideCardHoverPreview();openCardArtPreview(\'' + cleanLookup + '\')" ' +
+          'title="Hover to preview · Click to zoom" ' +
           'style="display:inline-block;padding:3px 9px;margin:3px;border-radius:6px;background:#f4cccc;color:#900;border:1px solid #d99;font-size:0.84rem;font-weight:600;cursor:pointer">' +
           esc(name) + '</span>';
       }).join('');
 
-      const docHtml =
+      viewer.innerHTML =
         '<div class="rules-doc-sheet">' +
           '<h2>Commander League</h2>' +
           '<div class="rules-ver">(v1.26)</div>' +
@@ -5124,21 +5180,14 @@ function renderPodsHtml(pods, isAdminPreview = false) {
           '<hr style="margin:1.5rem 0;border:none;border-top:1.5px solid #ccc">' +
           '<h3 style="color:#c00000;margin-bottom:0.5rem">🚫 Official Commander Banned List</h3>' +
           '<ul style="margin-left:1.3rem;margin-bottom:0.85rem">' +
-            '<li><a href="https://gatherer.wizards.com/search?rules=ante." target="_blank" rel="noopener">All cards that refer to the ante mechanic</a></li>' +
-            '<li><a href="https://magic.wizards.com/en/news/announcements/depictions-racism-magic-2020-06-10" target="_blank" rel="noopener">All cards that Wizards has removed from constructed formats</a></li>' +
-            '<li><a href="https://gatherer.wizards.com/search?instanceType=eq~Conspiracy" target="_blank" rel="noopener">All cards with the Conspiracy card type</a></li>' +
+            '<li><a href="https://wizards.com." target="_blank" rel="noopener">All cards that refer to the ante mechanic</a></li>' +
+            '<li><a href="https://wizards.com" target="_blank" rel="noopener">All cards that Wizards has removed from constructed formats</a></li>' +
+            '<li><a href="https://wizards.com" target="_blank" rel="noopener">All cards with the Conspiracy card type</a></li>' +
           '</ul>' +
           '<div>' + bannedPills + '</div>' +
         '</div>';
+    }
 
-      // Also render any additional custom notes saved in Admin -> Full League Rules Page
-      let customAdminNotes = '';
-      if (data.fullRules && data.fullRules.trim()) {
-        customAdminNotes =
-          '<div style="margin-top:1.25rem;padding-top:1rem;border-top:1px solid var(--border);white-space:pre-wrap;line-height:1.6">' +
-            esc(data.fullRules.trim()) +
-          '</div>';
-      }
 
       viewer.innerHTML = docHtml + customAdminNotes;
     }
