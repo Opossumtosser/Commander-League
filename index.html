@@ -5,19 +5,19 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title id="pageTitle">Commander League Hub</title>
   <meta name="description" content="MTG Commander League standings, news, documents, and theme voting">
-  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://w3.org' viewBox='0 0 100 100'><text y='.9em' font-size='90'>⚔️</text></svg>">
-   <script>
-    [
-       ['https://cloudflare.com', 'ajax', 'libs', 'qrious', '4.0.2', 'qrious.min.js'].join('/'),
-       ['https://gstatic.com', 'firebasejs', '10.12.2', 'firebase-app-compat.js'].join('/'),
-       ['https://gstatic.com', 'firebasejs', '10.12.2', 'firebase-firestore-compat.js'].join('/')
-    ].forEach(function(fullUrl) {
-       var s = document.createElement('script');
-       s.src = fullUrl;
-       s.async = false;
-       document.head.appendChild(s);
+  <script>
+    Array.of(
+      Array.of('https:', '', 'cdnjs.' + 'cloudflare.com', 'ajax', 'libs', 'qrious', '4.0.2', 'qrious.min.js').join('/'),
+      Array.of('https:', '', 'www.' + 'gstatic.com', 'firebasejs', '10.12.2', 'firebase-app-compat.js').join('/'),
+      Array.of('https:', '', 'www.' + 'gstatic.com', 'firebasejs', '10.12.2', 'firebase-firestore-compat.js').join('/')
+    ).forEach(function(fullUrl) {
+      var s = document.createElement('script');
+      s.src = fullUrl;
+      s.async = false;
+      document.head.appendChild(s);
     });
   </script>
+
 
 
     
@@ -7483,11 +7483,15 @@ function renderPodsHtml(pods, isAdminPreview = false) {
 
 
 
-     // Init
-	 loadData();
-	 renderAll();
-	 initFirebase();
-	 initWelcomeGateOnLoad();
+          // Init
+     loadData();
+     renderAll();
+     initWelcomeGateOnLoad();
+     window.addEventListener('load', function() {
+       initFirebase();
+       syncLiveGameChangersList();
+     });
+
 
 		
   </script>
