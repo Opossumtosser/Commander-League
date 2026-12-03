@@ -1948,12 +1948,7 @@
       applyAutoWeek();
       checkSeasonEndReset();
     }
-      Object.keys(data.podScoreSheets || {}).forEach(function(k) {
-        const s = data.podScoreSheets[k];
-        if (s && s.season === data.season && s.week === data.week && s.status !== 'submitted') {
-          delete data.podScoreSheets[k];
-        }
-      });
+      
 
     function saveData() {
       localStorage.setItem('mtgLeague', JSON.stringify(data));
