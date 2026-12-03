@@ -912,9 +912,15 @@
     </section>
 
    
-    <section id="decks" class="section">
-      <h1>Commander Decks &amp; Power Analyzer</h1>
-      <p class="muted">Create a player profile with a 4-digit PIN to save all your decklists and generate a visual Bracket (1–4) + Power Level (1–10) breakdown.</p>
+    <div class="form-group">
+      <label>Moxfield / Archidekt Link (provide this OR paste decklist below)</label>
+      <input type="url" id="newDeckUrl" placeholder="https://moxfield.com...">
+     </div>
+	 <div class="form-group">
+       <label>Paste Decklist (.txt or .csv — optional if you entered a link above)</label>
+       <textarea id="newDeckListText" rows="7" placeholder="1 Sol Ring&#10;1 Arcane Signet&#10;1 Rhystic Study&#10;1 Cyclonic Rift&#10;..."></textarea>
+     </div>
+
 
       
       <div class="card" id="deckAccountCard">
@@ -4258,94 +4264,168 @@ function renderPodsHtml(pods, isAdminPreview = false) {
          }
        } catch (_) {}
      }
+    function analyzeDecklistText(rawText) {
+      const lines = (rawText || '').split(/\r?\n/).map(function(l) { return l.trim(); }).filter(Boolean);
+      const cards = [];
+      let totalCards = 0;
+
+      lines.forEach(function(line) {
+        if (/^(deck|commander|sideboard|maybeboard|about|name|count|quantity)\b/i.test(line)) return;
+        // Support CSV rows like "1","Sol Ring",... or 1,Sol Ring,...
+        let cleanedLine = line;
+        if (line.indexOf(',') !== -1 && /^"?\d+"?\s*,/.test(line)) {
+          const cols = line.split(',').map(function(c) { return c.replace(/^"|"$/g, '').trim(); });
+          if (cols.length >= 2 && /^\d+$/.test(cols.at(0)) && cols.at(1)) {
+            cleanedLine = cols.at(0) + ' ' + cols.at(1);
+          }
+        }
+        const m = cleanedLine.match(/^(\d+)x?\s+([^(#\n\r]+)/i);
+        const qty = m ? parseInt(m.at(1)) : 1;
+        const name = (m ? m.at(2) : cleanedLine).replace(/\*[A-Z]+\*/g, '').trim();
+        if (!name) return;
+        cards.push({ qty: qty, name: name });
+        totalCards += qty;
+      });
+
+      if (!cards.length) {
+        return {
+          totalCards: 0,
+          bracket: 2,
+          bracketLabel: 'Bracket 2 · Link Only',
+          power10: 5,
+          gcCount: 0,
+          tutorCount: 0,
+          fastManaCount: 0,
+          interactionCount: 0,
+          foundGameChangers: [],
+          foundTutors: [],
+          foundFastMana: [],
+          foundMLD: []
+        };
+      }
+
+      const foundGameChangers = [];
+      const foundTutors = [];
+      const foundFastMana = [];
+      const foundMLD = [];
+      let interactionCount = 0;
+      let cedhStapleCount = 0;
+
+      const CEDH_CORE = new Set([
+        "thassa's oracle", "underworld breach", "ad nauseam", "lion's eye diamond",
+        "chrome mox", "mox diamond", "mana vault", "grim monolith", "mystic remora",
+        "rhystic study", "fierce guardianship", "force of will", "deflecting swat",
+        "pact of negation", "flusterstorm", "mental misstep", "silence", "grand abolisher",
+        "imperial seal", "demonic tutor", "vampiric tutor", "tainted pact", "demonic consultation"
+      ]);
+
+      cards.forEach(function(item) {
+        const qty = item.qty;
+        const name = item.name;
+        const lower = name.toLowerCase();
+        if (GAME_CHANGERS_LIST.has(lower)) foundGameChangers.push(name);
+        if (TUTOR_KEYWORDS.includes(lower) || /\btutor\b/i.test(lower)) foundTutors.push(name);
+        if (FAST_MANA_LIST.has(lower)) foundFastMana.push(name);
+        if (MASS_LAND_DENIAL.has(lower)) foundMLD.push(name);
+        if (CEDH_CORE.has(lower)) cedhStapleCount++;
+        if (/(counterspell|swan song|negate|arcane denial|fierce guardianship|force of will|force of negation|pact of negation|mana drain|dovin's veto|swords to plowshares|path to exile|beast within|generous gift|chaos warp|assassin's trophy|abrupt decay|deadly rollick|cyclonic rift|wrath of god|farewell|toxic deluge|blasphemous act|damnation|austere command)/i.test(lower)) {
+          interactionCount += qty;
+        }
+      });
+
+      const gcCount = foundGameChangers.length;
+      const tutorCount = foundTutors.length;
+      const fastManaCount = foundFastMana.length;
+      const mldCount = foundMLD.length;
+
+      let bracket = 2;
+      let bracketLabel = 'Bracket 2 · Core';
+
+      if ((gcCount >= 5 && cedhStapleCount >= 7) || (cedhStapleCount >= 9 && fastManaCount >= 5)) {
+        bracket = 5;
+        bracketLabel = 'Bracket 5 · cEDH';
+      } else if (gcCount >= 4 || mldCount >= 1 || (gcCount >= 3 && fastManaCount >= 5)) {
+        bracket = 4;
+        bracketLabel = 'Bracket 4 · Optimized';
+      } else if (gcCount >= 1 || tutorCount >= 4 || fastManaCount >= 4) {
+        bracket = 3;
+        bracketLabel = 'Bracket 3 · Upgraded';
+      } else if (gcCount === 0 && tutorCount === 0 && fastManaCount <= 1) {
+        bracket = 1;
+        bracketLabel = 'Bracket 1 · Exhibition';
+      }
+
+      const rawScore = 2.8 + (gcCount * 0.8) + (tutorCount * 0.38) + (fastManaCount * 0.35) + (mldCount * 1.0) + Math.min(interactionCount * 0.12, 1.2);
+      const power10 = Math.max(1, Math.min(10, Math.round(rawScore * 10) / 10));
+
+      return {
+        totalCards: totalCards,
+        bracket: bracket,
+        bracketLabel: bracketLabel,
+        power10: power10,
+        gcCount: gcCount,
+        tutorCount: tutorCount,
+        fastManaCount: fastManaCount,
+        interactionCount: interactionCount,
+        foundGameChangers: foundGameChangers,
+        foundTutors: foundTutors,
+        foundFastMana: foundFastMana,
+        foundMLD: foundMLD
+      };
+    }
+
+    function savePlayerDeck() {
+      if (!currentDeckUser || !data.playerProfiles[currentDeckUser]) return;
+      const title = (document.getElementById('newDeckTitle').value || '').trim();
+      const commander = (document.getElementById('newDeckCommander').value || '').trim();
+      const url = (document.getElementById('newDeckUrl').value || '').trim();
+      const rawText = (document.getElementById('newDeckListText').value || '').trim();
+
+      if (!title || !commander) return alert('Enter both a Deck Name and Commander.');
+      if (!url && !rawText) return alert('Provide either a decklist link OR paste your .txt/.csv decklist.');
+
+      const stats = analyzeDecklistText(rawText);
+      const profile = data.playerProfiles[currentDeckUser];
+      if (!Array.isArray(profile.decks)) profile.decks = [];
+
+      profile.decks.forEach(function(d) { d.active = false; });
+      profile.decks.unshift({
+        id: Date.now(),
+        title: title.slice(0, 60),
+        commander: commander.slice(0, 80),
+        url: url.slice(0, 200),
+        rawList: rawText.slice(0, 4500),
+        active: true,
+        stats: stats,
+        updatedAt: new Date().toISOString()
+      });
+
+      document.getElementById('newDeckTitle').value = '';
+      document.getElementById('newDeckCommander').value = '';
+      document.getElementById('newDeckUrl').value = '';
+      document.getElementById('newDeckListText').value = '';
+      document.getElementById('deckPreviewBox').innerHTML = '';
+
+      saveData();
+      renderDecks();
+    }
+
+    function viewDecklistModal(ownerKey, deckId) {
+      const profile = data.playerProfiles && data.playerProfiles[ownerKey];
+      const deck = profile && profile.decks && profile.decks.find(function(d) { return d.id === deckId; });
+      if (!deck) return;
+      const bodyText = deck.rawList
+        ? deck.rawList
+        : (deck.url ? 'External Decklist Link:\n' + deck.url : 'No decklist text or link saved.');
+      alert(
+        deck.title + ' (' + deck.commander + ') — Piloted by ' + profile.displayName + '\n' +
+        deck.stats.bracketLabel + ' · Power ' + deck.stats.power10 + '/10\n\n' +
+        bodyText
+      );
+    }
 
 
-  function analyzeDecklistText(rawText) {
-   const lines = (rawText || '').split(/\r?\n/).map(function(l) { return l.trim(); }).filter(Boolean);
-   const cards = [];
-   let totalCards = 0;
-
-   lines.forEach(function(line) {
-     if (/^(deck|commander|sideboard|maybeboard|about|name)\b/i.test(line)) return;
-     const m = line.match(/^(\d+)x?\s+([^(#\n\r]+)/i);
-     const qty = m ? parseInt(m.at(1)) : 1;
-     const name = (m ? m.at(2) : line).replace(/\*[A-Z]+\*/g, '').trim();
-     if (!name) return;
-     cards.push({ qty: qty, name: name });
-     totalCards += qty;
-   });
-
-   const foundGameChangers = [];
-   const foundTutors = [];
-   const foundFastMana = [];
-   const foundMLD = [];
-   let interactionCount = 0;
-   let cedhStapleCount = 0;
-
-   const CEDH_CORE = new Set([
-     "thassa's oracle", "underworld breach", "ad nauseam", "lion's eye diamond",
-     "chrome mox", "mox diamond", "mana vault", "grim monolith", "mystic remora",
-     "rhystic study", "fierce guardianship", "force of will", "deflecting swat",
-     "pact of negation", "flusterstorm", "mental misstep", "silence", "grand abolisher",
-     "imperial seal", "demonic tutor", "vampiric tutor", "tainted pact", "demonic consultation"
-   ]);
-
-   cards.forEach(function(item) {
-     const qty = item.qty;
-     const name = item.name;
-     const lower = name.toLowerCase();
-     if (GAME_CHANGERS_LIST.has(lower)) foundGameChangers.push(name);
-     if (TUTOR_KEYWORDS.includes(lower) || /\btutor\b/i.test(lower)) foundTutors.push(name);
-     if (FAST_MANA_LIST.has(lower)) foundFastMana.push(name);
-     if (MASS_LAND_DENIAL.has(lower)) foundMLD.push(name);
-     if (CEDH_CORE.has(lower)) cedhStapleCount++;
-     if (/(counterspell|swan song|negate|arcane denial|fierce guardianship|force of will|force of negation|pact of negation|mana drain|dovin's veto|swords to plowshares|path to exile|beast within|generous gift|chaos warp|assassin's trophy|abrupt decay|deadly rollick|cyclonic rift|wrath of god|farewell|toxic deluge|blasphemous act|damnation|austere command)/i.test(lower)) {
-       interactionCount += qty;
-     }
-   });
-
-   const gcCount = foundGameChangers.length;
-   const tutorCount = foundTutors.length;
-   const fastManaCount = foundFastMana.length;
-   const mldCount = foundMLD.length;
-
-   
-   let bracket = 2;
-   let bracketLabel = 'Bracket 2 · Core';
-
-   if ((gcCount >= 5 && cedhStapleCount >= 7) || (cedhStapleCount >= 9 && fastManaCount >= 5)) {
-     bracket = 5;
-     bracketLabel = 'Bracket 5 · cEDH';
-   } else if (gcCount >= 4 || mldCount >= 1 || (gcCount >= 3 && fastManaCount >= 5)) {
-     bracket = 4;
-     bracketLabel = 'Bracket 4 · Optimized';
-   } else if (gcCount >= 1 || tutorCount >= 4 || fastManaCount >= 4) {
-     bracket = 3;
-     bracketLabel = 'Bracket 3 · Upgraded';
-   } else if (gcCount === 0 && tutorCount === 0 && fastManaCount <= 1) {
-     bracket = 1;
-     bracketLabel = 'Bracket 1 · Exhibition';
-   }
-
-   
-   const rawScore = 2.8 + (gcCount * 0.8) + (tutorCount * 0.38) + (fastManaCount * 0.35) + (mldCount * 1.0) + Math.min(interactionCount * 0.12, 1.2);
-   const power10 = Math.max(1, Math.min(10, Math.round(rawScore * 10) / 10));
-
-   return {
-     totalCards: totalCards,
-     bracket: bracket,
-     bracketLabel: bracketLabel,
-     power10: power10,
-     gcCount: gcCount,
-     tutorCount: tutorCount,
-     fastManaCount: fastManaCount,
-     interactionCount: interactionCount,
-     foundGameChangers: foundGameChangers,
-     foundTutors: foundTutors,
-     foundFastMana: foundFastMana,
-     foundMLD: foundMLD
-   };
- }
+  
 
 
 	function renderPowerWidgetHtml(stats) {
@@ -4422,40 +4502,7 @@ function renderPodsHtml(pods, isAdminPreview = false) {
 	   </div>`;
 	 }
 
-    function savePlayerDeck() {
-      if (!currentDeckUser || !data.playerProfiles[currentDeckUser]) return;
-      const title = (document.getElementById('newDeckTitle').value || '').trim();
-      const commander = (document.getElementById('newDeckCommander').value || '').trim();
-      const url = (document.getElementById('newDeckUrl').value || '').trim();
-      const rawText = (document.getElementById('newDeckListText').value || '').trim();
-      if (!title || !commander) return alert('Enter both a Deck Name and Commander.');
-      if (!rawText) return alert('Paste your decklist so we can analyze its Bracket and Power Level.');
-
-      const stats = analyzeDecklistText(rawText);
-      const profile = data.playerProfiles[currentDeckUser];
-      if (!Array.isArray(profile.decks)) profile.decks = [];
-
-      profile.decks.forEach(function(d) { d.active = false; });
-      profile.decks.unshift({
-        id: Date.now(),
-        title: title.slice(0, 60),
-        commander: commander.slice(0, 80),
-        url: url.slice(0, 200),
-        rawList: rawText.slice(0, 4500),
-        active: true,
-        stats: stats,
-        updatedAt: new Date().toISOString()
-      });
-
-      document.getElementById('newDeckTitle').value = '';
-      document.getElementById('newDeckCommander').value = '';
-      document.getElementById('newDeckUrl').value = '';
-      document.getElementById('newDeckListText').value = '';
-      document.getElementById('deckPreviewBox').innerHTML = '';
-
-      saveData();
-      renderDecks();
-    }
+    
 
     function setActivePlayerDeck(deckId) {
       if (!currentDeckUser || !data.playerProfiles[currentDeckUser]) return;
@@ -4477,16 +4524,7 @@ function renderPodsHtml(pods, isAdminPreview = false) {
       renderDecks();
     }
 
-    function viewDecklistModal(ownerKey, deckId) {
-      const profile = data.playerProfiles && data.playerProfiles[ownerKey];
-      const deck = profile && profile.decks && profile.decks.find(function(d) { return d.id === deckId; });
-      if (!deck) return;
-      alert(
-        deck.title + ' (' + deck.commander + ') — Piloted by ' + profile.displayName + '\n' +
-        deck.stats.bracketLabel + ' · Power ' + deck.stats.power10 + '/10\n\n' +
-        deck.rawList
-      );
-    }
+   
     function editRegisteredDeckInfo(ownerKey, deckId) {
       const profile = data.playerProfiles && data.playerProfiles[ownerKey];
       const deck = profile && Array.isArray(profile.decks)
