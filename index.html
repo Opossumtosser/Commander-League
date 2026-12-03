@@ -1948,6 +1948,12 @@
       applyAutoWeek();
       checkSeasonEndReset();
     }
+      Object.keys(data.podScoreSheets || {}).forEach(function(k) {
+        const s = data.podScoreSheets[k];
+        if (s && s.season === data.season && s.week === data.week && s.status !== 'submitted') {
+          delete data.podScoreSheets[k];
+        }
+      });
 
     function saveData() {
       localStorage.setItem('mtgLeague', JSON.stringify(data));
@@ -2393,6 +2399,12 @@
       const { recentPairs, seasonPairCounts } = buildPodHistoryPairCounts(data.week);
       let bestCandidates = [];
       let lowestPenalty = Infinity;
+      Object.keys(data.podScoreSheets || {}).forEach(function(k) {
+        const s = data.podScoreSheets[k];
+        if (s && s.season === data.season && s.week === data.week && s.status !== 'submitted') {
+          delete data.podScoreSheets[k];
+        }
+      });
 
       for (let attempt = 0; attempt < 50; attempt++) {
         const candidate = [...pool];
@@ -2460,10 +2472,17 @@
         updatedAt: null,
         pods: []
       };
+      Object.keys(data.podScoreSheets || {}).forEach(function(k) {
+        const s = data.podScoreSheets[k];
+        if (s && s.season === data.season && s.week === data.week && s.status !== 'submitted') {
+          delete data.podScoreSheets[k];
+        }
+      });
       saveData();
       renderHome();
       renderAdmin();
     }
+
 
     function movePodToTable(podIndex, newTableNum) {
       if (!adminUnlocked) return;
@@ -5253,7 +5272,13 @@ function renderPodsHtml(pods, isAdminPreview = false) {
         return alert('Need at least 3 checked-in players to generate pods (currently ' + pool.length + ').');
       }
 
-      
+      Object.keys(data.podScoreSheets || {}).forEach(function(k) {
+        const s = data.podScoreSheets[k];
+        if (s && s.season === data.season && s.week === data.week && s.status !== 'submitted') {
+          delete data.podScoreSheets[k];
+        }
+      });
+
       const ranked = sortedPlayers();
       const rankMap = new Map();
       ranked.forEach(function(p, idx) {
@@ -6509,27 +6534,48 @@ function renderPodsHtml(pods, isAdminPreview = false) {
           ? JSON.parse(JSON.stringify(data.scoreSheetTemplate))
           : getDefaultSantaScoreTemplate();
         sheet = {
-          key: key, season: data.season, week: data.week, tableNumber: pod.tableNumber,
-          status: 'draft', submittedBy: null, submittedAt: null, syncedToStandings: false,
+          key: key,
+          season: data.season,
+          week: data.week,
+          tableNumber: pod.tableNumber,
+          status: 'draft',
+          submittedBy: null,
+          submittedAt: null,
+          syncedToStandings: false,
           template: template,
-          players: pod.players.map(function(pl, idx) { return { seat: idx + 1, playerName: pl, scores: {} }; })
+          players: pod.players.map(function(pl, idx) {
+            return { seat: idx + 1, playerName: pl, placement: 0, scores: {} };
+          })
         };
         data.podScoreSheets[key] = sheet;
+        return sheet;
       }
 
-      // Upgrade any legacy sheet.rows structure so sheet.players is always valid
-      if (!Array.isArray(sheet.players)) {
-        const legacy = Array.isArray(sheet.rows) ? sheet.rows : [];
+      
+      const existingList = Array.isArray(sheet.players)
+        ? sheet.players
+        : (Array.isArray(sheet.rows) ? sheet.rows : []);
+
+      
+      if (sheet.status !== 'submitted') {
+        const byNormName = {};
+        existingList.forEach(function(entry) {
+          if (entry && entry.playerName) {
+            byNormName[entry.playerName.trim().toLowerCase()] = entry;
+          }
+        });
+
         sheet.players = pod.players.map(function(pl, idx) {
-          const old = legacy[idx] || {};
+          const prev = byNormName[(pl || '').trim().toLowerCase()];
           return {
             seat: idx + 1,
-            playerName: old.playerName || pl,
-            placement: old.placement || 0,
-            scores: old.scores || {}
+            playerName: pl,
+            placement: prev ? (prev.placement || 0) : 0,
+            scores: prev && prev.scores ? prev.scores : {}
           };
         });
       }
+
       return sheet;
     }
 
