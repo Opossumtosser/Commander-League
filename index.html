@@ -2609,10 +2609,13 @@ function renderPodsHtml(pods, isAdminPreview = false) {
       ? '<span class="badge" style="background:var(--accent);color:#111">★ Your Table</span>'
       : '<span class="badge">' + pod.players.length + ' Players</span>';
 
-        const sheetStatus = getPodScoreSheetStatus(data.week, pod.tableNumber);
-    const sheetBtnLabel = sheetStatus === 'submitted'
-      ? '🔒 View Submitted Sheet'
-      : (isMyPod || adminUnlocked) ? '📝 Fill Out Score Sheet' : '👁️ View Score Sheet';
+ const sheetStatus = getPodScoreSheetStatus(data.week, pod.tableNumber);
+ const sheetBtnLabel = sheetStatus === 'submitted'
+   ? '🔒 View Submitted Sheet'
+   : sheetStatus === 'paper'
+     ? '📄 Using Paper Sheet'
+     : (isMyPod || adminUnlocked) ? '📝 Fill Out Score Sheet' : '👁️ View Score Sheet';
+
 
     const podFooterHtml =
       '<div style="margin-top:0.6rem;padding-top:0.5rem;border-top:1px solid var(--border);display:flex;justify-content:space-between;align-items:center;gap:0.4rem;flex-wrap:wrap">' +
@@ -6498,11 +6501,14 @@ function renderPodsHtml(pods, isAdminPreview = false) {
       return (seasonName || 'Season').trim() + '::W' + weekNum + '::T' + tableNum;
     }
 
-    function getPodScoreSheetStatus(weekNum, tableNum) {
-      const key = makeScoreSheetKey(data.season, weekNum, tableNum);
-      const sheet = data.podScoreSheets && data.podScoreSheets[key];
-      return sheet ? sheet.status : 'empty';
-    }
+ function getPodScoreSheetStatus(weekNum, tableNum) {
+   const key = makeScoreSheetKey(data.season, weekNum, tableNum);
+   const sheet = data.podScoreSheets && data.podScoreSheets[key];
+   if (!sheet) return 'empty';
+   if (sheet.paperMode) return 'paper';
+   return sheet.status;
+ }
+
 
     function jumpToPodScoreSheet(tableNum) {
       selectedScoreSheetTable = tableNum;
@@ -6589,6 +6595,9 @@ function renderPodsHtml(pods, isAdminPreview = false) {
     function calculateSheetPlayerTotal(sheet, playerIdx) {
       const pEntry = sheet.players[playerIdx];
       if (!pEntry) return 0;
+      if (sheet.paperMode) {
+        return parseInt(pEntry.paperPoints) || 0;
+      }
       const template = sheet.template || getDefaultSantaScoreTemplate();
       let total = getPlacementBonusPoints(pEntry.placement);
       template.forEach(function(cond) {
@@ -6597,6 +6606,23 @@ function renderPodsHtml(pods, isAdminPreview = false) {
       });
       return total;
     }
+
+    function updatePodPaperPlayerField(sheetKey, playerIdx, field, rawVal) {
+      const sheet = data.podScoreSheets && data.podScoreSheets[sheetKey];
+      if (!sheet || !sheet.players[playerIdx]) return;
+      if (!canCurrentUserEditPodSheet(sheet.players.map(function(p) { return p.playerName; }), sheet)) return;
+
+      if (field === 'paperPoints') {
+        sheet.players[playerIdx].paperPoints = parseInt(rawVal) || 0;
+      } else if (field === 'paperWin') {
+        sheet.players[playerIdx].paperWin = !!rawVal;
+      } else if (field === 'paperChallenge') {
+        sheet.players[playerIdx].paperChallenge = !!rawVal;
+      }
+      saveData();
+      renderScoreSheetTab();
+    }
+
 
     function adminSyncScoreSheetToStandings(sheetKey, silent) {
       if (!adminUnlocked) return;
@@ -6614,6 +6640,18 @@ function renderPodsHtml(pods, isAdminPreview = false) {
         if (!playerObj) {
           playerObj = { name: cleanName, weeklyPoints: Array(NUM_WEEKS).fill(0), weeklyWins: Array(NUM_WEEKS).fill(false), challengeWeek: null, promoPoint: false };
           data.players.push(playerObj);
+		const wonGame = sheet.paperMode
+          ? !!pEntry.paperWin
+          : (Number(pEntry.placement) === 1 || template.some(function(c) { return c.isWin && (Number(pEntry.scores && pEntry.scores[c.id]) || 0) > 0; }));
+        if (wonGame) { playerObj.weeklyWins[wkIdx] = true; winnerName = cleanName; }
+
+        const didChallenge = sheet.paperMode
+          ? !!pEntry.paperChallenge
+          : template.some(function(c) { return c.isChallenge && (Number(pEntry.scores && pEntry.scores[c.id]) || 0) > 0; });
+        if (didChallenge && !playerObj.challengeWeek) {
+          playerObj.challengeWeek = wkIdx + 1;
+        }
+	
         }
         ensureWeekly(playerObj);
         playerObj.weeklyPoints[wkIdx] = calculateSheetPlayerTotal(sheet, pIdx);
@@ -6933,7 +6971,15 @@ function renderPodsHtml(pods, isAdminPreview = false) {
       wrap.appendChild(wkDiv);
       return wrap;
     }
-    
+    function togglePodPaperScoreMode(sheetKey, usePaper) {
+      const sheet = data.podScoreSheets && data.podScoreSheets[sheetKey];
+      if (!sheet) return;
+      if (!canCurrentUserEditPodSheet(sheet.players.map(function(p) { return p.playerName; }), sheet)) return;
+      sheet.paperMode = !!usePaper;
+      saveData();
+      renderAll();
+    }
+
     function renderScoreSheetTab() {
       const podSel = document.getElementById('scoreSheetPodSelect');
       const badgeEl = document.getElementById('scoreSheetAccessBadge');
@@ -6985,6 +7031,122 @@ function renderPodsHtml(pods, isAdminPreview = false) {
 
       const sheet = ensurePodScoreSheetRecord(activePod);
       const canEdit = canCurrentUserEditPodSheet(activePod.players, sheet);
+	  const paperToggleWrap = document.createElement('div');
+      paperToggleWrap.className = 'flex';
+      paperToggleWrap.style.cssText = 'justify-content:space-between;background:var(--surface2);border:1px solid var(--border);border-radius:8px;padding:0.6rem 0.85rem;margin-bottom:0.85rem';
+
+      const paperLabel = document.createElement('label');
+      paperLabel.style.cssText = 'display:flex;align-items:center;gap:0.5rem;margin:0;color:var(--text);font-weight:600;cursor:' + (canEdit ? 'pointer' : 'default');
+
+      const paperChk = document.createElement('input');
+      paperChk.type = 'checkbox';
+      paperChk.style.width = 'auto';
+      paperChk.checked = !!sheet.paperMode;
+      paperChk.disabled = !canEdit || sheet.status === 'submitted';
+      paperChk.onchange = function() { togglePodPaperScoreMode(sheet.key, paperChk.checked); };
+
+      const paperTxt = document.createElement('span');
+      paperTxt.textContent = '📄 Use Physical Paper Score Sheet for this pod (skip digital scoring)';
+      paperLabel.append(paperChk, paperTxt);
+      paperToggleWrap.appendChild(paperLabel);
+      bodyEl.appendChild(paperToggleWrap);
+
+      if (sheet.paperMode) {
+        if (badgeEl) {
+          if (adminUnlocked) {
+            badgeEl.textContent = '👑 Admin Edit (Paper Mode)';
+            badgeEl.style.color = 'var(--accent)';
+          } else if (sheet.status === 'submitted') {
+            badgeEl.textContent = '🔒 Paper Totals Submitted';
+            badgeEl.style.color = 'var(--success)';
+          } else {
+            badgeEl.textContent = '📄 Paper Sheet Quick Entry';
+            badgeEl.style.color = 'var(--accent)';
+          }
+        }
+
+        const box = document.createElement('div');
+        box.style.cssText = 'background:var(--surface2);border:1px solid var(--border);border-radius:10px;padding:1rem';
+
+        const h3 = document.createElement('h3');
+        h3.style.cssText = 'color:var(--accent);margin-bottom:0.25rem';
+        h3.textContent = '📄 Table ' + activePod.tableNumber + ' — Paper Score Sheet Totals';
+
+        const sub = document.createElement('p');
+        sub.className = 'muted';
+        sub.style.cssText = 'font-size:0.85rem;margin-bottom:0.85rem';
+        sub.textContent = 'Enter each player\'s final points from your paper sheet below and submit when done (Admin can edit anytime).';
+
+        box.append(h3, sub);
+
+        (sheet.players || []).forEach(function(pl, idx) {
+          const row = document.createElement('div');
+          row.className = 'voter-log-row';
+          row.style.cssText = 'gap:0.75rem;flex-wrap:wrap;padding:0.6rem 0.75rem';
+
+          const nameSpan = document.createElement('strong');
+          nameSpan.style.cssText = 'min-width:130px;flex:1';
+          nameSpan.textContent = (idx + 1) + '. ' + pl.playerName;
+
+          const ctrlWrap = document.createElement('div');
+          ctrlWrap.className = 'flex';
+          ctrlWrap.style.gap = '0.75rem';
+
+          const ptsLbl = document.createElement('label');
+          ptsLbl.style.cssText = 'display:inline-flex;align-items:center;gap:0.35rem;margin:0;color:var(--text)';
+          ptsLbl.textContent = 'Pts:';
+          const ptsInp = document.createElement('input');
+          ptsInp.type = 'number';
+          ptsInp.value = parseInt(pl.paperPoints) || 0;
+          ptsInp.disabled = !canEdit;
+          ptsInp.style.cssText = 'width:76px;padding:0.35rem;text-align:center;font-weight:700';
+          ptsInp.onchange = function() { updatePodPaperPlayerField(sheet.key, idx, 'paperPoints', ptsInp.value); };
+          ptsLbl.appendChild(ptsInp);
+
+          const winLbl = document.createElement('label');
+          winLbl.style.cssText = 'display:inline-flex;align-items:center;gap:0.3rem;margin:0;color:var(--text);cursor:' + (canEdit ? 'pointer' : 'default');
+          const winChk = document.createElement('input');
+          winChk.type = 'checkbox';
+          winChk.style.width = 'auto';
+          winChk.checked = !!pl.paperWin;
+          winChk.disabled = !canEdit;
+          winChk.onchange = function() { updatePodPaperPlayerField(sheet.key, idx, 'paperWin', winChk.checked); };
+          winLbl.append(winChk, '🏆 Won');
+
+          const chLbl = document.createElement('label');
+          chLbl.style.cssText = 'display:inline-flex;align-items:center;gap:0.3rem;margin:0;color:var(--text);cursor:' + (canEdit ? 'pointer' : 'default');
+          const chChk = document.createElement('input');
+          chChk.type = 'checkbox';
+          chChk.style.width = 'auto';
+          chChk.checked = !!pl.paperChallenge;
+          chChk.disabled = !canEdit;
+          chChk.onchange = function() { updatePodPaperPlayerField(sheet.key, idx, 'paperChallenge', chChk.checked); };
+          chLbl.append(chChk, '★ Challenge');
+
+          ctrlWrap.append(ptsLbl, winLbl, chLbl);
+          row.append(nameSpan, ctrlWrap);
+          box.appendChild(row);
+        });
+
+        bodyEl.appendChild(box);
+        appendScoreSheetFooter(bodyEl, sheet, activePod, canEdit);
+        renderSeasonSpecialCardShowcase();
+        renderScoreSheetArchive();
+        return;
+      }
+
+        const notice = document.createElement('div');
+        notice.style.cssText = 'text-align:center;padding:1.75rem 1rem;background:var(--surface2);border:1px dashed var(--accent);border-radius:10px';
+        notice.innerHTML =
+          '<div style="font-size:2rem;margin-bottom:0.35rem">📄</div>' +
+          '<h3 style="color:var(--accent);margin-bottom:0.35rem">Table ' + activePod.tableNumber + ' is Using a Paper Score Sheet</h3>' +
+          '<p class="muted" style="max-width:480px;margin:0 auto">Digital scoring is turned off for this pod. Fill out your physical paper sheet at the table and hand it to the League Admin when your game finishes (or uncheck the box above to switch back to digital).</p>';
+        bodyEl.appendChild(notice);
+        renderSeasonSpecialCardShowcase();
+        renderScoreSheetArchive();
+        return;
+      }
+
 
       if (badgeEl) {
         if (adminUnlocked) { badgeEl.textContent = '👑 Admin Edit Access'; badgeEl.style.color = 'var(--accent)'; }
