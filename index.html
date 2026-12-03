@@ -7117,7 +7117,6 @@ function renderPodsHtml(pods, isAdminPreview = false) {
           chChk.disabled = !canEdit;
           chChk.onchange = function() { updatePodPaperPlayerField(sheet.key, idx, 'paperChallenge', chChk.checked); };
           chLbl.append(chChk, '★ Challenge');
-
           ctrlWrap.append(ptsLbl, winLbl, chLbl);
           row.append(nameSpan, ctrlWrap);
           box.appendChild(row);
@@ -7130,19 +7129,6 @@ function renderPodsHtml(pods, isAdminPreview = false) {
         return;
       }
 
-        const notice = document.createElement('div');
-        notice.style.cssText = 'text-align:center;padding:1.75rem 1rem;background:var(--surface2);border:1px dashed var(--accent);border-radius:10px';
-        notice.innerHTML =
-          '<div style="font-size:2rem;margin-bottom:0.35rem">📄</div>' +
-          '<h3 style="color:var(--accent);margin-bottom:0.35rem">Table ' + activePod.tableNumber + ' is Using a Paper Score Sheet</h3>' +
-          '<p class="muted" style="max-width:480px;margin:0 auto">Digital scoring is turned off for this pod. Fill out your physical paper sheet at the table and hand it to the League Admin when your game finishes (or uncheck the box above to switch back to digital).</p>';
-        bodyEl.appendChild(notice);
-        renderSeasonSpecialCardShowcase();
-        renderScoreSheetArchive();
-        return;
-      }
-
-
       if (badgeEl) {
         if (adminUnlocked) { badgeEl.textContent = '👑 Admin Edit Access'; badgeEl.style.color = 'var(--accent)'; }
         else if (sheet.status === 'submitted') { badgeEl.textContent = '🔒 Submitted (Read-Only)'; badgeEl.style.color = 'var(--success)'; }
@@ -7150,19 +7136,14 @@ function renderPodsHtml(pods, isAdminPreview = false) {
         else { badgeEl.textContent = '👁️ Spectator Read-Only'; badgeEl.style.color = 'var(--text-muted)'; }
       }
 
-      bodyEl.innerHTML = '';
       bodyEl.appendChild(renderPaperSheetElement(sheet, canEdit));
       appendScoreSheetFooter(bodyEl, sheet, activePod, canEdit);
+      renderSeasonSpecialCardShowcase();
       renderScoreSheetArchive();
-    
-    
-    function appendScoreSheetFooter(bodyEl, sheet, activePod, canEdit) {
-      const footerWrap = document.createElement('div');
-      footerWrap.className = 'mt-2';
+    }
 
-      if (sheet.status === 'submitted') {
-        const infoDiv = document.createElement('div');
-        infoDiv.className = 'muted';
+    function appendScoreSheetFooter(bodyEl, sheet, activePod, canEdit) {
+
         infoDiv.style.fontSize = '0.86rem';
         infoDiv.textContent = '✅ Submitted by ' + (sheet.submittedBy || 'Pod') +
           (sheet.submittedAt ? ' at ' + formatBoardDate(sheet.submittedAt) : '') +
