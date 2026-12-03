@@ -7141,9 +7141,13 @@ function renderPodsHtml(pods, isAdminPreview = false) {
       renderSeasonSpecialCardShowcase();
       renderScoreSheetArchive();
     }
-
     function appendScoreSheetFooter(bodyEl, sheet, activePod, canEdit) {
+      const footerWrap = document.createElement('div');
+      footerWrap.className = 'mt-2';
 
+      if (sheet.status === 'submitted') {
+        const infoDiv = document.createElement('div');
+        infoDiv.className = 'muted';
         infoDiv.style.fontSize = '0.86rem';
         infoDiv.textContent = '✅ Submitted by ' + (sheet.submittedBy || 'Pod') +
           (sheet.submittedAt ? ' at ' + formatBoardDate(sheet.submittedAt) : '') +
@@ -7188,6 +7192,7 @@ function renderPodsHtml(pods, isAdminPreview = false) {
       bodyEl.appendChild(footerWrap);
     }
 
+    
     function viewArchivedSheetModal(sheetKey) {
       const sheet = data.podScoreSheets && data.podScoreSheets[sheetKey];
       const bodyEl = document.getElementById('activeScoreSheetBody');
