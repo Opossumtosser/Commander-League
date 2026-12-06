@@ -2073,28 +2073,6 @@
       }
     }
 
-      const msSinceFirstWedEnd = now - startWed;
-      const daysSinceFirstWed = Math.floor(msSinceFirstWedEnd / (1000 * 60 * 60 * 24));
-      // Day 0 after Wed = Thursday -> immediately becomes Week 2
-      const weeksElapsed = Math.floor(daysSinceFirstWed / 7) + 1;
-      const targetWeek = Math.max(1, Math.min(NUM_WEEKS, weeksElapsed + 1));
-
-      if (targetWeek !== data.week) {
-        data.week = targetWeek;
-        // Reset Tonight's Tables if they belonged to an earlier week
-        if (data.generatedTables && data.generatedTables.week && data.generatedTables.week !== targetWeek) {
-          data.generatedTables = {
-            week: null,
-            shuffleCount: 0,
-            backToBackRepeats: 0,
-            published: false,
-            updatedAt: null,
-            pods: []
-          };
-        }
-        saveData();
-      }
-    
 
 
     function isWeekPostponed(w) {
