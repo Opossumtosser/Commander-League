@@ -1831,7 +1831,7 @@
     });
     Object.values(d.playerProfiles || {}).forEach(function(prof) {
          (prof && prof.decks || []).forEach(function(dk) {
-    if (dk && dk.rawList) dk.stats = analyzeDecklistText(dk.rawList);
+    if (dk && dk.rawList) dk.stats = analyzeDecklistText(dk.rawList, dk.commander);
         });
       });
 
@@ -4350,6 +4350,39 @@ function renderPodsHtml(pods, isAdminPreview = false) {
 	   "stasis", "blood moon", "magus of the moon", "back to basics", "ruination",
 	   "jokulhaups", "obliterate", "decree of annihilation", "sunder", "vorinclex, voice of hunger"
 	 ]);
+	      // ========== UPGRADED BRACKET & POWER REFERENCE TABLES ==========
+    const EXTRA_TURN_SPELLS = new Set([
+      "time stretch", "expropriate", "nexus of fate", "temporal manipulation",
+      "capture of jingzhou", "time warp", "beacon of tomorrows", "part the waterveil",
+      "walk the aeons", "alrund's epiphany", "karn's temporal sundering", "temporal trespass"
+    ]);
+
+    const TWO_CARD_COMBO_PAIRS = [
+      ["thassa's oracle", "demonic consultation", "Oracle + Consultation"],
+      ["thassa's oracle", "tainted pact", "Oracle + Tainted Pact"],
+      ["underworld breach", "lion's eye diamond", "Breach + LED"],
+      ["underworld breach", "brain freeze", "Breach + Brain Freeze"],
+      ["heliod, sun-crowned", "walking ballista", "Heliod + Ballista"],
+      ["exquisite blood", "sanguine bond", "Exquisite Blood + Sanguine Bond"],
+      ["exquisite blood", "vito, thorn of the dusk rose", "Exquisite Blood + Vito"],
+      ["kiki-jiki, mirror breaker", "zealous conscripts", "Kiki-Jiki + Conscripts"],
+      ["kiki-jiki, mirror breaker", "pestermite", "Kiki-Jiki + Pestermite"],
+      ["kiki-jiki, mirror breaker", "deceiver exarch", "Kiki-Jiki + Exarch"],
+      ["splinter twin", "pestermite", "Splinter Twin + Pestermite"],
+      ["splinter twin", "deceiver exarch", "Splinter Twin + Exarch"],
+      ["isochron scepter", "dramatic reversal", "Isochron + Dramatic Reversal"],
+      ["niv-mizzet, parun", "curiosity", "Niv-Mizzet + Curiosity"],
+      ["niv-mizzet, parun", "ophidian eye", "Niv-Mizzet + Ophidian Eye"],
+      ["mikaeus, the unhallowed", "walking ballista", "Mikaeus + Ballista"],
+      ["mikaeus, the unhallowed", "triskelion", "Mikaeus + Triskelion"],
+      ["witherbloom apprentice", "chain of smog", "Witherbloom + Chain of Smog"]
+    ];
+
+    const HIGH_POWER_COMMANDERS = [
+      { re: /kinnan|winota|urza, lord high|najeela|tymna|thrasios|rograkh|sisay, weatherlight|krrik/i, bonus: 0.9 },
+      { re: /yuriko|korvold|atraxa|edgar markov|chulane|kenrith|the first sliver|jodah|the tenth doctor|voivode|tergrid|grand arbiter/i, bonus: 0.6 }
+    ];
+
      async function syncLiveGameChangersList() {
        try {
          const scryUrl = new URL(Array.of('https:', '', 'api.' + 'scryfall.com').join('/'));
@@ -4372,20 +4405,17 @@ function renderPodsHtml(pods, isAdminPreview = false) {
          }
        } catch (_) {}
      }
-    function analyzeDecklistText(rawText) {
+     function analyzeDecklistText(rawText, commanderName) {
       const lines = (rawText || '').split(/\r?\n/).map(function(l) { return l.trim(); }).filter(Boolean);
       const cards = [];
       let totalCards = 0;
 
       lines.forEach(function(line) {
         if (/^(deck|commander|sideboard|maybeboard|about|name|count|quantity)\b/i.test(line)) return;
-        // Support CSV rows like "1","Sol Ring",... or 1,Sol Ring,...
         let cleanedLine = line;
         if (line.indexOf(',') !== -1 && /^"?\d+"?\s*,/.test(line)) {
           const cols = line.split(',').map(function(c) { return c.replace(/^"|"$/g, '').trim(); });
-          if (cols.length >= 2 && /^\d+$/.test(cols.at(0)) && cols.at(1)) {
-            cleanedLine = cols.at(0) + ' ' + cols.at(1);
-          }
+          if (cols.length >= 2 && /^\d+$/.test(cols.at(0)) && cols.at(1)) cleanedLine = cols.at(0) + ' ' + cols.at(1);
         }
         const m = cleanedLine.match(/^(\d+)x?\s+([^(#\n\r]+)/i);
         const qty = m ? parseInt(m.at(1)) : 1;
@@ -4395,29 +4425,26 @@ function renderPodsHtml(pods, isAdminPreview = false) {
         totalCards += qty;
       });
 
+      let cmdBonus = 0;
+      const cmdStr = String(commanderName || '');
+      (HIGH_POWER_COMMANDERS || []).forEach(function(tier) {
+        if (tier.re.test(cmdStr)) cmdBonus = Math.max(cmdBonus, tier.bonus);
+      });
+
       if (!cards.length) {
+        const basePwr = Math.min(10, Math.round((5 + cmdBonus) * 10) / 10);
         return {
-          totalCards: 0,
-          bracket: 2,
-          bracketLabel: 'Bracket 2 · Link Only',
-          power10: 5,
-          gcCount: 0,
-          tutorCount: 0,
-          fastManaCount: 0,
-          interactionCount: 0,
-          foundGameChangers: [],
-          foundTutors: [],
-          foundFastMana: [],
-          foundMLD: []
+          totalCards: 0, bracket: cmdBonus >= 0.9 ? 3 : 2,
+          bracketLabel: cmdBonus >= 0.9 ? 'Bracket 3 · Link Only' : 'Bracket 2 · Link Only',
+          power10: basePwr, gcCount: 0, tutorCount: 0, fastManaCount: 0, interactionCount: 0,
+          foundGameChangers: [], foundTutors: [], foundFastMana: [], foundMLD: [],
+          foundExtraTurns: [], foundCombos: []
         };
       }
 
-      const foundGameChangers = [];
-      const foundTutors = [];
-      const foundFastMana = [];
-      const foundMLD = [];
-      let interactionCount = 0;
-      let cedhStapleCount = 0;
+      const foundGameChangers = [], foundTutors = [], foundFastMana = [], foundMLD = [], foundExtraTurns = [];
+      const cardSet = new Set();
+      let interactionCount = 0, cedhStapleCount = 0;
 
       const CEDH_CORE = new Set([
         "thassa's oracle", "underworld breach", "ad nauseam", "lion's eye diamond",
@@ -4428,59 +4455,51 @@ function renderPodsHtml(pods, isAdminPreview = false) {
       ]);
 
       cards.forEach(function(item) {
-        const qty = item.qty;
-        const name = item.name;
-        const lower = name.toLowerCase();
-        if (GAME_CHANGERS_LIST.has(lower)) foundGameChangers.push(name);
-        if (TUTOR_KEYWORDS.includes(lower) || /\btutor\b/i.test(lower)) foundTutors.push(name);
-        if (FAST_MANA_LIST.has(lower)) foundFastMana.push(name);
-        if (MASS_LAND_DENIAL.has(lower)) foundMLD.push(name);
+        const lower = item.name.toLowerCase();
+        cardSet.add(lower);
+        if (GAME_CHANGERS_LIST.has(lower)) foundGameChangers.push(item.name);
+        if (TUTOR_KEYWORDS.includes(lower) || /\btutor\b/i.test(lower)) foundTutors.push(item.name);
+        if (lower !== 'sol ring' && FAST_MANA_LIST.has(lower)) foundFastMana.push(item.name);
+        if (MASS_LAND_DENIAL.has(lower)) foundMLD.push(item.name);
+        if (EXTRA_TURN_SPELLS.has(lower)) foundExtraTurns.push(item.name);
         if (CEDH_CORE.has(lower)) cedhStapleCount++;
         if (/(counterspell|swan song|negate|arcane denial|fierce guardianship|force of will|force of negation|pact of negation|mana drain|dovin's veto|swords to plowshares|path to exile|beast within|generous gift|chaos warp|assassin's trophy|abrupt decay|deadly rollick|cyclonic rift|wrath of god|farewell|toxic deluge|blasphemous act|damnation|austere command)/i.test(lower)) {
-          interactionCount += qty;
+          interactionCount += item.qty;
         }
       });
 
-      const gcCount = foundGameChangers.length;
-      const tutorCount = foundTutors.length;
-      const fastManaCount = foundFastMana.length;
-      const mldCount = foundMLD.length;
+      const foundCombos = [];
+      (TWO_CARD_COMBO_PAIRS || []).forEach(function(pair) {
+        if (cardSet.has(pair.at(0)) && cardSet.has(pair.at(1))) foundCombos.push(pair.at(2));
+      });
 
-      let bracket = 2;
-      let bracketLabel = 'Bracket 2 · Core';
+      const gc = foundGameChangers.length, tut = foundTutors.length, fm = foundFastMana.length;
+      const mld = foundMLD.length, xt = foundExtraTurns.length, cmb = foundCombos.length;
 
-      if ((gcCount >= 5 && cedhStapleCount >= 7) || (cedhStapleCount >= 9 && fastManaCount >= 5)) {
-        bracket = 5;
-        bracketLabel = 'Bracket 5 · cEDH';
-      } else if (gcCount >= 4 || mldCount >= 1 || (gcCount >= 3 && fastManaCount >= 5)) {
-        bracket = 4;
-        bracketLabel = 'Bracket 4 · Optimized';
-      } else if (gcCount >= 1 || tutorCount >= 4 || fastManaCount >= 4) {
-        bracket = 3;
-        bracketLabel = 'Bracket 3 · Upgraded';
-      } else if (gcCount === 0 && tutorCount === 0 && fastManaCount <= 1) {
-        bracket = 1;
-        bracketLabel = 'Bracket 1 · Exhibition';
+      let bracket = 2, bracketLabel = 'Bracket 2 · Core';
+      if ((gc >= 5 && cedhStapleCount >= 7) || (cedhStapleCount >= 9 && fm >= 5)) {
+        bracket = 5; bracketLabel = 'Bracket 5 · cEDH';
+      } else if (gc >= 4 || mld >= 1 || xt >= 3 || (cmb >= 2 && (gc >= 2 || fm >= 3)) || (gc >= 3 && fm >= 5)) {
+        bracket = 4; bracketLabel = 'Bracket 4 · Optimized';
+      } else if (gc >= 1 || cmb >= 1 || xt >= 2 || tut >= 4 || fm >= 3) {
+        bracket = 3; bracketLabel = 'Bracket 3 · Upgraded';
+      } else if (gc === 0 && cmb === 0 && xt === 0 && tut === 0 && fm === 0) {
+        bracket = 1; bracketLabel = 'Bracket 1 · Exhibition';
       }
 
-      const rawScore = 2.8 + (gcCount * 0.8) + (tutorCount * 0.38) + (fastManaCount * 0.35) + (mldCount * 1.0) + Math.min(interactionCount * 0.12, 1.2);
+      const rawScore = 2.7 + cmdBonus + (gc * 0.75) + (cmb * 0.85) + (xt * 0.45) +
+        (tut * 0.35) + (fm * 0.38) + (mld * 0.95) + Math.min(interactionCount * 0.12, 1.2);
       const power10 = Math.max(1, Math.min(10, Math.round(rawScore * 10) / 10));
 
       return {
-        totalCards: totalCards,
-        bracket: bracket,
-        bracketLabel: bracketLabel,
-        power10: power10,
-        gcCount: gcCount,
-        tutorCount: tutorCount,
-        fastManaCount: fastManaCount,
-        interactionCount: interactionCount,
-        foundGameChangers: foundGameChangers,
-        foundTutors: foundTutors,
-        foundFastMana: foundFastMana,
-        foundMLD: foundMLD
+        totalCards: totalCards, bracket: bracket, bracketLabel: bracketLabel, power10: power10,
+        gcCount: gc, tutorCount: tut, fastManaCount: fm, interactionCount: interactionCount,
+        foundGameChangers: foundGameChangers, foundTutors: foundTutors,
+        foundFastMana: foundFastMana, foundMLD: foundMLD,
+        foundExtraTurns: foundExtraTurns, foundCombos: foundCombos
       };
     }
+
 
     function savePlayerDeck() {
       if (!currentDeckUser || !data.playerProfiles[currentDeckUser]) return;
@@ -4492,7 +4511,7 @@ function renderPodsHtml(pods, isAdminPreview = false) {
       if (!title || !commander) return alert('Enter both a Deck Name and Commander.');
       if (!url && !rawText) return alert('Provide either a decklist link OR paste your .txt/.csv decklist.');
 
-      const stats = analyzeDecklistText(rawText);
+      const stats = analyzeDecklistText(rawText, commander);
       const profile = data.playerProfiles[currentDeckUser];
       if (!Array.isArray(profile.decks)) profile.decks = [];
 
@@ -4606,32 +4625,46 @@ function renderPodsHtml(pods, isAdminPreview = false) {
 
 
 	function renderPowerWidgetHtml(stats) {
-	   const segsOn = Math.round(stats.power10);
-	   const tierClass = segsOn <= 3 ? 'on-low' : segsOn <= 6 ? 'on-mid' : segsOn <= 8 ? 'on-high' : 'on-cedh';
-	   let segsHtml = '';
-	   for (let s = 1; s <= 10; s++) {
-		 segsHtml += `<div class="power-seg ${s <= segsOn ? tierClass : ''}"></div>`;
-	   }
-	   const gcPct = Math.min(100, stats.gcCount * 20);
-	   const tutPct = Math.min(100, stats.tutorCount * 14);
-	   const fmPct = Math.min(100, stats.fastManaCount * 14);
-	   const intPct = Math.min(100, stats.interactionCount * 8);
+      const segsOn = Math.round(stats.power10);
+      const tierClass = segsOn <= 3 ? 'on-low' : segsOn <= 6 ? 'on-mid' : segsOn <= 8 ? 'on-high' : 'on-cedh';
+      let segsHtml = '';
+      for (let s = 1; s <= 10; s++) {
+        segsHtml += `<div class="power-seg ${s <= segsOn ? tierClass : ''}"></div>`;
+      }
+      const gcPct = Math.min(100, stats.gcCount * 20);
+      const tutPct = Math.min(100, stats.tutorCount * 14);
+      const fmPct = Math.min(100, stats.fastManaCount * 14);
+      const intPct = Math.min(100, stats.interactionCount * 8);
 
-	   return `
-		 <div style="margin-top:0.35rem">
-		   <div class="flex" style="justify-content:space-between">
-			 <span class="bracket-pill bracket-${stats.bracket}">${stats.bracketLabel}</span>
-			 <span style="font-weight:700;color:var(--accent);font-size:0.9rem">Power ${stats.power10}/10</span>
-		   </div>
-		   <div class="power-meter-segments">${segsHtml}</div>
-		   <div class="mini-stat-row"><span>Game Changers (${stats.gcCount})</span><div class="mini-bar-wrap"><div class="mini-bar-fill" style="width:${gcPct}%"></div></div></div>
-		   <div class="mini-stat-row"><span>Tutors (${stats.tutorCount})</span><div class="mini-bar-wrap"><div class="mini-bar-fill" style="width:${tutPct}%"></div></div></div>
-		   <div class="mini-stat-row"><span>Fast Mana (${stats.fastManaCount})</span><div class="mini-bar-wrap"><div class="mini-bar-fill" style="width:${fmPct}%"></div></div></div>
-		   <div class="mini-stat-row"><span>Interaction (${stats.interactionCount})</span><div class="mini-bar-wrap"><div class="mini-bar-fill" style="width:${intPct}%"></div></div></div>
-		   ${stats.foundGameChangers.length ? `<div class="muted" style="font-size:0.75rem;margin-top:0.4rem"><strong>Game Changers:</strong> ${stats.foundGameChangers.map(esc).join(', ')}</div>` : ''}
-		 </div>
-	   `;
-	 }
+      const combosHtml = (stats.foundCombos && stats.foundCombos.length)
+        ? `<div class="muted" style="font-size:0.75rem;margin-top:0.25rem;color:#ffb3b3"><strong>♾️ 2-Card Combos:</strong> ${stats.foundCombos.map(esc).join(', ')}</div>`
+        : '';
+      const extraTurnsHtml = (stats.foundExtraTurns && stats.foundExtraTurns.length)
+        ? `<div class="muted" style="font-size:0.75rem;margin-top:0.25rem;color:#b3d9ff"><strong>⏳ Extra Turns:</strong> ${stats.foundExtraTurns.map(esc).join(', ')}</div>`
+        : '';
+      const mldHtml = (stats.foundMLD && stats.foundMLD.length)
+        ? `<div class="muted" style="font-size:0.75rem;margin-top:0.25rem;color:#ffd966"><strong>💥 Mass Land Denial:</strong> ${stats.foundMLD.map(esc).join(', ')}</div>`
+        : '';
+
+      return `
+        <div style="margin-top:0.35rem">
+          <div class="flex" style="justify-content:space-between">
+            <span class="bracket-pill bracket-${stats.bracket}">${stats.bracketLabel}</span>
+            <span style="font-weight:700;color:var(--accent);font-size:0.9rem">Power ${stats.power10}/10</span>
+          </div>
+          <div class="power-meter-segments">${segsHtml}</div>
+          <div class="mini-stat-row"><span>Game Changers (${stats.gcCount})</span><div class="mini-bar-wrap"><div class="mini-bar-fill" style="width:${gcPct}%"></div></div></div>
+          <div class="mini-stat-row"><span>Tutors (${stats.tutorCount})</span><div class="mini-bar-wrap"><div class="mini-bar-fill" style="width:${tutPct}%"></div></div></div>
+          <div class="mini-stat-row"><span>Fast Mana (${stats.fastManaCount})</span><div class="mini-bar-wrap"><div class="mini-bar-fill" style="width:${fmPct}%"></div></div></div>
+          <div class="mini-stat-row"><span>Interaction (${stats.interactionCount})</span><div class="mini-bar-wrap"><div class="mini-bar-fill" style="width:${intPct}%"></div></div></div>
+          ${stats.foundGameChangers.length ? `<div class="muted" style="font-size:0.75rem;margin-top:0.4rem"><strong>Game Changers:</strong> ${stats.foundGameChangers.map(esc).join(', ')}</div>` : ''}
+          ${combosHtml}
+          ${extraTurnsHtml}
+          ${mldHtml}
+        </div>
+      `;
+    }
+
 
 	function loginOrRegisterDeckProfile() {
 	   const rawName = (document.getElementById('deckLoginName').value || '').trim();
@@ -4673,7 +4706,7 @@ function renderPodsHtml(pods, isAdminPreview = false) {
 	   const rawText = document.getElementById('newDeckListText').value;
 	   const box = document.getElementById('deckPreviewBox');
 	   if (!rawText.trim()) return (box.innerHTML = '<p class="muted">Paste a decklist first to preview.</p>');
-	   const stats = analyzeDecklistText(rawText);
+	   const stats = analyzeDecklistText(raw, document.getElementById('newDeckCommander').value);
 	   box.innerHTML = `<div class="card" style="background:var(--surface2);margin-bottom:0">
 		 <div class="muted" style="font-size:0.82rem">Preview (${stats.totalCards} cards detected)</div>
 		 ${renderPowerWidgetHtml(stats)}
