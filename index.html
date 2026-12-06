@@ -2032,23 +2032,46 @@
       return Math.max(1, Math.min(effectiveWeek, NUM_WEEKS));
     }
     function applyAutoWeek() {
-      if (!data.autoWeekEnabled || !data.seasonStartDate) return;
+      if (data.autoWeekEnabled === false || !data.seasonStartDate) return;
       const start = new Date(data.seasonStartDate + 'T00:00:00');
       if (isNaN(start.getTime())) return;
 
       const now = new Date();
-      // Advance to the next week on Thursday morning (the day after Wednesday league night)
-      // Align season start to the Wednesday of its week, then roll forward 1 day after Wednesday
+      // Align season start to the Wednesday of Week 1 (end of Wednesday night 11:59:59 PM)
       const startWed = new Date(start);
-      const dayOfWeek = startWed.getDay(); // 0=Sun, 3=Wed, 4=Thu
-      const diffToWed = 3 - dayOfWeek;
+      const diffToWed = 3 - startWed.getDay();
       startWed.setDate(startWed.getDate() + diffToWed);
-      startWed.setHours(23, 59, 59, 999); // End of Wednesday night
+      startWed.setHours(23, 59, 59, 999);
 
       if (now <= startWed) {
         data.week = 1;
         return;
       }
+
+      // Every Thursday morning (12:00 AM after Wednesday night), advance to the next week
+      const daysAfterFirstWed = Math.floor((now - startWed) / (1000 * 60 * 60 * 24));
+      let rawWeek = Math.floor(daysAfterFirstWed / 7) + 2;
+
+      // Subtract any postponed weeks prior to rawWeek so holidays pause progression
+      const postponed = Array.isArray(data.postponedWeeks) ? data.postponedWeeks : [];
+      const pausedBefore = postponed.filter(function(w) { return w < rawWeek; }).length;
+      const targetWeek = Math.max(1, Math.min(NUM_WEEKS, rawWeek - pausedBefore));
+
+      if (targetWeek !== data.week) {
+        data.week = targetWeek;
+        if (data.generatedTables && data.generatedTables.week && data.generatedTables.week !== targetWeek) {
+          data.generatedTables = {
+            week: null,
+            shuffleCount: 0,
+            backToBackRepeats: 0,
+            published: false,
+            updatedAt: null,
+            pods: []
+          };
+        }
+        saveData();
+      }
+    }
 
       const msSinceFirstWedEnd = now - startWed;
       const daysSinceFirstWed = Math.floor(msSinceFirstWedEnd / (1000 * 60 * 60 * 24));
