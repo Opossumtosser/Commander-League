@@ -2032,11 +2032,47 @@
       return Math.max(1, Math.min(effectiveWeek, NUM_WEEKS));
     }
     function applyAutoWeek() {
-      if (data.seasonStartDate && !data.autoWeekLock) {
-        data.week = calcWeekFromStartDate(data.seasonStartDate);
+      if (!data.autoWeekEnabled || !data.seasonStartDate) return;
+      const start = new Date(data.seasonStartDate + 'T00:00:00');
+      if (isNaN(start.getTime())) return;
+
+      const now = new Date();
+      // Advance to the next week on Thursday morning (the day after Wednesday league night)
+      // Align season start to the Wednesday of its week, then roll forward 1 day after Wednesday
+      const startWed = new Date(start);
+      const dayOfWeek = startWed.getDay(); // 0=Sun, 3=Wed, 4=Thu
+      const diffToWed = 3 - dayOfWeek;
+      startWed.setDate(startWed.getDate() + diffToWed);
+      startWed.setHours(23, 59, 59, 999); // End of Wednesday night
+
+      if (now <= startWed) {
+        data.week = 1;
+        return;
       }
-      data.week = Math.max(1, Math.min(data.week || 1, NUM_WEEKS));
+
+      const msSinceFirstWedEnd = now - startWed;
+      const daysSinceFirstWed = Math.floor(msSinceFirstWedEnd / (1000 * 60 * 60 * 24));
+      // Day 0 after Wed = Thursday -> immediately becomes Week 2
+      const weeksElapsed = Math.floor(daysSinceFirstWed / 7) + 1;
+      const targetWeek = Math.max(1, Math.min(NUM_WEEKS, weeksElapsed + 1));
+
+      if (targetWeek !== data.week) {
+        data.week = targetWeek;
+        // Reset Tonight's Tables if they belonged to an earlier week
+        if (data.generatedTables && data.generatedTables.week && data.generatedTables.week !== targetWeek) {
+          data.generatedTables = {
+            week: null,
+            shuffleCount: 0,
+            backToBackRepeats: 0,
+            published: false,
+            updatedAt: null,
+            pods: []
+          };
+        }
+        saveData();
+      }
     }
+
 
     function isWeekPostponed(w) {
       return (data.postponedWeeks || []).includes(w);
