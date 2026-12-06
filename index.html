@@ -17,9 +17,24 @@
       document.head.appendChild(s);
     });
   </script>
+    /* MOBILE SWIPEABLE NAV & COMPACT HEADER */
+    @media (max-width: 768px) {
+      header { padding: 0.55rem 0; }
+      .header-inner { gap: 0.45rem; }
+      nav {
+        flex-wrap: nowrap;
+        overflow-x: auto;
+        -webkit-overflow-scrolling: touch;
+        width: 100%;
+        padding-bottom: 4px;
+        scrollbar-width: none;
+      }
+      nav::-webkit-scrollbar { display: none; }
+      nav button { flex: 0 0 auto; padding: 0.38rem 0.7rem; font-size: 0.82rem; }
+    }
 
-
-
+printBlankSeasonScoreSheet();
+wrapUpLeagueNight();
     
 
 
@@ -736,6 +751,15 @@
           <div class="value" id="publicTotalRaised" style="font-size:1.25rem;color:var(--text)">$0.00</div>
         </div>
       </div>
+      <!-- PUBLIC WEEK 6 PRIZE DRAFT BOARD -->
+      <div class="card" style="border-color:var(--accent)">
+        <div class="flex" style="justify-content:space-between;margin-bottom:0.5rem">
+          <h2 style="margin:0;color:var(--accent)">🏆 Season Prize Pool &amp; Draft Order</h2>
+          <span class="badge" id="prizeDraftStatusBadge">Open</span>
+        </div>
+        <div id="publicPrizeDraftOrder" class="flex" style="margin-bottom:0.75rem"></div>
+        <div id="publicPrizePoolList"></div>
+      </div>
 
       
       <div id="treasuryGate" class="card" style="max-width:380px;margin:1.25rem auto">
@@ -811,7 +835,17 @@
           <div id="treasuryPlayersTable" class="mt-1"></div>
         </div>
 
-        
+                <!-- TREASURER PRIZE POOL & DRAFT CONTROLS -->
+        <div class="card">
+          <h2>🎁 Manage Season Prize Pool</h2>
+          <p class="muted">Add prizes purchased with the 50% budget, then assign each prize to the player who drafts it in Week 6.</p>
+          <div class="flex mt-1">
+            <input type="text" id="newPrizeItemName" placeholder="e.g., Collector Booster Pack, Playmat, Bundle" style="flex:1;min-width:200px">
+            <button type="button" class="btn btn-primary" onclick="addSeasonPrizeItem()">+ Add Prize</button>
+          </div>
+          <div id="treasuryPrizeManageList" class="mt-2"></div>
+        </div>
+
         <div class="card">
           <h2>📜 Recent Treasury Log</h2>
           <div id="treasuryLogsList"></div>
@@ -1095,7 +1129,12 @@
     
     <section id="admin" class="section">
       <h1>Admin Panel</h1>
-	     
+	 <div class="flex mt-2" style="padding-top:0.75rem;border-top:1px solid var(--border)">
+            <button type="button" class="btn btn-primary" onclick="adminSyncAllWeekSheets()">📥 Sync All Submitted Sheets</button>
+            <button type="button" class="btn" onclick="printBlankSeasonScoreSheet()">🖨️ Print Blank Score Sheet</button>
+            <button type="button" class="btn" style="border-color:var(--accent);color:var(--accent)" onclick="wrapUpLeagueNight()">🌙 Wrap Up League Night</button>
+          </div>
+
 
       <div id="adminGate" class="card">
         <p class="muted">Enter admin password to edit league data.</p>
@@ -1494,6 +1533,19 @@
   <!-- HOVER CARD PREVIEW TOOLTIP -->
   <div id="cardHoverTooltip" class="hidden" style="position:fixed;z-index:2600;pointer-events:none;border-radius:10px;overflow:hidden;box-shadow:0 8px 28px rgba(0,0,0,0.85);border:2px solid var(--accent);background:#0a0a10">
     <img id="cardHoverImg" alt="Card preview" style="display:block;width:230px;height:auto">
+  </div>
+  <!-- INTERACTIVE DECKLIST VIEWER MODAL -->
+  <div id="decklistViewerModal" class="hidden" style="position:fixed;inset:0;background:rgba(0,0,0,0.85);z-index:2400;display:flex;align-items:center;justify-content:center;padding:1rem" onclick="if(event.target===this)closeDecklistViewerModal()">
+    <div class="card" style="max-width:540px;width:100%;max-height:86vh;display:flex;flex-direction:column;margin:0;border-color:var(--accent)">
+      <div class="flex" style="justify-content:space-between;margin-bottom:0.5rem">
+        <div>
+          <h3 style="margin:0;color:var(--accent)" id="dlModalTitle">Decklist</h3>
+          <div class="muted" style="font-size:0.82rem" id="dlModalSub">Hover or tap any card to view art</div>
+        </div>
+        <button type="button" class="btn btn-sm" onclick="closeDecklistViewerModal()">✕ Close</button>
+      </div>
+      <div id="dlModalBody" style="overflow-y:auto;padding-right:0.25rem;flex:1"></div>
+    </div>
   </div>
 
   <footer>
@@ -3422,6 +3474,7 @@ function renderPodsHtml(pods, isAdminPreview = false) {
       const pass = document.getElementById('adminPass').value;
       if (pass === data.adminPassword) {
         adminUnlocked = true;
+		sessionStorage.setItem('mtgAdminUnlocked', '1');
         document.getElementById('adminGate').classList.add('hidden');
         document.getElementById('adminPanel').classList.remove('hidden');
         renderAdmin();
@@ -3433,6 +3486,7 @@ function renderPodsHtml(pods, isAdminPreview = false) {
 
     function lockAdmin() {
       adminUnlocked = false;
+	  sessionStorage.removeItem('mtgAdminUnlocked');
       document.getElementById('adminGate').classList.remove('hidden');
       document.getElementById('adminPanel').classList.add('hidden');
       document.getElementById('adminPass').value = '';
@@ -4427,19 +4481,88 @@ function renderPodsHtml(pods, isAdminPreview = false) {
       renderDecks();
     }
 
+        // ========== STEP 4: INTERACTIVE DECKLIST MODAL & CASUAL BRACKET PODS ==========
+    function closeDecklistViewerModal() {
+      hideCardHoverPreview();
+      const modal = document.getElementById('decklistViewerModal');
+      if (modal) modal.classList.add('hidden');
+    }
+
     function viewDecklistModal(ownerKey, deckId) {
       const profile = data.playerProfiles && data.playerProfiles[ownerKey];
       const deck = profile && profile.decks && profile.decks.find(function(d) { return d.id === deckId; });
-      if (!deck) return;
-      const bodyText = deck.rawList
-        ? deck.rawList
-        : (deck.url ? 'External Decklist Link:\n' + deck.url : 'No decklist text or link saved.');
-      alert(
-        deck.title + ' (' + deck.commander + ') — Piloted by ' + profile.displayName + '\n' +
-        deck.stats.bracketLabel + ' · Power ' + deck.stats.power10 + '/10\n\n' +
-        bodyText
-      );
+      const modal = document.getElementById('decklistViewerModal');
+      const titleEl = document.getElementById('dlModalTitle');
+      const subEl = document.getElementById('dlModalSub');
+      const bodyEl = document.getElementById('dlModalBody');
+      if (!deck || !modal || !bodyEl) return;
+
+      titleEl.textContent = deck.title + ' (' + deck.commander + ')';
+      subEl.textContent = 'Piloted by ' + profile.displayName + ' · ' + deck.stats.bracketLabel + ' · Power ' + deck.stats.power10 + '/10';
+      bodyEl.innerHTML = '';
+
+      if (!deck.rawList && deck.url) {
+        const a = document.createElement('a');
+        a.href = deck.url; a.target = '_blank'; a.rel = 'noopener';
+        a.className = 'btn btn-primary';
+        a.textContent = 'Open External Decklist ↗';
+        bodyEl.appendChild(a);
+        modal.classList.remove('hidden');
+        return;
+      }
+
+      const lines = (deck.rawList || '').split(/\r?\n/).map(function(l) { return l.trim(); }).filter(Boolean);
+      if (!lines.length) {
+        const p = document.createElement('p');
+        p.className = 'muted';
+        p.textContent = 'No card lines saved for this deck.';
+        bodyEl.appendChild(p);
+      } else {
+        lines.forEach(function(line) {
+          const cleanCard = line.replace(/^(\d+)x?\s+/i, '').replace(/\*[A-Z]+\*/g, '').replace(/\s*\(.*?\).*$/, '').trim();
+          const row = document.createElement('div');
+          row.className = 'voter-log-row';
+          row.style.cssText = 'cursor:pointer;padding:0.35rem 0.6rem;margin-bottom:0.25rem';
+          row.textContent = line;
+          if (cleanCard && !/^(deck|commander|sideboard|maybeboard)\b/i.test(cleanCard)) {
+            row.onmouseenter = function(ev) { showCardHoverPreview(ev, cleanCard); };
+            row.onmousemove = moveCardHoverPreview;
+            row.onmouseleave = hideCardHoverPreview;
+            row.onclick = function() { hideCardHoverPreview(); openCardArtPreview(cleanCard); };
+          }
+          bodyEl.appendChild(row);
+        });
+      }
+      modal.classList.remove('hidden');
     }
+
+    function generateCasualBracketPods() {
+      const grid = document.getElementById('casualPodsResultGrid');
+      if (!grid) return;
+      const pool = [...getWeekAttendance(data.week)];
+      if (pool.length < 3) return alert('Need at least 3 checked-in players to shuffle casual pods.');
+
+      const rankedByPower = pool.map(function(pl) {
+        const dInfo = getPlayerTonightDeck(pl);
+        const cat = dInfo ? getAllLeagueDecksCatalog().find(function(c) { return c.uid === dInfo.uid; }) : null;
+        const pwr = cat && cat.stats ? (cat.stats.power10 || 5) : 5;
+        return { name: pl, power: pwr, deck: dInfo ? dInfo.deckTitle : 'Unselected' };
+      }).sort(function(a, b) { return b.power - a.power; });
+
+      const pods = splitPoolIntoPods(rankedByPower);
+      grid.innerHTML = '';
+      pods.forEach(function(pod) {
+        const card = document.createElement('div');
+        card.className = 'table-pod';
+        const avgPwr = Math.round((pod.players.reduce(function(s, p) { return s + p.power; }, 0) / pod.players.length) * 10) / 10;
+        card.innerHTML = '<div class="table-pod-header"><span class="table-pod-title">Casual Pod ' + pod.tableNumber + '</span><span class="badge">Avg Pwr ' + avgPwr + '</span></div>' +
+          '<ol>' + pod.players.map(function(p, i) {
+            return '<li><span class="seat-num">' + (i + 1) + '</span><span>' + esc(p.name) + ' <span class="muted" style="font-size:0.78rem">(' + esc(p.deck) + ' · ' + p.power + ')</span></span></li>';
+          }).join('') + '</ol>';
+        grid.appendChild(card);
+      });
+    }
+
 
 
   
@@ -4505,6 +4628,7 @@ function renderPodsHtml(pods, isAdminPreview = false) {
 
 	function logoutDeckProfile() {
 	   currentDeckUser = null;
+	   try { localStorage.removeItem('mtgLeagueSavedUser'); localStorage.removeItem('mtgLeagueGuestMode'); } catch (_) {}
 	   renderDecks();
 	 }
 
@@ -4798,12 +4922,7 @@ function renderPodsHtml(pods, isAdminPreview = false) {
       ov.style.display = 'none';
     }
 
-    function enterAsGuest() {
-      hideWelcomeGate();
-      try { sessionStorage.setItem('mtgLeagueGateDismissed', 'guest'); } catch (_) {}
-      updateHeaderAccountUi();
-      showSection('home');
-    }
+   
 
     function welcomeSignInSubmit() {
       const rawName = (document.getElementById('welcomeLoginName').value || '').trim();
@@ -4874,25 +4993,59 @@ function renderPodsHtml(pods, isAdminPreview = false) {
       }
     }
 
+       // ========== PERSISTENT PLAYER LOGIN & SESSION PANEL UNLOCKS ==========
+    function enterAsGuest() {
+      hideWelcomeGate();
+      try { localStorage.setItem('mtgLeagueGuestMode', '1'); } catch (_) {}
+      updateHeaderAccountUi();
+      showSection('home');
+    }
+
     function initWelcomeGateOnLoad() {
-      let dismissed = null;
       let savedUser = null;
+      let guestMode = null;
       try {
-        dismissed = sessionStorage.getItem('mtgLeagueGateDismissed');
         savedUser = localStorage.getItem('mtgLeagueSavedUser');
+        guestMode = localStorage.getItem('mtgLeagueGuestMode');
       } catch (_) {}
 
       if (savedUser && data.playerProfiles && data.playerProfiles[savedUser]) {
         currentDeckUser = savedUser;
-      }
-
-      if (dismissed) {
+        hideWelcomeGate();
+      } else if (guestMode === '1') {
         hideWelcomeGate();
       } else {
         openWelcomeGate();
       }
+
+      
+      try {
+        if (sessionStorage.getItem('mtgAdminUnlocked') === '1') {
+          adminUnlocked = true;
+          const ag = document.getElementById('adminGate');
+          const ap = document.getElementById('adminPanel');
+          if (ag) ag.classList.add('hidden');
+          if (ap) ap.classList.remove('hidden');
+        }
+        if (sessionStorage.getItem('mtgTreasuryUnlocked') === '1') {
+          treasuryUnlocked = true;
+          const tg = document.getElementById('treasuryGate');
+          const tp = document.getElementById('treasuryPanel');
+          if (tg) tg.classList.add('hidden');
+          if (tp) tp.classList.remove('hidden');
+        }
+        if (sessionStorage.getItem('mtgVpUnlocked') === '1') {
+          vpUnlocked = true;
+          const vg = document.getElementById('vpGate');
+          const vp = document.getElementById('vpPanel');
+          if (vg) vg.classList.add('hidden');
+          if (vp) vp.classList.remove('hidden');
+        }
+      } catch (_) {}
+
       updateHeaderAccountUi();
     }
+
 
        function printAttendanceSheet() {
       if (!adminUnlocked) return;
@@ -5332,6 +5485,7 @@ function renderPodsHtml(pods, isAdminPreview = false) {
       const inp = document.getElementById('treasuryPassInput');
       const pass = inp ? inp.value : '';
       const expected = (data.treasury && data.treasury.password) ? data.treasury.password : 'treasury';
+	  sessionStorage.setItem('mtgTreasuryUnlocked', '1');
       if (pass === expected) {
         treasuryUnlocked = true;
         document.getElementById('treasuryGate').classList.add('hidden');
@@ -5345,6 +5499,7 @@ function renderPodsHtml(pods, isAdminPreview = false) {
 
     function lockTreasury() {
       treasuryUnlocked = false;
+	  sessionStorage.removeItem('mtgTreasuryUnlocked');
       document.getElementById('treasuryGate').classList.remove('hidden');
       document.getElementById('treasuryPanel').classList.add('hidden');
     }
@@ -5515,7 +5670,119 @@ function renderPodsHtml(pods, isAdminPreview = false) {
       }
     }
 
-    
+    renderPrizeDraftBoard();
+	    // ========== STEP 3: WEEK 6 LIVE PRIZE DRAFT BOARD ==========
+    function addSeasonPrizeItem() {
+      if (!treasuryUnlocked) return;
+      const inp = document.getElementById('newPrizeItemName');
+      const label = (inp ? inp.value : '').trim();
+      if (!label) return alert('Enter a prize item name first.');
+      if (!Array.isArray(data.treasury.prizePool)) data.treasury.prizePool = [];
+      data.treasury.prizePool.push({ id: Date.now(), label: label.slice(0, 70), claimedBy: '' });
+      inp.value = '';
+      saveData();
+      renderTreasury();
+    }
+
+    function claimSeasonPrizeItem(prizeId, playerName) {
+      if (!treasuryUnlocked) return;
+      const item = (data.treasury.prizePool || []).find(function(p) { return p.id === prizeId; });
+      if (!item) return;
+      item.claimedBy = (playerName || '').trim();
+      saveData();
+      renderTreasury();
+    }
+
+    function removeSeasonPrizeItem(prizeId) {
+      if (!treasuryUnlocked) return;
+      data.treasury.prizePool = (data.treasury.prizePool || []).filter(function(p) { return p.id !== prizeId; });
+      saveData();
+      renderTreasury();
+    }
+
+    function renderPrizeDraftBoard() {
+      const orderEl = document.getElementById('publicPrizeDraftOrder');
+      const pubList = document.getElementById('publicPrizePoolList');
+      const badgeEl = document.getElementById('prizeDraftStatusBadge');
+      const mgrList = document.getElementById('treasuryPrizeManageList');
+      if (!orderEl || !pubList) return;
+
+      const eligible = sortedPlayers().filter(function(p) { return getPlayerPrizeStatus(p.name).eligible; });
+      orderEl.innerHTML = '';
+      if (!eligible.length) {
+        const span = document.createElement('span');
+        span.className = 'muted';
+        span.textContent = 'No players have reached 3+ weeks + Week 6 eligibility yet.';
+        orderEl.appendChild(span);
+      } else {
+        eligible.forEach(function(p, idx) {
+          const tag = document.createElement('span');
+          tag.className = 'badge';
+          tag.style.cssText = idx === 0 ? 'background:var(--accent);color:#111;font-weight:700' : '';
+          tag.textContent = '#' + (idx + 1) + ' ' + p.name + ' (' + playerTotal(p) + 'p)';
+          orderEl.appendChild(tag);
+        });
+      }
+
+      const prizes = Array.isArray(data.treasury.prizePool) ? data.treasury.prizePool : [];
+      const claimedCount = prizes.filter(function(pr) { return !!pr.claimedBy; }).length;
+      if (badgeEl) badgeEl.textContent = claimedCount + ' of ' + prizes.length + ' Drafted';
+
+      pubList.innerHTML = '';
+      if (!prizes.length) {
+        const p = document.createElement('p');
+        p.className = 'muted';
+        p.textContent = 'Prize pool items will be listed here by the Treasurer.';
+        pubList.appendChild(p);
+      } else {
+        prizes.forEach(function(pr) {
+          const row = document.createElement('div');
+          row.className = 'voter-log-row';
+          const left = document.createElement('strong');
+          left.textContent = '🎁 ' + pr.label;
+          const right = document.createElement('span');
+          right.className = 'badge';
+          right.style.color = pr.claimedBy ? '#6cd484' : 'var(--accent)';
+          right.textContent = pr.claimedBy ? 'Drafted by ' + pr.claimedBy : 'Available';
+          row.append(left, right);
+          pubList.appendChild(row);
+        });
+      }
+
+      if (!treasuryUnlocked || !mgrList) return;
+      mgrList.innerHTML = '';
+      prizes.forEach(function(pr) {
+        const row = document.createElement('div');
+        row.className = 'voter-log-row';
+        const lbl = document.createElement('span');
+        lbl.textContent = pr.label;
+
+        const ctrls = document.createElement('div');
+        ctrls.className = 'flex';
+        const sel = document.createElement('select');
+        sel.style.cssText = 'width:auto;padding:0.25rem 0.5rem';
+        const unOpt = document.createElement('option');
+        unOpt.value = ''; unOpt.textContent = '-- Unclaimed --';
+        sel.appendChild(unOpt);
+        eligible.forEach(function(pl, idx) {
+          const opt = document.createElement('option');
+          opt.value = pl.name;
+          opt.textContent = '#' + (idx + 1) + ' ' + pl.name;
+          if (pl.name === pr.claimedBy) opt.selected = true;
+          sel.appendChild(opt);
+        });
+        sel.onchange = function() { claimSeasonPrizeItem(pr.id, sel.value); };
+
+        const delBtn = document.createElement('button');
+        delBtn.type = 'button'; delBtn.className = 'btn btn-sm btn-danger'; delBtn.textContent = '✕';
+        delBtn.onclick = function() { removeSeasonPrizeItem(pr.id); };
+
+        ctrls.append(sel, delBtn);
+        row.append(lbl, ctrls);
+        mgrList.appendChild(row);
+      });
+    }
+  
   function getAllLeagueDecksCatalog() {
       const catalog = [];
       Object.entries(data.playerProfiles || {}).forEach(function(entry) {
@@ -6108,6 +6375,7 @@ function renderPodsHtml(pods, isAdminPreview = false) {
    const inp = document.getElementById('vpPassInput');
    const pass = inp ? inp.value : '';
    const expected = (data.vp && data.vp.password) ? data.vp.password : 'community';
+   sessionStorage.setItem('mtgVpUnlocked', '1'); 
    if (pass === expected) {
      vpUnlocked = true;
      document.getElementById('vpGate').classList.add('hidden');
@@ -6123,6 +6391,7 @@ function renderPodsHtml(pods, isAdminPreview = false) {
       vpUnlocked = false;
       document.getElementById('vpGate').classList.remove('hidden');
       document.getElementById('vpPanel').classList.add('hidden');
+	  sessionStorage.removeItem('mtgVpUnlocked');
     }
 
  function changeVpPassword() {
@@ -7487,7 +7756,87 @@ function renderPodsHtml(pods, isAdminPreview = false) {
       if (adminUnlocked) renderAdmin();
       alert('Synced all ' + syncedCount + ' submitted Score Sheet(s) for Week ' + data.week + ' into Standings & Deck Stats!');
     }
-    
+        // ========== STEP 2: PRINTABLE BLANK SCORE SHEET & END-OF-NIGHT WIZARD ==========
+    function printBlankSeasonScoreSheet() {
+      if (!adminUnlocked) return;
+      const blankSheet = {
+        key: 'BLANK',
+        season: data.season,
+        week: data.week,
+        tableNumber: 1,
+        status: 'draft',
+        template: Array.isArray(data.scoreSheetTemplate) && data.scoreSheetTemplate.length
+          ? data.scoreSheetTemplate
+          : getDefaultSantaScoreTemplate(),
+        players: [
+          { seat: 1, playerName: '', scores: {} },
+          { seat: 2, playerName: '', scores: {} },
+          { seat: 3, playerName: '', scores: {} },
+          { seat: 4, playerName: '', scores: {} }
+        ]
+      };
+
+      const renderedEl = renderPaperSheetElement(blankSheet, false);
+      const printWin = window.open('', '_blank', 'width=900,height=850');
+      if (!printWin) return alert('Please allow pop-ups in your browser to print the blank score sheet.');
+
+      const htmlParts = [
+        '<!DOCTYPE html><html><head><title>Blank Score Sheet - ' + esc(data.season) + '</title><style>',
+        'body{font-family:Calibri,Arial,sans-serif;margin:16px;color:#111}',
+        '.paper-sheet-instructions{font-size:12px;margin-bottom:8px}',
+        '.paper-hl-red{background:#ff0000;font-weight:700;padding:0 3px}',
+        '.paper-hl-yellow{background:#ffff00;font-weight:700;padding:0 3px}',
+        '.paper-table{width:100%;border-collapse:collapse;border:1.5px solid #000;font-size:12px}',
+        '.paper-table th,.paper-table td{border:1px solid #000;padding:6px 8px;height:24px}',
+        '.paper-cat-banner td{text-align:center;font-weight:700;text-decoration:underline;font-size:13px}',
+        '.paper-cat-poly td,.paper-row-poly td{color:#385723}',
+        '.paper-row-poly td{background:#e2efda}',
+        '.paper-cat-challenge td,.paper-row-challenge td{color:#1f4e78}',
+        '.paper-row-challenge td{background:#d9e1f2}',
+        '.paper-cat-deduction td,.paper-row-deduction td{color:#9c0006}',
+        '.paper-row-deduction td{background:#fce4d6}',
+        '.paper-pts-col{text-align:center;font-weight:700;width:65px}',
+        '.paper-cond-col{width:190px;text-align:center}',
+        '.paper-week-footer{text-align:center;margin-top:10px;font-size:13px;letter-spacing:0.1em}',
+        '@media print{button{display:none}body{margin:6px}}',
+        '</style></head><body>',
+        '<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px">',
+        '<strong>' + esc(data.leagueTitle || 'C&L Commander League') + ' — ' + esc(data.season) + ' (Table _____)</strong>',
+        '<button onclick="window.print()" style="padding:6px 12px;cursor:pointer">🖨️ Print Sheet</button></div>',
+        renderedEl.innerHTML,
+        '</body></html>'
+      ];
+      printWin.document.write(htmlParts.join(''));
+      printWin.document.close();
+      printWin.focus();
+    }
+
+    function wrapUpLeagueNight() {
+      if (!adminUnlocked) return;
+      const wk = data.week;
+      if (!confirm('Wrap up Week ' + wk + '?\n\nThis will:\n1. Verify attendance for everyone seated in tonight\'s pods\n2. Sync all submitted Score Sheets (digital & paper) into Week ' + wk + ' Standings & Deck Stats')) return;
+
+      let attAdded = 0;
+      const gt = data.generatedTables;
+      if (gt && gt.week === wk && Array.isArray(gt.pods)) {
+        gt.pods.forEach(function(pod) {
+          (pod.players || []).forEach(function(pl) {
+            if (pl && addNameToWeekAttendance(pl, wk).ok) attAdded++;
+          });
+        });
+      }
+
+      const sheets = Object.values(data.podScoreSheets || {}).filter(function(s) {
+        return s && s.season === data.season && s.week === wk && s.status === 'submitted';
+      });
+      sheets.forEach(function(sheet) { adminSyncScoreSheetToStandings(sheet.key, true); });
+
+      saveData();
+      renderAll();
+      renderAdmin();
+      alert('Week ' + wk + ' Wrapped Up!\n• Synced ' + sheets.length + ' submitted Score Sheet(s)\n• Added ' + attAdded + ' missing pod player(s) to Week ' + wk + ' attendance');
+    }
+
     const colorIdentityCache = {};
 
     async function fetchCommanderColorIdentity(commanderName) {
