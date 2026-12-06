@@ -4499,44 +4499,95 @@ function renderPodsHtml(pods, isAdminPreview = false) {
         foundExtraTurns: foundExtraTurns, foundCombos: foundCombos
       };
     }
-
-
-    function savePlayerDeck() {
-      if (!currentDeckUser || !data.playerProfiles[currentDeckUser]) return;
-      const title = (document.getElementById('newDeckTitle').value || '').trim();
-      const commander = (document.getElementById('newDeckCommander').value || '').trim();
-      const url = (document.getElementById('newDeckUrl').value || '').trim();
-      const rawText = (document.getElementById('newDeckListText').value || '').trim();
-
-      if (!title || !commander) return alert('Enter both a Deck Name and Commander.');
-      if (!url && !rawText) return alert('Provide either a decklist link OR paste your .txt/.csv decklist.');
-
-      const stats = analyzeDecklistText(rawText, commander);
-      const profile = data.playerProfiles[currentDeckUser];
-      if (!Array.isArray(profile.decks)) profile.decks = [];
-
-      profile.decks.forEach(function(d) { d.active = false; });
-      profile.decks.unshift({
-        id: Date.now(),
-        title: title.slice(0, 60),
-        commander: commander.slice(0, 80),
-        url: url.slice(0, 200),
-        rawList: rawText.slice(0, 4500),
-        active: true,
-        stats: stats,
-        updatedAt: new Date().toISOString()
+    // ========== SCRYFALL DEEP DECK ENRICHER (CURVE, TYPES, RAMP & DRAW) ==========
+    async function enrichDeckStatsFromScryfall(rawText, baseStats) {
+      const lines = (rawText || '').split(/\r?\n/).map(function(l) { return l.trim(); }).filter(Boolean);
+      const entries = [];
+      lines.forEach(function(line) {
+        if (/^(deck|commander|sideboard|maybeboard|about|name|count|quantity)\b/i.test(line)) return;
+        let cleaned = line;
+        if (line.indexOf(',') !== -1 && /^"?\d+"?\s*,/.test(line)) {
+          const cols = line.split(',').map(function(c) { return c.replace(/^"|"$/g, '').trim(); });
+          if (cols.length >= 2 && /^\d+$/.test(cols.at(0)) && cols.at(1)) cleaned = cols.at(0) + ' ' + cols.at(1);
+        }
+        const m = cleaned.match(/^(\d+)x?\s+([^(#\n\r]+)/i);
+        const qty = m ? parseInt(m.at(1)) : 1;
+        const name = (m ? m.at(2) : cleaned).replace(/\*[A-Z]+\*/g, '').trim();
+        if (name) entries.push({ qty: qty, name: name });
       });
 
-      document.getElementById('newDeckTitle').value = '';
-      document.getElementById('newDeckCommander').value = '';
-      document.getElementById('newDeckUrl').value = '';
-      document.getElementById('newDeckListText').value = '';
-      document.getElementById('deckPreviewBox').innerHTML = '';
+      if (!entries.length) return baseStats;
 
-      saveData();
-      renderDecks();
+      const cardMap = {};
+      for (let i = 0; i < entries.length; i += 70) {
+        const chunk = entries.slice(i, i + 70);
+        try {
+          const scryUrl = new URL(Array.of('https:', '', 'api.' + 'scryfall.com').join('/'));
+          scryUrl.pathname = Array.of('cards', 'collection').join('/');
+          const res = await fetch(scryUrl.toString(), {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ identifiers: chunk.map(function(e) { return { name: e.name }; }) })
+          });
+          if (res.ok) {
+            const json = await res.json();
+            (json.data || []).forEach(function(c) {
+              if (!c || !c.name) return;
+              cardMap[c.name.toLowerCase()] = c;
+              if (c.name.includes(' // ')) cardMap[c.name.split(' // ').at(0).toLowerCase()] = c;
+            });
+          }
+        } catch (_) {}
+      }
+
+      const curve =; // 0, 1, 2, 3, 4, 5, 6+
+      const types = { Creature: 0, Instant: 0, Sorcery: 0, Artifact: 0, Enchantment: 0, Planeswalker: 0, Land: 0 };
+      let nonLandCount = 0, totalCmc = 0, rampCount = 0, drawCount = 0, wipeCount = 0;
+
+      entries.forEach(function(e) {
+        const card = cardMap[e.name.toLowerCase()];
+        if (!card) return;
+        const tl = card.type_line || '';
+        const oracle = (card.oracle_text || (card.card_faces && card.card_faces.at(0) && card.card_faces.at(0).oracle_text) || '').toLowerCase();
+
+        if (/land/i.test(tl)) {
+          types.Land += e.qty;
+        } else {
+          const cmc = Math.max(0, Math.round(Number(card.cmc) || 0));
+          totalCmc += (Number(card.cmc) || 0) * e.qty;
+          nonLandCount += e.qty;
+          curve[Math.min(6, cmc)] += e.qty;
+
+          if (/creature/i.test(tl)) types.Creature += e.qty;
+          else if (/instant/i.test(tl)) types.Instant += e.qty;
+          else if (/sorcery/i.test(tl)) types.Sorcery += e.qty;
+          else if (/artifact/i.test(tl)) types.Artifact += e.qty;
+          else if (/enchantment/i.test(tl)) types.Enchantment += e.qty;
+          else if (/planeswalker/i.test(tl)) types.Planeswalker += e.qty;
+
+          if (/add \{|search your library for a.*land/i.test(oracle)) rampCount += e.qty;
+          if (/draw (a|two|three|x|\d+) card/i.test(oracle)) drawCount += e.qty;
+          if (/destroy all|exile all|all creatures get -/i.test(oracle)) wipeCount += e.qty;
+        }
+      });
+
+      baseStats.avgCmc = nonLandCount ? Math.round((totalCmc / nonLandCount) * 100) / 100 : 0;
+      baseStats.landCount = types.Land;
+      baseStats.rampCount = rampCount;
+      baseStats.drawCount = drawCount;
+      baseStats.wipeCount = wipeCount;
+      baseStats.manaCurve = curve;
+      baseStats.typeBreakdown = types;
+
+      // Refine power score slightly for ultra-low CMC curves (< 2.4)
+      if (baseStats.avgCmc > 0 && baseStats.avgCmc < 2.4) {
+        baseStats.power10 = Math.min(10, Math.round((baseStats.power10 + 0.4) * 10) / 10);
+      }
+      return baseStats;
     }
 
+
+    
         // ========== STEP 4: INTERACTIVE DECKLIST MODAL & CASUAL BRACKET PODS ==========
     function closeDecklistViewerModal() {
       hideCardHoverPreview();
@@ -4645,6 +4696,35 @@ function renderPodsHtml(pods, isAdminPreview = false) {
       const mldHtml = (stats.foundMLD && stats.foundMLD.length)
         ? `<div class="muted" style="font-size:0.75rem;margin-top:0.25rem;color:#ffd966"><strong>💥 Mass Land Denial:</strong> ${stats.foundMLD.map(esc).join(', ')}</div>`
         : '';
+      let deepStatsHtml = '';
+      if (stats.avgCmc > 0 && Array.isArray(stats.manaCurve)) {
+        const maxC = Math.max(1, Math.max.apply(null, stats.manaCurve));
+        const bars = stats.manaCurve.map(function(cnt, idx) {
+          const h = Math.max(4, Math.round((cnt / maxC) * 28));
+          const lbl = idx === 6 ? '6+' : String(idx);
+          return '<div style="flex:1;text-align:center"><div style="font-size:0.65rem;color:var(--text-muted)">' + cnt + '</div>' +
+            '<div style="height:' + h + 'px;background:var(--accent);border-radius:3px 3px 0 0;margin:1px auto;width:75%"></div>' +
+            '<div style="font-size:0.68rem;font-weight:700">' + lbl + '</div></div>';
+        }).join('');
+
+        const t = stats.typeBreakdown || {};
+        const typeStr = ['Creature', 'Instant', 'Sorcery', 'Artifact', 'Enchantment', 'Planeswalker', 'Land']
+          .filter(function(k) { return (t[k] || 0) > 0; })
+          .map(function(k) { return k.slice(0, 4) + ': ' + t[k]; }).join(' · ');
+
+        deepStatsHtml =
+          '<div style="margin-top:0.5rem;padding-top:0.45rem;border-top:1px solid var(--border)">' +
+            '<div class="flex" style="justify-content:space-between;font-size:0.76rem;margin-bottom:0.35rem">' +
+              '<span>📐 <strong>Avg CMC:</strong> ' + stats.avgCmc + '</span>' +
+              '<span>🏔️ Lands: <strong>' + (stats.landCount || 0) + '</strong></span>' +
+              '<span>🌱 Ramp: <strong>' + (stats.rampCount || 0) + '</strong></span>' +
+              '<span>📖 Draw: <strong>' + (stats.drawCount || 0) + '</strong></span>' +
+              '<span>🧹 Wipes: <strong>' + (stats.wipeCount || 0) + '</strong></span>' +
+            '</div>' +
+            '<div style="display:flex;align-items:flex-end;gap:3px;height:48px;padding:2px 4px;background:rgba(0,0,0,0.25);border-radius:6px">' + bars + '</div>' +
+            (typeStr ? '<div class="muted" style="font-size:0.72rem;margin-top:0.3rem">' + typeStr + '</div>' : '') +
+          '</div>';
+      }
 
       return `
         <div style="margin-top:0.35rem">
@@ -4658,7 +4738,8 @@ function renderPodsHtml(pods, isAdminPreview = false) {
           <div class="mini-stat-row"><span>Fast Mana (${stats.fastManaCount})</span><div class="mini-bar-wrap"><div class="mini-bar-fill" style="width:${fmPct}%"></div></div></div>
           <div class="mini-stat-row"><span>Interaction (${stats.interactionCount})</span><div class="mini-bar-wrap"><div class="mini-bar-fill" style="width:${intPct}%"></div></div></div>
           ${stats.foundGameChangers.length ? `<div class="muted" style="font-size:0.75rem;margin-top:0.4rem"><strong>Game Changers:</strong> ${stats.foundGameChangers.map(esc).join(', ')}</div>` : ''}
-          ${combosHtml}
+          ${deepStatsHtml}
+		  ${combosHtml}
           ${extraTurnsHtml}
           ${mldHtml}
         </div>
@@ -4702,16 +4783,65 @@ function renderPodsHtml(pods, isAdminPreview = false) {
 	   renderDecks();
 	 }
 
-	 function previewDeckAnalysis() {
-	   const rawText = document.getElementById('newDeckListText').value;
-	   const box = document.getElementById('deckPreviewBox');
-	   if (!rawText.trim()) return (box.innerHTML = '<p class="muted">Paste a decklist first to preview.</p>');
-	   const stats = analyzeDecklistText(raw, document.getElementById('newDeckCommander').value);
-	   box.innerHTML = `<div class="card" style="background:var(--surface2);margin-bottom:0">
-		 <div class="muted" style="font-size:0.82rem">Preview (${stats.totalCards} cards detected)</div>
-		 ${renderPowerWidgetHtml(stats)}
-	   </div>`;
-	 }
+	 async function previewDecklistAnalysis() {
+      const raw = document.getElementById('newDeckListText').value || '';
+      const cmd = document.getElementById('newDeckCommander').value || '';
+      const box = document.getElementById('deckPreviewBox');
+      if (!raw.trim()) { box.innerHTML = ''; return; }
+      const base = analyzeDecklistText(raw, cmd);
+      box.innerHTML = renderPowerWidgetHtml(base) + '<div class="muted" style="font-size:0.78rem;margin-top:0.35rem">⏳ Fetching Scryfall mana curve &amp; card types...</div>';
+      const full = await enrichDeckStatsFromScryfall(raw, base);
+      box.innerHTML = renderPowerWidgetHtml(full);
+    }
+
+    async function savePlayerDeck() {
+      if (!currentDeckUser || !data.playerProfiles[currentDeckUser]) return;
+      const title = (document.getElementById('newDeckTitle').value || '').trim();
+      const commander = (document.getElementById('newDeckCommander').value || '').trim();
+      const url = (document.getElementById('newDeckUrl').value || '').trim();
+      const rawText = (document.getElementById('newDeckListText').value || '').trim();
+
+      if (!title || !commander) return alert('Enter both a Deck Name and Commander.');
+      if (!url && !rawText) return alert('Provide either a decklist link OR paste your .txt/.csv decklist.');
+
+      const baseStats = analyzeDecklistText(rawText, commander);
+      const stats = rawText ? await enrichDeckStatsFromScryfall(rawText, baseStats) : baseStats;
+      const profile = data.playerProfiles[currentDeckUser];
+      if (!Array.isArray(profile.decks)) profile.decks = [];
+
+      profile.decks.forEach(function(d) { d.active = false; });
+      profile.decks.unshift({
+        id: Date.now(), title: title.slice(0, 60), commander: commander.slice(0, 80),
+        url: url.slice(0, 200), rawList: rawText.slice(0, 4500),
+        active: true, stats: stats, updatedAt: new Date().toISOString()
+      });
+
+      document.getElementById('newDeckTitle').value = '';
+      document.getElementById('newDeckCommander').value = '';
+      document.getElementById('newDeckUrl').value = '';
+      document.getElementById('newDeckListText').value = '';
+      document.getElementById('deckPreviewBox').innerHTML = '';
+
+      saveData();
+      renderDecks();
+    }
+
+    async function enrichAllSavedDecksOnce() {
+      let changed = false;
+      const profiles = Object.values(data.playerProfiles || {});
+      for (let i = 0; i < profiles.length; i++) {
+        const decks = (profiles[i] && profiles[i].decks) || [];
+        for (let j = 0; j < decks.length; j++) {
+          const dk = decks[j];
+          if (dk && dk.rawList && (!dk.stats || !dk.stats.avgCmc)) {
+            dk.stats = await enrichDeckStatsFromScryfall(dk.rawList, analyzeDecklistText(dk.rawList, dk.commander));
+            changed = true;
+          }
+        }
+      }
+      if (changed) { saveData(); renderDecks(); }
+    }
+
 
     
 
@@ -8137,6 +8267,7 @@ function renderPodsHtml(pods, isAdminPreview = false) {
      window.addEventListener('load', function() {
        initFirebase();
        syncLiveGameChangersList();
+	   enrichAllSavedDecksOnce();
      });
 
 
