@@ -1541,6 +1541,19 @@
       <div id="dlModalBody" style="overflow-y:auto;padding-right:0.25rem;flex:1"></div>
     </div>
   </div>
+  <!-- DEEP DECK ANALYZER MODAL (EDHCHECK STYLE) -->
+  <div id="deepDeckModal" class="hidden" style="position:fixed;inset:0;background:rgba(0,0,0,0.88);z-index:2500;display:flex;align-items:center;justify-content:center;padding:0.75rem" onclick="if(event.target===this)closeDeepDeckModal()">
+    <div class="card" style="max-width:780px;width:100%;max-height:90vh;display:flex;flex-direction:column;margin:0;border-color:var(--accent)">
+      <div class="flex" style="justify-content:space-between;padding-bottom:0.5rem;border-bottom:1px solid var(--border)">
+        <div>
+          <h2 style="margin:0;color:var(--accent)" id="deepDeckTitle">Deep Deck Analysis</h2>
+          <div class="muted" style="font-size:0.82rem" id="deepDeckSub">Scryfall Card Data &amp; Mana Base Simulation</div>
+        </div>
+        <button type="button" class="btn btn-sm" onclick="closeDeepDeckModal()">✕ Close</button>
+      </div>
+      <div id="deepDeckBody" style="overflow-y:auto;padding-top:0.75rem;flex:1"></div>
+    </div>
+  </div>
 
   <footer>
     Commander League Hub · <span id="footerSync">Local mode</span>
@@ -4576,8 +4589,212 @@ function renderPodsHtml(pods, isAdminPreview = false) {
       return baseStats;
     }
 
+    // ========== DEEP DECK ANALYZER (PIP DEMAND, LAND SOURCES, RAMP & OPENING HAND) ==========
+    async function computeFullEdhCheckProfile(rawText, commanderName, baseStats) {
+      const lines = (rawText || '').split(/\r?\n/).map(function(l) { return l.trim(); }).filter(Boolean);
+      const entries = [];
+      lines.forEach(function(line) {
+        if (/^(deck|commander|sideboard|maybeboard|about|name|count|quantity)\b/i.test(line)) return;
+        let cleaned = line;
+        if (line.indexOf(',') !== -1 && /^"?\d+"?\s*,/.test(line)) {
+          const cols = line.split(',').map(function(c) { return c.replace(/^"|"$/g, '').trim(); });
+          if (cols.length >= 2 && /^\d+$/.test(cols.at(0)) && cols.at(1)) cleaned = cols.at(0) + ' ' + cols.at(1);
+        }
+        const m = cleaned.match(/^(\d+)x?\s+([^(#\n\r]+)/i);
+        const qty = m ? parseInt(m.at(1)) : 1;
+        const name = (m ? m.at(2) : cleaned).replace(/\*[A-Z]+\*/g, '').trim();
+        if (name) entries.push({ qty: qty, name: name });
+      });
 
-    
+      const cardMap = {};
+      for (let i = 0; i < entries.length; i += 70) {
+        const chunk = entries.slice(i, i + 70);
+        try {
+          const scryUrl = new URL(Array.of('https:', '', 'api.' + 'scryfall.com').join('/'));
+          scryUrl.pathname = Array.of('cards', 'collection').join('/');
+          const res = await fetch(scryUrl.toString(), {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ identifiers: chunk.map(function(e) { return { name: e.name }; }) })
+          });
+          if (res.ok) {
+            const json = await res.json();
+            (json.data || []).forEach(function(c) {
+              if (!c || !c.name) return;
+              cardMap[c.name.toLowerCase()] = c;
+              if (c.name.includes(' // ')) cardMap[c.name.split(' // ').at(0).toLowerCase()] = c;
+            });
+          }
+        } catch (_) {}
+      }
+
+      const pipDemand = { W: 0, U: 0, B: 0, R: 0, G: 0, C: 0 };
+      const landSources = { W: 0, U: 0, B: 0, R: 0, G: 0, C: 0 };
+      const permCurve = Array.of(0, 0, 0, 0, 0, 0, 0, 0, 0);
+      const spellCurve = Array.of(0, 0, 0, 0, 0, 0, 0, 0, 0);
+      const rampBuckets = { fastMana: [], dorks: [], rocks: [], landRamp: [], enchantments: [] };
+      const deckCardsExpanded = [];
+      let totalPips = 0, totalColoredLands = 0;
+
+      entries.forEach(function(e) {
+        const card = cardMap[e.name.toLowerCase()];
+        const tl = card ? (card.type_line || '') : '';
+        const mc = card ? (card.mana_cost || (card.card_faces && card.card_faces.at(0) && card.card_faces.at(0).mana_cost) || '') : '';
+        const oracle = card ? (card.oracle_text || (card.card_faces && card.card_faces.at(0) && card.card_faces.at(0).oracle_text) || '') : '';
+        const isLand = /land/i.test(tl);
+
+        for (let k = 0; k < e.qty; k++) deckCardsExpanded.push({ name: e.name, isLand: isLand, manaCost: mc, typeLine: tl });
+        if (!card) return;
+
+        if (isLand) {
+          const prod = Array.isArray(card.produced_mana) ? card.produced_mana : [];
+          prod.forEach(function(col) { if (landSources[col] !== undefined) { landSources[col] += e.qty; totalColoredLands += e.qty; } });
+        } else {
+          const cmcIdx = Math.min(8, Math.max(0, Math.round(Number(card.cmc) || 0)));
+          if (/instant|sorcery/i.test(tl)) spellCurve[cmcIdx] += e.qty;
+          else permCurve[cmcIdx] += e.qty;
+
+          (mc.match(/\{[WUBRGC]\}/g) || []).forEach(function(sym) {
+            const code = sym.replace(/[{}]/g, '');
+            if (pipDemand[code] !== undefined) { pipDemand[code] += e.qty; totalPips += e.qty; }
+          });
+
+          const lowOracle = oracle.toLowerCase();
+          if (e.name.toLowerCase() !== 'sol ring' && FAST_MANA_LIST.has(e.name.toLowerCase())) rampBuckets.fastMana.push(e.name);
+          else if (/creature/i.test(tl) && /add \{/i.test(lowOracle)) rampBuckets.dorks.push(e.name);
+          else if (/artifact/i.test(tl) && /add \{/i.test(lowOracle)) rampBuckets.rocks.push(e.name);
+          else if (/search your library for a.*land/i.test(lowOracle)) rampBuckets.landRamp.push(e.name);
+          else if (/enchantment/i.test(tl) && /add \{/i.test(lowOracle)) rampBuckets.enchantments.push(e.name);
+        }
+      });
+
+      const lands = baseStats.landCount || 34;
+      const deckSize = Math.max(60, baseStats.totalCards || 99);
+      const avgHandLands = Math.round(((7 * lands) / deckSize) * 100) / 100;
+      const speedScore = Math.min(10, Math.max(1, Math.round((10 - (baseStats.avgCmc || 3.2) * 1.4 + (baseStats.fastManaCount || 0) * 0.45) * 10) / 10));
+      const consistencyScore = Math.min(10, Math.max(1, Math.round((4.2 + (baseStats.tutorCount || 0) * 0.4 + (baseStats.drawCount || 0) * 0.15) * 10) / 10));
+      const interactionScore = Math.min(10, Math.max(1, Math.round(((baseStats.interactionCount || 0) * 0.65) * 10) / 10));
+
+      return {
+        pipDemand: pipDemand, totalPips: totalPips, landSources: landSources, totalColoredLands: totalColoredLands,
+        permCurve: permCurve, spellCurve: spellCurve, rampBuckets: rampBuckets, deckCardsExpanded: deckCardsExpanded,
+        avgHandLands: avgHandLands, speedScore: speedScore, consistencyScore: consistencyScore, interactionScore: interactionScore
+      };
+    }
+
+        // ========== PART 3: DEEP DECK MODAL RENDERER & SAMPLE HAND SIMULATOR ==========
+    let activeDeepDeckPool = [];
+
+    function closeDeepDeckModal() {
+      hideCardHoverPreview();
+      const m = document.getElementById('deepDeckModal');
+      if (m) m.classList.add('hidden');
+    }
+
+    function drawSampleOpeningHand() {
+      const box = document.getElementById('deepSampleHandBox');
+      if (!box || !activeDeepDeckPool.length) return;
+      const copy = [...activeDeepDeckPool];
+      for (let i = copy.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [copy[i], copy[j]] = [copy[j], copy[i]];
+      }
+      const hand = copy.slice(0, 7);
+      const lands = hand.filter(function(c) { return c.isLand; }).length;
+      box.innerHTML = '<div style="font-size:0.82rem;margin-bottom:0.4rem"><strong>Sample 7-Card Hand</strong> (' + lands + ' Land' + (lands === 1 ? '' : 's') + ', ' + (7 - lands) + ' Spell' + (7 - lands === 1 ? '' : 's') + '):</div>' +
+        '<div class="flex">' + hand.map(function(c) {
+          const safe = esc(c.name).replace(/'/g, "\\'");
+          return '<span class="pill-tag" style="cursor:pointer;border-color:' + (c.isLand ? 'var(--success)' : 'var(--accent)') + '" ' +
+            'onmouseenter="showCardHoverPreview(event,\'' + safe + '\')" onmousemove="moveCardHoverPreview(event)" onmouseleave="hideCardHoverPreview()" ' +
+            'onclick="hideCardHoverPreview();openCardArtPreview(\'' + safe + '\')">' + (c.isLand ? '🏔️ ' : '🃏 ') + esc(c.name) + '</span>';
+        }).join('') + '</div>';
+    }
+
+    async function openDeepDeckAnalysisModal(ownerKey, deckId) {
+      const prof = data.playerProfiles && data.playerProfiles[ownerKey];
+      const deck = prof && prof.decks && prof.decks.find(function(d) { return d.id === deckId; });
+      const modal = document.getElementById('deepDeckModal');
+      const body = document.getElementById('deepDeckBody');
+      if (!deck || !modal || !body) return;
+
+      document.getElementById('deepDeckTitle').textContent = deck.title + ' — Deep Deck Profile';
+      document.getElementById('deepDeckSub').textContent = deck.commander + ' · Piloted by ' + prof.displayName;
+      modal.classList.remove('hidden');
+
+      if (!deck.rawList) {
+        body.innerHTML = '<p class="muted">Paste the deck\'s .txt or .csv card list in your Deck Vault to unlock full Scryfall mana base simulation, pip demand, and sample hands.</p>';
+        return;
+      }
+
+      body.innerHTML = '<p class="muted">⏳ Analyzing card data &amp; simulating mana base via Scryfall...</p>';
+      const base = deck.stats && deck.stats.avgCmc ? deck.stats : await enrichDeckStatsFromScryfall(deck.rawList, analyzeDecklistText(deck.rawList, deck.commander));
+      const edh = await computeFullEdhCheckProfile(deck.rawList, deck.commander, base);
+      activeDeepDeckPool = edh.deckCardsExpanded;
+
+      const tierLbl = base.power10 >= 8.5 ? 'Competitive' : base.power10 >= 6.5 ? 'Very Strong' : base.power10 >= 4.5 ? 'Focused / Upgraded' : 'Casual';
+      const maxBar = Math.max(1, ...edh.permCurve.map(function(v, i) { return v + edh.spellCurve[i]; }));
+      const curveHtml = edh.permCurve.map(function(pCnt, i) {
+        const sCnt = edh.spellCurve[i];
+        const pH = Math.round((pCnt / maxBar) * 64);
+        const sH = Math.round((sCnt / maxBar) * 64);
+        return '<div style="flex:1;text-align:center"><div style="font-size:0.68rem;color:var(--text-muted)">' + (pCnt + sCnt) + '</div>' +
+          '<div style="display:flex;flex-direction:column;justify-content:flex-end;height:66px;align-items:center">' +
+            '<div style="width:72%;height:' + sH + 'px;background:#5b9fd4;border-radius:3px 3px 0 0" title="Spells: ' + sCnt + '"></div>' +
+            '<div style="width:72%;height:' + pH + 'px;background:#3d9b6a" title="Permanents: ' + pCnt + '"></div>' +
+          '</div><div style="font-size:0.72rem;font-weight:700">' + (i === 8 ? '8+' : i) + '</div></div>';
+      }).join('');
+
+      const manaRows = Array.of('W', 'U', 'B', 'R', 'G').map(function(c) {
+        const dPct = edh.totalPips ? Math.round((edh.pipDemand[c] / edh.totalPips) * 100) : 0;
+        const lPct = edh.totalColoredLands ? Math.round((edh.landSources[c] / edh.totalColoredLands) * 100) : 0;
+        const warn = (dPct >= 20 && lPct + 8 < dPct) ? ' ⚠️' : '';
+        return '<div style="flex:1;min-width:95px;background:var(--surface2);border:1px solid var(--border);border-radius:8px;padding:0.45rem;text-align:center">' +
+          '<div style="font-weight:800;color:var(--accent)">' + c + warn + '</div>' +
+          '<div style="font-size:0.85rem"><strong>' + dPct + '%</strong> Demand <span class="muted">(' + edh.pipDemand[c] + ')</span></div>' +
+          '<div style="font-size:0.85rem"><strong>' + lPct + '%</strong> Lands <span class="muted">(' + edh.landSources[c] + ')</span></div></div>';
+      }).join('');
+
+      const rb = edh.rampBuckets;
+      const rampSummary = [
+        rb.fastMana.length ? '⚡ Fast Mana (' + rb.fastMana.length + '): ' + rb.fastMana.join(', ') : '',
+        rb.dorks.length ? '🌱 Dorks (' + rb.dorks.length + '): ' + rb.dorks.join(', ') : '',
+        rb.rocks.length ? '💎 Rocks (' + rb.rocks.length + '): ' + rb.rocks.join(', ') : '',
+        rb.landRamp.length ? '🏔️ Land Ramp (' + rb.landRamp.length + '): ' + rb.landRamp.join(', ') : '',
+        rb.enchantments.length ? '✨ Enchantments (' + rb.enchantments.length + '): ' + rb.enchantments.join(', ') : ''
+      ].filter(Boolean).join('<br>') || 'No ramp pieces detected.';
+
+      body.innerHTML =
+        '<div class="admin-grid" style="margin-bottom:0.85rem">' +
+          '<div style="background:var(--surface2);border:1px solid var(--accent);border-radius:10px;padding:0.9rem;text-align:center">' +
+            '<div class="muted" style="font-size:0.78rem">POWER LEVEL · ' + tierLbl.toUpperCase() + '</div>' +
+            '<div style="font-size:2.6rem;font-weight:900;color:var(--accent);line-height:1.1">' + base.power10 + ' <span style="font-size:1rem;color:var(--text-muted)">/ 10</span></div>' +
+            '<div style="margin-top:0.35rem"><span class="bracket-pill bracket-' + base.bracket + '">' + base.bracketLabel + '</span></div>' +
+          '</div>' +
+          '<div style="background:var(--surface2);border:1px solid var(--border);border-radius:10px;padding:0.9rem">' +
+            '<div class="mini-stat-row"><span>⚡ Speed</span><strong>' + edh.speedScore + '/10</strong></div>' +
+            '<div class="mini-stat-row"><span>🎯 Consistency</span><strong>' + edh.consistencyScore + '/10</strong></div>' +
+            '<div class="mini-stat-row"><span>🛡️ Interaction</span><strong>' + edh.interactionScore + '/10</strong></div>' +
+            '<div class="mini-stat-row"><span>📐 Avg CMC / Lands</span><strong>' + base.avgCmc + ' CMC · ' + (base.landCount || 0) + ' Lands</strong></div>' +
+          '</div>' +
+        '</div>' +
+        '<div style="background:var(--surface2);border:1px solid var(--border);border-radius:10px;padding:0.85rem;margin-bottom:0.85rem">' +
+          '<div class="flex" style="justify-content:space-between;margin-bottom:0.4rem"><strong>📊 Mana Curve (0–8+)</strong><span class="muted" style="font-size:0.78rem">🟩 Permanents &nbsp; 🟦 Spells</span></div>' +
+          '<div style="display:flex;align-items:flex-end;gap:4px;height:95px">' + curveHtml + '</div>' +
+        '</div>' +
+        '<div style="margin-bottom:0.85rem"><strong style="display:block;margin-bottom:0.4rem">🎨 Mana Pip Demand vs. Colored Land Sources</strong><div class="flex">' + manaRows + '</div></div>' +
+        '<div style="background:var(--surface2);border:1px solid var(--border);border-radius:10px;padding:0.85rem;margin-bottom:0.85rem">' +
+          '<strong>🚀 Ramp Package Breakdown</strong><div class="muted" style="font-size:0.82rem;margin-top:0.35rem;line-height:1.5">' + rampSummary + '</div>' +
+        '</div>' +
+        '<div style="background:var(--surface2);border:1px solid var(--border);border-radius:10px;padding:0.85rem">' +
+          '<div class="flex" style="justify-content:space-between;margin-bottom:0.4rem">' +
+            '<span><strong>🃏 Opening Hand Simulator</strong> · Avg <strong>' + edh.avgHandLands + '</strong> lands in opening 7</span>' +
+            '<button type="button" class="btn btn-sm btn-primary" onclick="drawSampleOpeningHand()">Draw 7-Card Hand</button>' +
+          '</div>' +
+          '<div id="deepSampleHandBox"></div>' +
+        '</div>';
+      drawSampleOpeningHand();
+    }
+
         // ========== STEP 4: INTERACTIVE DECKLIST MODAL & CASUAL BRACKET PODS ==========
     function closeDecklistViewerModal() {
       hideCardHoverPreview();
@@ -5016,6 +5233,12 @@ function renderPodsHtml(pods, isAdminPreview = false) {
       viewBtn.textContent = 'View List';
       viewBtn.onclick = function() { viewDecklistModal(ownerKey, deck.id); };
       actions.appendChild(viewBtn);
+      const deepBtn = document.createElement('button');
+      deepBtn.className = 'btn btn-sm';
+      deepBtn.style.cssText = 'border-color:var(--accent);color:var(--accent)';
+      deepBtn.textContent = '📊 Deep Analysis';
+      deepBtn.onclick = function() { openDeepDeckAnalysisModal(ownerKey, deck.id); };
+      actions.appendChild(deepBtn);
 
       if (isOwnerView) {
         const delBtn = document.createElement('button');
