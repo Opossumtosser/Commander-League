@@ -945,19 +945,14 @@
       </div>
     </section>
 
-   
-    <div class="form-group">
-      <label>Moxfield / Archidekt Link (provide this OR paste decklist below)</label>
-      <input type="url" id="newDeckUrl" placeholder="https://moxfield.com...">
-     </div>
-	 <div class="form-group">
-       <label>Paste Decklist (.txt or .csv — optional if you entered a link above)</label>
-       <textarea id="newDeckListText" rows="7" placeholder="1 Sol Ring&#10;1 Arcane Signet&#10;1 Rhystic Study&#10;1 Cyclonic Rift&#10;..."></textarea>
-     </div>
+    <!-- DECKS SECTION -->
+    <section id="decks" class="section">
+      <h1>⚔️ Deck Vault &amp; League Meta</h1>
+      <p class="muted">Register your decks, check Bracket &amp; Power stats, or shuffle balanced casual pods.</p>
 
+      <div class="card" id="deckAccountCard">
 
       
-      <div class="card" id="deckAccountCard">
         <div id="deckLoggedOutView">
           <h2>👤 Player Deck Vault Login / Register</h2>
           <p class="muted">Pick or enter your player name and a 4-digit PIN to manage your saved decks.</p>
@@ -991,8 +986,7 @@
           </div>
 
 
-            </div>
-          </div>
+            
           <div class="form-group">
             <label>Moxfield / Archidekt Link (optional)</label>
             <input type="url" id="newDeckUrl" placeholder="https://moxfield.com...">
@@ -1969,7 +1963,6 @@
         p.weeklyWins = Array(NUM_WEEKS).fill(false);
    }
  }
-
     function showSection(id) {
       const target = document.getElementById(id);
       if (!target) {
@@ -1983,6 +1976,8 @@
       target.classList.add('active');
       renderAll();
     }
+
+    
 
 
 
@@ -2142,16 +2137,7 @@
       return list;
     }
 
-    function showSection(id) {
-      document.querySelectorAll('.section').forEach(s => s.classList.remove('active'));
-      document.getElementById(id).classList.add('active');
-      document.querySelectorAll('nav button').forEach(b => {
-        b.classList.toggle('active', b.dataset.section === id);
-      });
-      if (id === 'qr') generateQR();
-      if (id === 'admin' && adminUnlocked) renderAdmin();
-      renderAll();
-    }
+   
 
     function renderAll() {
       const title = data.leagueTitle || 'Commander League';
