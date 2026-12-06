@@ -4537,8 +4537,11 @@ function renderPodsHtml(pods, isAdminPreview = false) {
               if (c.name.includes(' // ')) cardMap[c.name.split(' // ').at(0).toLowerCase()] = c;
             });
           }
-		}
-	  } catch (_) {}
+        } catch (_) {}
+      }
+
+      const curve = Array.of(0, 0, 0, 0, 0, 0, 0); // 0, 1, 2, 3, 4, 5, 6+
+
       
 
       const curve = Array.of(0, 0, 0, 0, 0, 0, 0); // 0, 1, 2, 3, 4, 5, 6+
