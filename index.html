@@ -5613,7 +5613,7 @@ function renderPodsHtml(pods, isAdminPreview = false) {
       const pubTotal = document.getElementById('publicTotalRaised');
       if (pubBudget) pubBudget.textContent = formatMoney(data.treasury.seasonBudget);
       if (pubTotal) pubTotal.textContent = formatMoney(data.treasury.totalRaised);
-
+	  renderPrizeDraftBoard();
       if (!treasuryUnlocked) return;
 
       const totDisp = document.getElementById('treasuryTotalDisplay');
@@ -5667,10 +5667,12 @@ function renderPodsHtml(pods, isAdminPreview = false) {
               );
             }).join('')
           : '<p class="muted">No LGS purchases logged yet.</p>';
-      }
-    }
+      
+	  }
+      
+	}
 
-    renderPrizeDraftBoard();
+    
 	    // ========== STEP 3: WEEK 6 LIVE PRIZE DRAFT BOARD ==========
     function addSeasonPrizeItem() {
       if (!treasuryUnlocked) return;
