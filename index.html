@@ -1554,6 +1554,17 @@
       <div id="deepDeckBody" style="overflow-y:auto;padding-top:0.75rem;flex:1"></div>
     </div>
   </div>
+  <!-- FINISH POD GAME QUICK POINTS MODAL -->
+  <div id="finishPodGameModal" class="hidden" style="position:fixed;inset:0;background:rgba(0,0,0,0.85);z-index:2550;display:flex;align-items:center;justify-content:center;padding:1rem" onclick="if(event.target===this)closeFinishPodModal()">
+    <div class="card" style="max-width:480px;width:100%;margin:0;border-color:var(--accent)">
+      <div class="flex" style="justify-content:space-between;margin-bottom:0.5rem">
+        <h3 style="margin:0;color:var(--accent)" id="finishPodTitle">🏁 Finish Game — Table 1</h3>
+        <button type="button" class="btn btn-sm" onclick="closeFinishPodModal()">✕</button>
+      </div>
+      <p class="muted" style="font-size:0.84rem;margin-bottom:0.75rem">Enter each player's total points from this game. Saving automatically updates Standings, Attendance, and Deck Stats.</p>
+      <div id="finishPodBody"></div>
+    </div>
+  </div>
 
   <footer>
     Commander League Hub · <span id="footerSync">Local mode</span>
@@ -2699,11 +2710,24 @@ function renderPodsHtml(pods, isAdminPreview = false) {
      : (isMyPod || adminUnlocked) ? '📝 Fill Out Score Sheet' : '👁️ View Score Sheet';
 
 
+    const sheetKey = makeScoreSheetKey(data.season, data.week, pod.tableNumber);
+    const existingSheet = data.podScoreSheets && data.podScoreSheets[sheetKey];
+    const isFinished = !!(existingSheet && existingSheet.status === 'submitted');
+    const canFinish = !isAdminPreview && (isMyPod || adminUnlocked);
+
+    const finishBtnHtml = canFinish
+      ? '<button class="btn btn-sm ' + (isFinished ? '' : 'btn-primary') + '" onclick="openFinishPodModal(' + pod.tableNumber + ')">' +
+          (isFinished ? '✅ Game Finished' : '🏁 Finish Game') +
+        '</button>'
+      : '';
+
     const podFooterHtml =
       '<div style="margin-top:0.6rem;padding-top:0.5rem;border-top:1px solid var(--border);display:flex;justify-content:space-between;align-items:center;gap:0.4rem;flex-wrap:wrap">' +
-        '<button class="btn btn-sm ' + ((isMyPod && sheetStatus !== 'submitted') ? 'btn-primary' : '') + '" onclick="jumpToPodScoreSheet(' + pod.tableNumber + ')">' + sheetBtnLabel + '</button>' +
+        finishBtnHtml +
+        '<button class="btn btn-sm" onclick="jumpToPodScoreSheet(' + pod.tableNumber + ')">' + sheetBtnLabel + '</button>' +
         (isAdminPreview ? '<button class="btn btn-sm" onclick="recordPodGameResult(' + podIdx + ')">🏆 Quick Win</button>' : '') +
       '</div>';
+
 
 
     return (
@@ -8250,6 +8274,159 @@ function renderPodsHtml(pods, isAdminPreview = false) {
       renderAll();
       renderAdmin();
       alert('Week ' + wk + ' Wrapped Up!\n• Synced ' + sheets.length + ' submitted Score Sheet(s)\n• Added ' + attAdded + ' missing pod player(s) to Week ' + wk + ' attendance');
+    }
+    // ========== FINISH POD GAME QUICK MODAL (AUTO-STANDINGS & ATTENDANCE) ==========
+    let activeFinishPodTable = null;
+
+    function closeFinishPodModal() {
+      const m = document.getElementById('finishPodGameModal');
+      if (m) m.classList.add('hidden');
+    }
+
+    function openFinishPodModal(tableNum) {
+      const gt = data.generatedTables;
+      const pods = (gt && gt.week === data.week && Array.isArray(gt.pods)) ? gt.pods : [];
+      const pod = pods.find(function(p) { return p.tableNumber === tableNum; });
+      if (!pod) return alert('Table ' + tableNum + ' not found.');
+
+      const sheet = ensurePodScoreSheetRecord(pod);
+      if (sheet.status === 'submitted' && !adminUnlocked) {
+        return alert('Table ' + tableNum + ' has already been submitted! Ask Admin if a score correction is needed.');
+      }
+
+      activeFinishPodTable = tableNum;
+      document.getElementById('finishPodTitle').textContent = '🏁 Finish Game — Table ' + tableNum + ' (Week ' + data.week + ')';
+      const body = document.getElementById('finishPodBody');
+      body.innerHTML = '';
+
+      pod.players.forEach(function(pl, idx) {
+        const pEntry = sheet.players[idx] || {};
+        const prefillPts = sheet.paperMode ? (parseInt(pEntry.paperPoints) || 0) : calculateSheetPlayerTotal(sheet, idx);
+        const row = document.createElement('div');
+        row.className = 'voter-log-row';
+        row.style.cssText = 'gap:0.65rem;flex-wrap:wrap;padding:0.55rem 0.7rem';
+
+        const nameEl = document.createElement('strong');
+        nameEl.style.cssText = 'min-width:120px;flex:1';
+        nameEl.textContent = (idx + 1) + '. ' + pl;
+
+        const ctrls = document.createElement('div');
+        ctrls.className = 'flex';
+        ctrls.style.gap = '0.65rem';
+
+        const ptsInp = document.createElement('input');
+        ptsInp.type = 'number';
+        ptsInp.className = 'finish-pod-pts';
+        ptsInp.dataset.idx = idx;
+        ptsInp.value = prefillPts;
+        ptsInp.style.cssText = 'width:74px;padding:0.35rem;text-align:center;font-weight:700';
+
+        const winLbl = document.createElement('label');
+        winLbl.style.cssText = 'display:inline-flex;align-items:center;gap:0.3rem;margin:0;color:var(--text);cursor:pointer;font-size:0.84rem';
+        const winRadio = document.createElement('input');
+        winRadio.type = 'radio';
+        winRadio.name = 'finishPodWinner';
+        winRadio.value = idx;
+        winRadio.style.width = 'auto';
+        if (pEntry.paperWin) winRadio.checked = true;
+        winLbl.append(winRadio, '🏆 Won');
+
+        const chLbl = document.createElement('label');
+        chLbl.style.cssText = 'display:inline-flex;align-items:center;gap:0.3rem;margin:0;color:var(--text);cursor:pointer;font-size:0.84rem';
+        const chChk = document.createElement('input');
+        chChk.type = 'checkbox';
+        chChk.className = 'finish-pod-ch';
+        chChk.dataset.idx = idx;
+        chChk.style.width = 'auto';
+        if (pEntry.paperChallenge) chChk.checked = true;
+        chLbl.append(chChk, '★ Challenge');
+
+        ctrls.append(ptsInp, winLbl, chLbl);
+        row.append(nameEl, ctrls);
+        body.appendChild(row);
+      });
+
+      const subBtn = document.createElement('button');
+      subBtn.type = 'button';
+      subBtn.className = 'btn btn-primary mt-2';
+      subBtn.style.width = '100%';
+      subBtn.textContent = '✅ Submit Points & Update Standings';
+      subBtn.onclick = submitFinishPodGame;
+      body.appendChild(subBtn);
+
+      document.getElementById('finishPodGameModal').classList.remove('hidden');
+    }
+
+    function submitFinishPodGame() {
+      const gt = data.generatedTables;
+      const pods = (gt && gt.week === data.week && Array.isArray(gt.pods)) ? gt.pods : [];
+      const pod = pods.find(function(p) { return p.tableNumber === activeFinishPodTable; });
+      if (!pod) return;
+
+      const wk = data.week;
+      const wkIdx = Math.max(0, Math.min(NUM_WEEKS - 1, wk - 1));
+      const sheet = ensurePodScoreSheetRecord(pod);
+      sheet.paperMode = true;
+
+      const winRadio = document.querySelector('input[name="finishPodWinner"]:checked');
+      const winIdx = winRadio ? parseInt(winRadio.value) : -1;
+      let winnerName = '';
+
+      document.querySelectorAll('.finish-pod-pts').forEach(function(inp) {
+        const idx = parseInt(inp.dataset.idx);
+        const plName = (pod.players[idx] || '').trim();
+        const pts = parseInt(inp.value) || 0;
+        const chBox = document.querySelector('.finish-pod-ch[data-idx="' + idx + '"]');
+        const didCh = !!(chBox && chBox.checked);
+        const isWin = idx === winIdx;
+
+        // 1. Update pod score sheet record
+        if (sheet.players[idx]) {
+          sheet.players[idx].paperPoints = pts;
+          sheet.players[idx].paperWin = isWin;
+          sheet.players[idx].paperChallenge = didCh;
+        }
+
+        // 2. Auto-add to Week Attendance
+        addNameToWeekAttendance(plName, wk);
+
+        // 3. Auto-update Standings (creates roster entry if walk-in)
+        const norm = plName.toLowerCase();
+        let playerObj = (data.players || []).find(function(p) { return (p.name || '').trim().toLowerCase() === norm; });
+        if (!playerObj) {
+          playerObj = { name: plName, weeklyPoints: Array(NUM_WEEKS).fill(0), weeklyWins: Array(NUM_WEEKS).fill(false), challengeWeek: null, promoPoint: false };
+          data.players.push(playerObj);
+        }
+        ensureWeekly(playerObj);
+        playerObj.weeklyPoints[wkIdx] = pts;
+        if (isWin) { playerObj.weeklyWins[wkIdx] = true; winnerName = plName; }
+        if (didCh && !playerObj.challengeWeek) playerObj.challengeWeek = wk;
+      });
+
+      // 4. Record Deck Matchup Stats if a winner was chosen
+      if (winnerName && !sheet.deckMatchRecorded) {
+        if (!Array.isArray(data.deckMatches)) data.deckMatches = [];
+        data.deckMatches.unshift({
+          id: Date.now(), week: wk, tableNumber: pod.tableNumber,
+          winnerName: winnerName, winnerKey: winnerName.toLowerCase(), date: new Date().toISOString(),
+          participants: pod.players.map(function(pe) {
+            const dInfo = getPlayerTonightDeck(pe);
+            return { playerKey: pe.trim().toLowerCase(), playerName: pe, deckUid: dInfo ? dInfo.uid : null, deckTitle: dInfo ? dInfo.deckTitle : 'Unregistered', commander: dInfo ? dInfo.commander : '', borrowedFrom: dInfo ? dInfo.borrowedFrom : null, won: pe === winnerName };
+          })
+        });
+        sheet.deckMatchRecorded = true;
+      }
+
+      sheet.status = 'submitted';
+      sheet.syncedToStandings = true;
+      sheet.submittedBy = adminUnlocked ? 'League Admin' : (currentDeckUser && data.playerProfiles[currentDeckUser] ? data.playerProfiles[currentDeckUser].displayName : 'Pod Player');
+      sheet.submittedAt = new Date().toISOString();
+
+      saveData();
+      closeFinishPodModal();
+      renderAll();
+      if (adminUnlocked) renderAdmin();
+      alert('Table ' + pod.tableNumber + ' points saved! Standings, Week ' + wk + ' Attendance, and Deck Stats are updated.');
     }
 
     const colorIdentityCache = {};
