@@ -591,43 +591,8 @@
         <div id="homeNightChalWinners" class="flex mt-1"></div>
       </div>
 
-      <!-- (rest of Home cards stay here down to Home's closing </section>) -->
-    </section>
-
-    <!-- PLAYER PROFILE PAGE (SIBLING SECTION, NOT INSIDE HOME) -->
-    <section id="profile" class="section">
-      <div class="card" style="border-color:var(--accent)">
-        <div class="flex" style="justify-content:space-between;margin-bottom:0.75rem">
-          <div>
-            <h1 style="margin:0" id="profilePageTitle">👤 Player Profile</h1>
-            <p class="muted" id="profilePageSub">Your stats, achievements, custom name color, and saved decks.</p>
-          </div>
-          <div class="flex">
-            <button type="button" class="btn btn-sm" onclick="showSection('decks')">+ Add / Manage Decks</button>
-            <button type="button" class="btn btn-sm btn-danger" onclick="logoutDeckProfile();showSection('home')">Sign Out</button>
-          </div>
-        </div>
-        <div id="profileColorPickerBar" class="flex" style="background:var(--surface2);border:1px solid var(--border);border-radius:8px;padding:0.65rem 0.85rem;margin-bottom:1rem"></div>
-        <div id="profileStatsContainer"></div>
-      </div>
-      <div class="card">
-        <h2 style="margin-top:0">🃏 My Registered Decks</h2>
-        <div id="profileDecksGrid" class="deck-grid mt-1"></div>
-      </div>
-    </section>
-
-
-       
-
-
-          <div class="label">Season</div>
-          <div class="value" id="homeSeason" style="font-size:1.1rem">Season 1</div>
-          <div id="homeSeasonBadgePreview" style="font-size:0.85rem;color:var(--accent);margin-top:0.2rem"></div>
-        </div>
-      </div>
-
+      <!-- (rest of Home cards stay here down to Home's closing </section>) -->        
    
-      
       <div class="card hidden" id="myPersonalStatsCard" style="border-color:var(--accent);background:linear-gradient(135deg, #221e14, #1a1a24)">
         <div class="flex" style="justify-content:space-between;margin-bottom:0.5rem">
           <h2 style="margin:0;color:var(--accent)" id="myStatsHeading">👤 My Season Stats</h2>
@@ -1193,7 +1158,27 @@
         <ul class="doc-list" id="docList"></ul>
       </div>
     </section>
-
+    <!-- PLAYER PROFILE PAGE (SIBLING SECTION, NOT INSIDE HOME) -->
+    <section id="profile" class="section">
+      <div class="card" style="border-color:var(--accent)">
+        <div class="flex" style="justify-content:space-between;margin-bottom:0.75rem">
+          <div>
+            <h1 style="margin:0" id="profilePageTitle">👤 Player Profile</h1>
+            <p class="muted" id="profilePageSub">Your stats, achievements, custom name color, and saved decks.</p>
+          </div>
+          <div class="flex">
+            <button type="button" class="btn btn-sm" onclick="showSection('decks')">+ Add / Manage Decks</button>
+            <button type="button" class="btn btn-sm btn-danger" onclick="logoutDeckProfile();showSection('home')">Sign Out</button>
+          </div>
+        </div>
+        <div id="profileColorPickerBar" class="flex" style="background:var(--surface2);border:1px solid var(--border);border-radius:8px;padding:0.65rem 0.85rem;margin-bottom:1rem"></div>
+        <div id="profileStatsContainer"></div>
+      </div>
+      <div class="card">
+        <h2 style="margin-top:0">🃏 My Registered Decks</h2>
+        <div id="profileDecksGrid" class="deck-grid mt-1"></div>
+      </div>
+    </section>
     
     <section id="vote" class="section">
       <h1>Vote for Next Season Theme</h1>
