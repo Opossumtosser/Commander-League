@@ -524,6 +524,7 @@
         <button data-section="vote" onclick="showSection('vote')">Vote</button>
         <button data-section="qr" onclick="showSection('qr')">QR Code</button>
         <button id="headerAccountBtn" class="btn-sm" style="border-color:var(--accent);color:var(--accent)" onclick="openWelcomeGate()">Sign In</button>
+		<button data-section="profile" id="navProfileBtn" onclick="showSection('profile')">👤 My Profile</button>
 		<button data-section="admin" onclick="showSection('admin')">Admin</button>
 		<button data-section="treasury" onclick="showSection('treasury')">Treasury</button>
 		<button data-section="vp" onclick="showSection('vp')">VP</button>
@@ -574,7 +575,38 @@
           <div class="value" id="homeWeek">Week 1</div>
         </div>
         <div>
-         
+			      <!-- TONIGHT'S VP CHALLENGE BANNER -->
+      <div id="homeNightChallengeBanner" class="card hidden" style="border-color:#5b9fd4;background:linear-gradient(135deg, #132030, #1a1a24)">
+        <div class="flex" style="justify-content:space-between;margin-bottom:0.35rem">
+          <h2 style="margin:0;color:#7ec2f7" id="homeNightChalTitle">🛡️ Tonight's Bonus Challenge</h2>
+          <span class="badge" style="border-color:#5b9fd4;color:#7ec2f7;font-weight:700" id="homeNightChalPtsBadge">+0 pts</span>
+        </div>
+        <div id="homeNightChalDesc" style="font-size:0.92rem;line-height:1.5"></div>
+        <div id="homeNightChalWinners" class="flex mt-1"></div>
+      </div>
+
+         <!-- PLAYER PROFILE PAGE -->
+<section id="profile" class="section">
+  <div class="card" style="border-color:var(--accent)">
+    <div class="flex" style="justify-content:space-between;margin-bottom:0.75rem">
+      <div>
+        <h1 style="margin:0" id="profilePageTitle">👤 Player Profile</h1>
+        <p class="muted" id="profilePageSub">Your stats, achievements, custom name color, and saved decks.</p>
+      </div>
+      <div class="flex">
+        <button type="button" class="btn btn-sm" onclick="showSection('decks')">+ Add / Manage Decks</button>
+        <button type="button" class="btn btn-sm btn-danger" onclick="logoutDeckProfile();showSection('home')">Sign Out</button>
+      </div>
+    </div>
+    <div id="profileColorPickerBar" class="flex" style="background:var(--surface2);border:1px solid var(--border);border-radius:8px;padding:0.65rem 0.85rem;margin-bottom:1rem"></div>
+    <div id="profileStatsContainer"></div>
+  </div>
+  <div class="card">
+    <h2 style="margin-top:0">🃏 My Registered Decks</h2>
+    <div id="profileDecksGrid" class="deck-grid mt-1"></div>
+  </div>
+</section>
+
 
           <div class="label">Season</div>
           <div class="value" id="homeSeason" style="font-size:1.1rem">Season 1</div>
@@ -890,6 +922,31 @@
 
       
       <div id="vpPanel" class="hidden">
+		          <!-- VP TONIGHT'S BONUS CHALLENGE SETUP & AWARDER -->
+        <div class="card" style="border-color:#5b9fd4">
+          <h2>⚡ Tonight's Bonus Challenge &amp; Point Awarder</h2>
+          <p class="muted">Set a special challenge for tonight's games, choose how many points it's worth, and award those points directly to players who complete it.</p>
+          <div class="admin-grid mt-1">
+            <div class="form-group">
+              <label>Challenge Title</label>
+              <input type="text" id="vpNightChalTitleInput" placeholder="e.g., Commander Damage Knockout" maxlength="60">
+            </div>
+            <div class="form-group">
+              <label>Point Value</label>
+              <input type="number" id="vpNightChalPtsInput" min="1" max="25" value="2" style="max-width:120px">
+            </div>
+          </div>
+          <div class="form-group">
+            <label>Challenge Rules / Condition</label>
+            <textarea id="vpNightChalDescInput" rows="2" placeholder="e.g., Eliminate an opponent with 21+ Commander damage in a single game."></textarea>
+          </div>
+          <div class="flex">
+            <button type="button" class="btn btn-primary" onclick="saveVpNightChallenge()">Post Tonight's Challenge</button>
+            <button type="button" class="btn btn-sm btn-danger" onclick="clearVpNightChallenge()">Clear Tonight's Challenge</button>
+          </div>
+          <div id="vpNightChalAwardList" class="mt-2"></div>
+        </div>
+
         <!-- SEASON CHALLENGE EDITOR -->
         <div class="card">
           <h2>★ Season Challenge Setup</h2>
@@ -1010,7 +1067,7 @@
 		              <!-- OFFICIAL COMMANDER BRACKETS REFERENCE (DEC 14 UPDATE) -->
       <div class="card">
         <div class="flex" style="justify-content:space-between;margin-bottom:0.65rem">
-          <h2 style="margin:0">📊 Commander Brackets Reference (Beta Dec 14)</h2>
+          <h2 style="margin:0">📊 Commander Brackets Reference </h2>
           <span class="badge">Pregame Conversation Guide</span>
         </div>
         <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(165px,1fr));gap:0.6rem;font-size:0.8rem">
@@ -1035,6 +1092,14 @@
             <div class="muted">cEDH &amp; maximum power · Fastest possible wins · <strong>No deckbuilding restrictions</strong> beyond the Commander Ban List.</div>
           </div>
         </div>
+      </div>
+      <!-- GAME CHANGERS BY CATEGORY REFERENCE (DEC 14 UPDATE) -->
+      <div class="card">
+        <div class="flex" style="justify-content:space-between;margin-bottom:0.65rem">
+          <h2 style="margin:0">⚡ Official Game Changers by Category </h2>
+          <span class="muted" style="font-size:0.82rem">Hover or tap any card to preview</span>
+        </div>
+        <div id="decksGcCategoryGrid" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:0.65rem"></div>
       </div>
 
    
@@ -2118,6 +2183,10 @@
             updatedAt: null,
             pods: []
           };
+	    if (data.vp && data.vp.nightChallenge && data.vp.nightChallenge.week && data.vp.nightChallenge.week !== targetWeek) {
+          data.vp.nightChallenge.active = false;
+        }
+
         }
         saveData();
       }
@@ -2214,6 +2283,7 @@
 	  renderVp();
       updateHeaderAccountUi();
 	  renderScoreSheetTab();
+	  renderPlayerProfilePage();
 
     }
 
@@ -3121,7 +3191,85 @@ function renderPodsHtml(pods, isAdminPreview = false) {
       renderHomeTonightDeckSelector();
     }
 
-    
+        // ========== PLAYER CUSTOM PILL COLOR & PROFILE PAGE ==========
+    const PLAYER_PILL_PRESETS = [
+      { label: 'Gold', hex: '#c9a227' }, { label: 'Blue', hex: '#5b9fd4' },
+      { label: 'Green', hex: '#4a9b5e' }, { label: 'Red', hex: '#d45b4a' },
+      { label: 'Purple', hex: '#a855f7' }, { label: 'Teal', hex: '#14b8a6' },
+      { label: 'Pink', hex: '#ec4899' }, { label: 'Silver', hex: '#94a3b8' }
+    ];
+
+    function getPlayerNamePillHtml(displayName) {
+      const key = (displayName || '').trim().toLowerCase();
+      const prof = data.playerProfiles && data.playerProfiles[key];
+      const col = (prof && prof.pillColor) ? prof.pillColor : '';
+      if (!col) return '<strong>' + esc(displayName) + '</strong>';
+      return '<span style="display:inline-block;padding:0.18rem 0.65rem;border-radius:999px;font-weight:700;' +
+        'background:' + esc(col) + '26;color:' + esc(col) + ';border:1.5px solid ' + esc(col) + '">' +
+        esc(displayName) + '</span>';
+    }
+
+    function setMyPlayerPillColor(hexColor) {
+      if (!currentDeckUser || !data.playerProfiles || !data.playerProfiles[currentDeckUser]) return;
+      data.playerProfiles[currentDeckUser].pillColor = hexColor;
+      saveData();
+      renderAll();
+    }
+
+    function renderPlayerProfilePage() {
+      const titleEl = document.getElementById('profilePageTitle');
+      const pickerEl = document.getElementById('profileColorPickerBar');
+      const statsEl = document.getElementById('profileStatsContainer');
+      const decksEl = document.getElementById('profileDecksGrid');
+      if (!pickerEl || !statsEl || !decksEl) return;
+
+      if (!currentDeckUser || !data.playerProfiles || !data.playerProfiles[currentDeckUser]) {
+        if (titleEl) titleEl.textContent = '👤 Player Profile (Guest)';
+        pickerEl.innerHTML = '<span class="muted">Sign in to customize your Standings name badge color and view your personal stats.</span> ' +
+          '<button class="btn btn-sm btn-primary" onclick="openWelcomeGate()">Sign In</button>';
+        statsEl.innerHTML = '';
+        decksEl.innerHTML = '<p class="muted">Sign in to view your registered decks.</p>';
+        return;
+      }
+
+      const prof = data.playerProfiles[currentDeckUser];
+      if (titleEl) titleEl.innerHTML = '👤 ' + getPlayerNamePillHtml(prof.displayName);
+
+      pickerEl.innerHTML = '<span style="font-weight:600;font-size:0.88rem">🎨 Standings Name Pill Color:</span>';
+      PLAYER_PILL_PRESETS.forEach(function(preset) {
+        const swatch = document.createElement('button');
+        swatch.type = 'button';
+        swatch.title = preset.label;
+        const isSel = (prof.pillColor || '').toLowerCase() === preset.hex.toLowerCase();
+        swatch.style.cssText = 'width:24px;height:24px;border-radius:50%;cursor:pointer;background:' + preset.hex +
+          ';border:' + (isSel ? '3px solid #fff' : '1px solid rgba(0,0,0,0.5)');
+        swatch.onclick = function() { setMyPlayerPillColor(preset.hex); };
+        pickerEl.appendChild(swatch);
+      });
+
+      const customInp = document.createElement('input');
+      customInp.type = 'color';
+      customInp.value = prof.pillColor || '#c9a227';
+      customInp.title = 'Pick any custom color';
+      customInp.style.cssText = 'width:34px;height:26px;padding:1px;cursor:pointer;background:transparent';
+      customInp.onchange = function() { setMyPlayerPillColor(customInp.value); };
+      pickerEl.appendChild(customInp);
+
+      // Reuse your personal stats body inside the Profile page too
+      renderMyPersonalStats();
+      const homeStatsBody = document.getElementById('myStatsBody');
+      statsEl.innerHTML = homeStatsBody ? homeStatsBody.innerHTML : '';
+
+      decksEl.innerHTML = '';
+      if (prof.decks && prof.decks.length) {
+        prof.decks.forEach(function(d) {
+          decksEl.appendChild(buildDeckCardHtml(currentDeckUser, prof.displayName, d, true));
+        });
+      } else {
+        decksEl.innerHTML = '<p class="muted">No decks saved yet. Click "+ Add / Manage Decks" above to add your first deck!</p>';
+      }
+    }
+
     
 
 
@@ -3176,7 +3324,7 @@ function renderPodsHtml(pods, isAdminPreview = false) {
       let html = '<table><thead><tr><th>#</th><th>Player</th><th>Total</th></tr></thead><tbody>';
       leaders.forEach((p, i) => {
         const rankClass = i === 0 ? 'rank-1' : i === 1 ? 'rank-2' : i === 2 ? 'rank-3' : '';
-        html += `<tr><td class="rank ${rankClass}">${i + 1}</td><td>${esc(p.name)}</td><td class="points">${playerTotal(p)}</td></tr>`;
+        html += `<tr><td class="rank ${rankClass}">${i + 1}</td><td>${getPlayerNamePillHtml(p.name)}</td><td class="points">${playerTotal(p)}</td></tr>`;
       });
       html += '</tbody></table>';
       document.getElementById('homeLeaders').innerHTML = leaders.length ? html : '<p class="empty">No players yet.</p>';
@@ -3281,7 +3429,7 @@ function renderPodsHtml(pods, isAdminPreview = false) {
             return ' <span title="' + esc(b.label) + '" style="cursor:help">' + esc(b.icon) + '</span>';
           }).join('')
         : '';
-        let row = `<tr><td class="rank ${rankClass}">${i + 1}</td><td>${esc(p.name)}${chBadge}${promoBadge}${councilBadge}${trophyIcons}<span class="muted" style="font-size:0.78rem">${tbNote}</span></td>`;
+        let row = `<tr><td class="rank ${rankClass}">${i + 1}</td><td>${getPlayerNamePillHtml(p.name)}${chBadge}${promoBadge}${councilBadge}${trophyIcons}<span class="muted" style="font-size:0.78rem">${tbNote}</span></td>`;
 
 
         if (weekly) {
@@ -4473,6 +4621,51 @@ function renderPodsHtml(pods, isAdminPreview = false) {
          }
        } catch (_) {}
      }
+	function renderGameChangersReferenceGrid() {
+      const grid = document.getElementById('decksGcCategoryGrid');
+      if (!grid) return;
+
+      const meta = [
+        { key: 'Disruption', color: '#f27b6b', desc: 'Blocks opponents or shields your board.' },
+        { key: 'Tutors', color: '#7ec2f7', desc: 'Searches your library for key pieces.' },
+        { key: 'Resource Advantage', color: '#6cd484', desc: 'Creates huge card or mana snowballs.' },
+        { key: 'Permanent Fast Mana', color: '#e8c34a', desc: 'Accelerates mana early (banned in Bracket 3).' },
+        { key: 'Combo Pieces', color: '#d8b4fe', desc: 'Enables game-ending two-card lines.' }
+      ];
+
+      const buckets = {};
+      meta.forEach(m => { buckets[m.key] = []; });
+
+      GAME_CHANGERS_LIST.forEach(raw => {
+        if (raw.includes(' // ')) return;
+        const label = raw.replace(/\b\w/g, ch => ch.toUpperCase());
+        const cat = getGameChangerCategory(raw);
+        if (buckets[cat]) buckets[cat].push(label);
+      });
+
+      grid.innerHTML = '';
+      meta.forEach(m => {
+        const box = document.createElement('div');
+        box.style.cssText = 'background:var(--surface2);border:1px solid ' + m.color + '55;border-radius:8px;padding:0.7rem';
+        box.innerHTML = '<div style="font-weight:800;color:' + m.color + '">' + m.key + ' (' + buckets[m.key].length + ')</div>' +
+          '<div class="muted" style="font-size:0.76rem;margin-bottom:0.45rem">' + m.desc + '</div>';
+
+        const wrap = document.createElement('div');
+        buckets[m.key].sort().forEach(name => {
+          const pill = document.createElement('span');
+          pill.style.cssText = 'display:inline-block;padding:2px 7px;margin:2px;border-radius:5px;background:var(--surface);border:1px solid var(--border);font-size:0.75rem;cursor:pointer';
+          pill.textContent = name;
+          pill.onmouseenter = ev => showCardHoverPreview(ev, name);
+          pill.onmousemove = moveCardHoverPreview;
+          pill.onmouseleave = hideCardHoverPreview;
+          pill.onclick = () => { hideCardHoverPreview(); openCardArtPreview(name); };
+          wrap.appendChild(pill);
+        });
+        box.appendChild(wrap);
+        grid.appendChild(box);
+      });
+    }
+
      function analyzeDecklistText(rawText, commanderName) {
       const lines = (rawText || '').split(/\r?\n/).map(function(l) { return l.trim(); }).filter(Boolean);
       const cards = [];
@@ -5419,6 +5612,7 @@ function renderPodsHtml(pods, isAdminPreview = false) {
       if (!count) {
         publicGrid.innerHTML = '<p class="empty" style="grid-column:1/-1">No decks registered yet. Sign in above to add yours!</p>';
       }
+	  renderGameChangersReferenceGrid();	
 	  renderDeckMatchupExplorer();
 	  renderLeagueColorMeta();
     }
@@ -5502,7 +5696,7 @@ function renderPodsHtml(pods, isAdminPreview = false) {
       saveData();
       renderAll();
       if (adminUnlocked) renderAdmin();
-      showSection('home');
+      showSection('profile');
 
       const homeMsg = document.getElementById('checkinMsg');
       if (homeMsg) {
@@ -5766,19 +5960,25 @@ function renderPodsHtml(pods, isAdminPreview = false) {
 		printWin.document.close();
 		printWin.focus();
 		}
- function updateHeaderAccountUi() {
-   const btn = document.getElementById('headerAccountBtn');
-   if (!btn) return;
-   if (currentDeckUser && data.playerProfiles && data.playerProfiles[currentDeckUser]) {
-     const dName = data.playerProfiles[currentDeckUser].displayName;
-     const roles = getPlayerCouncilRoles(dName);
-     btn.textContent = roles.length
-       ? '👤 ' + dName + ' (' + roles.at(0).short + ')'
-       : '👤 ' + dName;
-   } else {
-     btn.textContent = 'Sign In';
-   }
- }
+    function updateHeaderAccountUi() {
+      const btn = document.getElementById('headerAccountBtn');
+      const profNav = document.getElementById('navProfileBtn');
+      if (!btn) return;
+      if (currentDeckUser && data.playerProfiles && data.playerProfiles[currentDeckUser]) {
+        const dName = data.playerProfiles[currentDeckUser].displayName;
+        const roles = getPlayerCouncilRoles(dName);
+        btn.textContent = roles.length
+          ? '👤 ' + dName + ' (' + roles.at(0).short + ')'
+          : '👤 ' + dName;
+        btn.onclick = function() { showSection('profile'); };
+        if (profNav) profNav.classList.remove('hidden');
+      } else {
+        btn.textContent = 'Sign In';
+        btn.onclick = function() { openWelcomeGate(); };
+        if (profNav) profNav.classList.add('hidden');
+      }
+    }
+
 
 
 
@@ -7074,7 +7274,98 @@ function renderPodsHtml(pods, isAdminPreview = false) {
           : '<p class="muted">No messages on the board yet.</p>';
       }
     }
-    
+        // ========== VP TONIGHT'S BONUS CHALLENGE & POINT AWARDER ==========
+    function saveVpNightChallenge() {
+      if (!vpUnlocked) return;
+      const title = (document.getElementById('vpNightChalTitleInput').value || '').trim();
+      const pts = Math.max(1, parseInt(document.getElementById('vpNightChalPtsInput').value) || 2);
+      const desc = (document.getElementById('vpNightChalDescInput').value || '').trim();
+      if (!title && !desc) return alert('Enter a challenge title or description first.');
+
+      data.vp.nightChallenge = {
+        active: true,
+        week: data.week,
+        title: title || "Tonight's Bonus Challenge",
+        points: pts,
+        description: desc,
+        awardedTo: []
+      };
+      saveData();
+      renderAll();
+      renderVp();
+      alert('Posted "' + data.vp.nightChallenge.title + '" (+' + pts + ' pts) to Home!');
+    }
+
+    function clearVpNightChallenge() {
+      if (!vpUnlocked) return;
+      data.vp.nightChallenge = { active: false, week: data.week, title: '', points: 0, description: '', awardedTo: [] };
+      saveData();
+      renderAll();
+      renderVp();
+    }
+
+    function vpAwardNightChallengePoints(playerIdx) {
+      if (!vpUnlocked || !data.players[playerIdx]) return;
+      const nc = data.vp && data.vp.nightChallenge;
+      if (!nc || !nc.active) return alert('Post an active challenge first.');
+
+      const player = data.players[playerIdx];
+      const norm = (player.name || '').trim().toLowerCase();
+      if (!Array.isArray(nc.awardedTo)) nc.awardedTo = [];
+      if (nc.awardedTo.some(function(n) { return n.toLowerCase() === norm; })) {
+        return alert(player.name + ' has already been awarded points for this challenge!');
+      }
+
+      ensureWeekly(player);
+      const wkIdx = Math.max(0, Math.min(NUM_WEEKS - 1, (data.week || 1) - 1));
+      const bonus = Number(nc.points) || 1;
+      player.weeklyPoints[wkIdx] = (parseInt(player.weeklyPoints[wkIdx]) || 0) + bonus;
+      nc.awardedTo.push(player.name);
+
+      saveData();
+      renderAll();
+      renderVp();
+      if (adminUnlocked) renderAdmin();
+      alert('Awarded +' + bonus + ' pts to ' + player.name + ' for "' + nc.title + '"!');
+    }
+
+    function renderVpNightChallenge() {
+      const nc = data.vp && data.vp.nightChallenge;
+      const banner = document.getElementById('homeNightChallengeBanner');
+      if (banner) {
+        if (nc && nc.active && (nc.title || nc.description)) {
+          banner.classList.remove('hidden');
+          document.getElementById('homeNightChalTitle').textContent = '🛡️ ' + (nc.title || "Tonight's Challenge");
+          document.getElementById('homeNightChalPtsBadge').textContent = '+' + (nc.points || 0) + ' pts';
+          document.getElementById('homeNightChalDesc').textContent = nc.description || '';
+          const winWrap = document.getElementById('homeNightChalWinners');
+          const winners = Array.isArray(nc.awardedTo) ? nc.awardedTo : [];
+          winWrap.innerHTML = winners.length
+            ? '<span class="muted" style="font-size:0.82rem">Completed by:</span> ' + winners.map(function(w) { return '<span class="badge" style="color:#6cd484">✓ ' + esc(w) + '</span>'; }).join('')
+            : '';
+        } else {
+          banner.classList.add('hidden');
+        }
+      }
+
+      if (!vpUnlocked) return;
+      const awardEl = document.getElementById('vpNightChalAwardList');
+      if (!awardEl) return;
+      if (!nc || !nc.active) {
+        awardEl.innerHTML = '<p class="muted" style="font-size:0.84rem">Post a challenge above to unlock 1-click point awards for players.</p>';
+        return;
+      }
+
+      const awardedSet = new Set((nc.awardedTo || []).map(function(n) { return n.toLowerCase(); }));
+      awardEl.innerHTML = '<div class="muted" style="font-size:0.82rem;margin-bottom:0.4rem">Award +' + nc.points + ' pts to players who completed <strong>' + esc(nc.title) + '</strong>:</div>' +
+        (data.players || []).map(function(p, idx) {
+          const done = awardedSet.has((p.name || '').trim().toLowerCase());
+          return '<div class="voter-log-row"><span><strong>' + esc(p.name) + '</strong> (' + playerTotal(p) + ' pts)</span>' +
+            '<button type="button" class="btn btn-sm ' + (done ? '' : 'btn-primary') + '" ' + (done ? 'disabled' : 'onclick="vpAwardNightChallengePoints(' + idx + ')"') + '>' +
+            (done ? '✅ Awarded (+' + nc.points + ')' : '+ Award ' + nc.points + ' pts') + '</button></div>';
+        }).join('');
+    }
+
     function applySeasonBadgePreset(val) {
       if (!val) return;
       const parts = val.split('|');
@@ -7309,15 +7600,41 @@ function renderPodsHtml(pods, isAdminPreview = false) {
       renderScoreSheetTab();
     }
 
+    function claimPodScorekeeper(sheetKey) {
+      const sheet = data.podScoreSheets && data.podScoreSheets[sheetKey];
+      if (!sheet || !currentDeckUser || !data.playerProfiles[currentDeckUser]) return;
+      if (sheet.claimedByKey && sheet.claimedByKey !== currentDeckUser && !adminUnlocked) {
+        return alert('This score sheet is already claimed by ' + (sheet.claimedByName || 'another pod player') + '.');
+      }
+      sheet.claimedByKey = currentDeckUser;
+      sheet.claimedByName = data.playerProfiles[currentDeckUser].displayName || currentDeckUser;
+      saveData();
+      renderAll();
+    }
+
+    function releasePodScorekeeper(sheetKey) {
+      const sheet = data.podScoreSheets && data.podScoreSheets[sheetKey];
+      if (!sheet) return;
+      if (!adminUnlocked && sheet.claimedByKey !== currentDeckUser) return;
+      sheet.claimedByKey = '';
+      sheet.claimedByName = '';
+      saveData();
+      renderAll();
+    }
+
     function canCurrentUserEditPodSheet(podPlayers, sheet) {
       if (adminUnlocked) return true;
       if (sheet && sheet.status === 'submitted') return false;
       if (!currentDeckUser || !data.playerProfiles || !data.playerProfiles[currentDeckUser]) return false;
       const myName = (data.playerProfiles[currentDeckUser].displayName || '').trim().toLowerCase();
-      return podPlayers.some(function(pl) {
+      const isSeated = podPlayers.some(function(pl) {
         return (pl || '').trim().toLowerCase() === myName;
       });
+      if (!isSeated) return false;
+      if (sheet && sheet.claimedByKey && sheet.claimedByKey !== currentDeckUser) return false;
+      return true;
     }
+
     
     function ensurePodScoreSheetRecord(pod) {
       const key = makeScoreSheetKey(data.season, data.week, pod.tableNumber);
@@ -7400,6 +7717,10 @@ function renderPodsHtml(pods, isAdminPreview = false) {
       const sheet = data.podScoreSheets && data.podScoreSheets[sheetKey];
       if (!sheet || !sheet.players[playerIdx]) return;
       if (!canCurrentUserEditPodSheet(sheet.players.map(function(p) { return p.playerName; }), sheet)) return;
+      if (!adminUnlocked && !sheet.claimedByKey && currentDeckUser && data.playerProfiles[currentDeckUser]) {
+        sheet.claimedByKey = currentDeckUser;
+        sheet.claimedByName = data.playerProfiles[currentDeckUser].displayName || currentDeckUser;
+      }
 
       if (field === 'paperPoints') {
         sheet.players[playerIdx].paperPoints = parseInt(rawVal) || 0;
@@ -7482,6 +7803,11 @@ function renderPodsHtml(pods, isAdminPreview = false) {
       const sheet = data.podScoreSheets && data.podScoreSheets[sheetKey];
       if (!sheet || !sheet.players[playerIdx]) return;
       if (!canCurrentUserEditPodSheet(sheet.players.map(function(p) { return p.playerName; }), sheet)) return;
+	  if (!adminUnlocked && !sheet.claimedByKey && currentDeckUser && data.playerProfiles[currentDeckUser]) {
+        sheet.claimedByKey = currentDeckUser;
+        sheet.claimedByName = data.playerProfiles[currentDeckUser].displayName || currentDeckUser;
+      }
+
       if (!sheet.players[playerIdx].scores) sheet.players[playerIdx].scores = {};
       if (typeof deltaOrBool === 'boolean') {
         sheet.players[playerIdx].scores[condId] = deltaOrBool ? 1 : 0;
@@ -7497,6 +7823,11 @@ function renderPodsHtml(pods, isAdminPreview = false) {
       const sheet = data.podScoreSheets && data.podScoreSheets[sheetKey];
       if (!sheet || !sheet.players[playerIdx]) return;
       if (!canCurrentUserEditPodSheet(sheet.players.map(function(p) { return p.playerName; }), sheet)) return;
+	  if (!adminUnlocked && !sheet.claimedByKey && currentDeckUser && data.playerProfiles[currentDeckUser]) {
+        sheet.claimedByKey = currentDeckUser;
+        sheet.claimedByName = data.playerProfiles[currentDeckUser].displayName || currentDeckUser;
+      }
+
       if (!sheet.players[playerIdx].scores) sheet.players[playerIdx].scores = {};
       sheet.players[playerIdx].scores[condId] = Math.max(0, Math.min(99, Math.abs(parseInt(rawVal) || 0)));
       saveData();
@@ -7764,6 +8095,11 @@ function renderPodsHtml(pods, isAdminPreview = false) {
       const sheet = data.podScoreSheets && data.podScoreSheets[sheetKey];
       if (!sheet) return;
       if (!canCurrentUserEditPodSheet(sheet.players.map(function(p) { return p.playerName; }), sheet)) return;
+      if (!adminUnlocked && !sheet.claimedByKey && currentDeckUser && data.playerProfiles[currentDeckUser]) {
+        sheet.claimedByKey = currentDeckUser;
+        sheet.claimedByName = data.playerProfiles[currentDeckUser].displayName || currentDeckUser;
+      }
+
       sheet.paperMode = !!usePaper;
       saveData();
       renderAll();
@@ -7820,6 +8156,37 @@ function renderPodsHtml(pods, isAdminPreview = false) {
 
       const sheet = ensurePodScoreSheetRecord(activePod);
       const canEdit = canCurrentUserEditPodSheet(activePod.players, sheet);
+	  const myNormKey = currentDeckUser || '';
+      const isSeatedUser = myNormKey && activePod.players.some(function(pl) {
+        return (pl || '').trim().toLowerCase() === myNormKey;
+      });
+      if (sheet.status !== 'submitted' && (isSeatedUser || adminUnlocked)) {
+        const lockBar = document.createElement('div');
+        lockBar.className = 'flex';
+        lockBar.style.cssText = 'justify-content:space-between;background:rgba(201,162,39,0.12);border:1px solid var(--accent);border-radius:8px;padding:0.55rem 0.85rem;margin-bottom:0.65rem;font-size:0.86rem';
+        if (sheet.claimedByKey) {
+          lockBar.innerHTML = '<span>✍️ <strong>Scorekeeper:</strong> ' + esc(sheet.claimedByName || sheet.claimedByKey) +
+            (sheet.claimedByKey === myNormKey ? ' (You — locked to your device)' : ' (Locked to their device)') + '</span>';
+          if (sheet.claimedByKey === myNormKey || adminUnlocked) {
+            const relBtn = document.createElement('button');
+            relBtn.type = 'button'; relBtn.className = 'btn btn-sm';
+            relBtn.textContent = '🔓 Release Lock';
+            relBtn.onclick = function() { releasePodScorekeeper(sheet.key); };
+            lockBar.appendChild(relBtn);
+          }
+        } else {
+          lockBar.innerHTML = '<span>📋 <strong>Unclaimed:</strong> First pod player to claim or tap a box becomes Scorekeeper.</span>';
+          if (isSeatedUser) {
+            const clmBtn = document.createElement('button');
+            clmBtn.type = 'button'; clmBtn.className = 'btn btn-sm btn-primary';
+            clmBtn.textContent = '✋ Claim Score Sheet';
+            clmBtn.onclick = function() { claimPodScorekeeper(sheet.key); };
+            lockBar.appendChild(clmBtn);
+          }
+        }
+        bodyEl.appendChild(lockBar);
+      }
+
 	  const paperToggleWrap = document.createElement('div');
       paperToggleWrap.className = 'flex';
       paperToggleWrap.style.cssText = 'justify-content:space-between;background:var(--surface2);border:1px solid var(--border);border-radius:8px;padding:0.6rem 0.85rem;margin-bottom:0.85rem';
@@ -8378,6 +8745,14 @@ function renderPodsHtml(pods, isAdminPreview = false) {
       const sheet = ensurePodScoreSheetRecord(pod);
       if (sheet.status === 'submitted' && !adminUnlocked) {
         return alert('Table ' + tableNum + ' has already been submitted! Ask Admin if a score correction is needed.');
+      }
+      if (!adminUnlocked && sheet.claimedByKey && sheet.claimedByKey !== currentDeckUser) {
+        return alert('This pod\'s score sheet is currently claimed by ' + (sheet.claimedByName || 'another pod player') + '.');
+      }
+      if (!adminUnlocked && !sheet.claimedByKey && currentDeckUser && data.playerProfiles[currentDeckUser]) {
+        sheet.claimedByKey = currentDeckUser;
+        sheet.claimedByName = data.playerProfiles[currentDeckUser].displayName || currentDeckUser;
+        saveData();
       }
 
       activeFinishPodTable = tableNum;
