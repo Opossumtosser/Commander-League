@@ -1005,7 +1005,20 @@
           <div id="mySavedDecksGrid" class="deck-grid mt-1"></div>
         </div>
       </div>
-		      
+		         <!-- OFFICIAL COMMANDER BRACKETS REFERENCE (DEC 14 UPDATE) -->
+      <div class="card">
+        <div class="flex" style="justify-content:space-between;margin-bottom:0.5rem">
+          <h2 style="margin:0">📊 Commander Brackets Reference (Dec 14 Update)</h2>
+          <span class="muted" style="font-size:0.82rem">Click image to enlarge</span>
+        </div>
+        <img
+          src="https://wizards.com"
+          alt="Commander Brackets Beta Dec 14 Infographic"
+          style="width:100%;max-height:420px;object-fit:contain;border-radius:8px;cursor:pointer;background:#fff"
+          onclick="openLightbox(this.src)"
+        >
+      </div>
+   
       <div class="card">
         <div class="flex" style="justify-content:space-between;margin-bottom:0.65rem">
           <h2 style="margin:0">🎨 League Meta &amp; Color Identity Breakdown</h2>
@@ -4471,7 +4484,7 @@ function renderPodsHtml(pods, isAdminPreview = false) {
         const basePwr = Math.min(10, Math.round((5 + cmdBonus) * 10) / 10);
         return {
           totalCards: 0, bracket: cmdBonus >= 0.9 ? 3 : 2,
-          bracketLabel: cmdBonus >= 0.9 ? 'Bracket 3 · Link Only' : 'Bracket 2 · Link Only',
+          bracketLabel: cmdBonus >= 0.9 ? 'Bracket 3 · Clash (Link)' : 'Bracket 2 · Battlecruiser (Link)',
           power10: basePwr, gcCount: 0, tutorCount: 0, fastManaCount: 0, interactionCount: 0,
           foundGameChangers: [], foundTutors: [], foundFastMana: [], foundMLD: [],
           foundExtraTurns: [], foundCombos: []
@@ -4512,6 +4525,12 @@ function renderPodsHtml(pods, isAdminPreview = false) {
       const gc = foundGameChangers.length, tut = foundTutors.length, fm = foundFastMana.length;
       const mld = foundMLD.length, xt = foundExtraTurns.length, cmb = foundCombos.length;
 
+            const gc = foundGameChangers.length, tut = foundTutors.length, fm = foundFastMana.length;
+      const mld = foundMLD.length, xt = foundExtraTurns.length, cmb = foundCombos.length;
+      const fmGc = foundGameChangers.filter(function(c) {
+        return typeof FAST_MANA_GC !== 'undefined' && FAST_MANA_GC.has(c.toLowerCase());
+      }).length;
+
       let bracket = 2, bracketLabel = 'Bracket 2 · Battlecruiser';
       if (gc >= 7 || fmGc >= 4 || mld >= 1 || cedhStapleCount >= 9) {
         bracket = 5; bracketLabel = 'Bracket 5 · Unlimited';
@@ -4522,6 +4541,7 @@ function renderPodsHtml(pods, isAdminPreview = false) {
       } else if (gc === 0 && cmb === 0 && xt === 0 && tut === 0 && fm === 0) {
         bracket = 1; bracketLabel = 'Bracket 1 · Exhibition';
       }
+
 
 
       const rawScore = 2.7 + cmdBonus + (gc * 0.75) + (cmb * 0.85) + (xt * 0.45) +
