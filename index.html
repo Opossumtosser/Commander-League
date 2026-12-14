@@ -4522,10 +4522,8 @@ function renderPodsHtml(pods, isAdminPreview = false) {
         if (cardSet.has(pair.at(0)) && cardSet.has(pair.at(1))) foundCombos.push(pair.at(2));
       });
 
+      
       const gc = foundGameChangers.length, tut = foundTutors.length, fm = foundFastMana.length;
-      const mld = foundMLD.length, xt = foundExtraTurns.length, cmb = foundCombos.length;
-
-            const gc = foundGameChangers.length, tut = foundTutors.length, fm = foundFastMana.length;
       const mld = foundMLD.length, xt = foundExtraTurns.length, cmb = foundCombos.length;
       const fmGc = foundGameChangers.filter(function(c) {
         return typeof FAST_MANA_GC !== 'undefined' && FAST_MANA_GC.has(c.toLowerCase());
