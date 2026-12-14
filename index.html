@@ -4575,14 +4575,20 @@ function renderPodsHtml(pods, isAdminPreview = false) {
 
       const cardMap = {};
       for (let i = 0; i < entries.length; i += 70) {
-        const chunk = entries.slice(i, i + 70);
+        const chunk = entries.slice(i, i + 70)
+          .map(function(e) {
+            return e.name.split('//').at(0).replace(/\[.*?\]/g, '').replace(/[^a-zA-Z0-9\s,'\-:!./&]/g, '').trim();
+          })
+          .filter(function(n) { return n.length >= 2 && n.length <= 80; });
+
+        if (!chunk.length) continue;
         try {
           const scryUrl = new URL(Array.of('https:', '', 'api.' + 'scryfall.com').join('/'));
           scryUrl.pathname = Array.of('cards', 'collection').join('/');
           const res = await fetch(scryUrl.toString(), {
             method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ identifiers: chunk.map(function(e) { return { name: e.name }; }) })
+            headers: { 'Content-Type': 'application/json', 'Accept': 'application/json' },
+            body: JSON.stringify({ identifiers: chunk.map(function(name) { return { name: name }; }) })
           });
           if (res.ok) {
             const json = await res.json();
@@ -4594,6 +4600,7 @@ function renderPodsHtml(pods, isAdminPreview = false) {
           }
         } catch (_) {}
       }
+
 
      
 
@@ -4665,14 +4672,20 @@ function renderPodsHtml(pods, isAdminPreview = false) {
 
       const cardMap = {};
       for (let i = 0; i < entries.length; i += 70) {
-        const chunk = entries.slice(i, i + 70);
+        const chunk = entries.slice(i, i + 70)
+          .map(function(e) {
+            return e.name.split('//').at(0).replace(/\[.*?\]/g, '').replace(/[^a-zA-Z0-9\s,'\-:!./&]/g, '').trim();
+          })
+          .filter(function(n) { return n.length >= 2 && n.length <= 80; });
+
+        if (!chunk.length) continue;
         try {
           const scryUrl = new URL(Array.of('https:', '', 'api.' + 'scryfall.com').join('/'));
           scryUrl.pathname = Array.of('cards', 'collection').join('/');
           const res = await fetch(scryUrl.toString(), {
             method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ identifiers: chunk.map(function(e) { return { name: e.name }; }) })
+            headers: { 'Content-Type': 'application/json', 'Accept': 'application/json' },
+            body: JSON.stringify({ identifiers: chunk.map(function(name) { return { name: name }; }) })
           });
           if (res.ok) {
             const json = await res.json();
@@ -4684,6 +4697,7 @@ function renderPodsHtml(pods, isAdminPreview = false) {
           }
         } catch (_) {}
       }
+
 
       const pipDemand = { W: 0, U: 0, B: 0, R: 0, G: 0, C: 0 };
       const landSources = { W: 0, U: 0, B: 0, R: 0, G: 0, C: 0 };
