@@ -4331,22 +4331,36 @@ function renderPodsHtml(pods, isAdminPreview = false) {
 
      const GAME_CHANGERS_LIST = new Set([
        "drannith magistrate", "enlightened tutor", "farewell", "humility",
-       "smothering tithe", "teferi's protection", "consecrated sphinx",
+       "smothering tithe", "teferi's protection", "griselbrand",
        "cyclonic rift", "fierce guardianship", "force of will", "gifts ungiven",
        "intuition", "mystical tutor", "narset, parter of veils", "rhystic study",
        "thassa's oracle", "ad nauseam", "bolas's citadel", "braids, cabal minion",
        "demonic tutor", "imperial seal", "necropotence", "opposition agent",
        "orcish bowmasters", "tergrid, god of fright",
        "tergrid, god of fright // tergrid's lantern", "vampiric tutor",
-       "gamble", "jeska's will", "underworld breach", "biorhythm",
+       "gamble", "jeska's will", "underworld breach", "sylvan primordial",
        "crop rotation", "natural order", "seedborn muse", "survival of the fittest",
        "worldly tutor", "grand arbiter augustin iv", "notion thief",
-       "aura shards", "coalition victory", "chrome mox", "grim monolith",
-       "lion's eye diamond", "mana vault", "mox diamond", "panoptic mirror",
+       "aura shards", "entomb", "chrome mox", "grim monolith",
+       "lion's eye diamond", "mana vault", "mox diamond", "demonic consultation",
        "the one ring", "serra's sanctum", "gaea's cradle", "ancient tomb",
        "field of the dead", "glacial chasm", "mishra's workshop",
-       "the tabernacle at pendrell vale"
+       "the tabernacle at pendrell vale", "tainted pact", "displacer kitten", "mana drain", "mox opal",
+	   "mox amber", "gemstone caverns",
      ]);
+     const FAST_MANA_GC = new Set([
+       "ancient tomb", "chrome mox", "gaea's cradle", "gemstone caverns",
+       "grim monolith", "lion's eye diamond", "mana vault", "mishra's workshop",
+       "mox amber", "mox diamond", "mox opal", "serra's sanctum"
+     ]);
+     function getGameChangerCategory(cardName) {
+       const low = (cardName || '').toLowerCase().trim();
+       if (FAST_MANA_GC.has(low)) return 'Permanent Fast Mana';
+       if (TUTOR_KEYWORDS.includes(low) || /\btutor\b/.test(low)) return 'Tutors';
+       if ((TWO_CARD_COMBO_PAIRS || []).some(p => p.at(0) === low || p.at(1) === low)) return 'Combo Pieces';
+       if (/study|tithe|ring|citadel|necropotence|griselbrand|primordial|muse|drain|will|dead/.test(low)) return 'Resource Advantage';
+       return 'Disruption';
+     }
 
 	 const TUTOR_KEYWORDS = [
 	   "demonic tutor", "vampiric tutor", "enlightened tutor", "mystical tutor", "worldly tutor",
@@ -4498,16 +4512,17 @@ function renderPodsHtml(pods, isAdminPreview = false) {
       const gc = foundGameChangers.length, tut = foundTutors.length, fm = foundFastMana.length;
       const mld = foundMLD.length, xt = foundExtraTurns.length, cmb = foundCombos.length;
 
-      let bracket = 2, bracketLabel = 'Bracket 2 · Core';
-      if ((gc >= 5 && cedhStapleCount >= 7) || (cedhStapleCount >= 9 && fm >= 5)) {
-        bracket = 5; bracketLabel = 'Bracket 5 · cEDH';
-      } else if (gc >= 4 || mld >= 1 || xt >= 3 || (cmb >= 2 && (gc >= 2 || fm >= 3)) || (gc >= 3 && fm >= 5)) {
-        bracket = 4; bracketLabel = 'Bracket 4 · Optimized';
-      } else if (gc >= 1 || cmb >= 1 || xt >= 2 || tut >= 4 || fm >= 3) {
-        bracket = 3; bracketLabel = 'Bracket 3 · Upgraded';
+      let bracket = 2, bracketLabel = 'Bracket 2 · Battlecruiser';
+      if (gc >= 7 || fmGc >= 4 || mld >= 1 || cedhStapleCount >= 9) {
+        bracket = 5; bracketLabel = 'Bracket 5 · Unlimited';
+      } else if (gc >= 4 || fmGc >= 1 || cmb >= 1 || xt >= 2) {
+        bracket = 4; bracketLabel = 'Bracket 4 · High-Power';
+      } else if (gc >= 1 || tut >= 4 || fm >= 3) {
+        bracket = 3; bracketLabel = 'Bracket 3 · Clash';
       } else if (gc === 0 && cmb === 0 && xt === 0 && tut === 0 && fm === 0) {
         bracket = 1; bracketLabel = 'Bracket 1 · Exhibition';
       }
+
 
       const rawScore = 2.7 + cmdBonus + (gc * 0.75) + (cmb * 0.85) + (xt * 0.45) +
         (tut * 0.35) + (fm * 0.38) + (mld * 0.95) + Math.min(interactionCount * 0.12, 1.2);
@@ -4749,6 +4764,19 @@ function renderPodsHtml(pods, isAdminPreview = false) {
         body.innerHTML = '<p class="muted">Paste the deck\'s .txt or .csv card list in your Deck Vault to unlock full Scryfall mana base simulation, pip demand, and sample hands.</p>';
         return;
       }
+      const gcGroups = {};
+      (base.foundGameChangers || []).forEach(function(card) {
+        const cat = getGameChangerCategory(card);
+        if (!gcGroups[cat]) gcGroups[cat] = [];
+        gcGroups[cat].push(card);
+      });
+
+      const gcCatHtml = Object.keys(gcGroups).length
+        ? Object.entries(gcGroups).map(function(entry) {
+            return '<div><strong>' + esc(entry.at(0)) + ' (' + entry.at(1).length + '):</strong> ' +
+              entry.at(1).map(esc).join(', ') + '</div>';
+          }).join('')
+        : 'None detected (0 Game Changers).';
 
       body.innerHTML = '<p class="muted">⏳ Analyzing card data &amp; simulating mana base via Scryfall...</p>';
       const base = deck.stats && deck.stats.avgCmc ? deck.stats : await enrichDeckStatsFromScryfall(deck.rawList, analyzeDecklistText(deck.rawList, deck.commander));
@@ -4807,6 +4835,11 @@ function renderPodsHtml(pods, isAdminPreview = false) {
         '</div>' +
         '<div style="margin-bottom:0.85rem"><strong style="display:block;margin-bottom:0.4rem">🎨 Mana Pip Demand vs. Colored Land Sources</strong><div class="flex">' + manaRows + '</div></div>' +
         '<div style="background:var(--surface2);border:1px solid var(--border);border-radius:10px;padding:0.85rem;margin-bottom:0.85rem">' +
+	    '<div style="background:var(--surface2);border:1px solid var(--border);border-radius:10px;padding:0.85rem;margin-bottom:0.85rem">' +
+          '<strong>⚡ Game Changers by Category (' + (base.gcCount || 0) + ')</strong>' +
+          '<div class="muted" style="font-size:0.82rem;margin-top:0.35rem;line-height:1.5">' + gcCatHtml + '</div>' +
+        '</div>' +
+
           '<strong>🚀 Ramp Package Breakdown</strong><div class="muted" style="font-size:0.82rem;margin-top:0.35rem;line-height:1.5">' + rampSummary + '</div>' +
         '</div>' +
         '<div style="background:var(--surface2);border:1px solid var(--border);border-radius:10px;padding:0.85rem">' +
@@ -5750,13 +5783,13 @@ function renderPodsHtml(pods, isAdminPreview = false) {
       const bannedCards = [
         'Ancestral Recall', 'Balance', 'Black Lotus', 'Channel', 'Chaos Orb',
         'Dockside Extortionist', 'Emrakul, the Aeons Torn', 'Erayo, Soratami Ascendant',
-        'Falling Star', 'Fastbond', 'Flash', 'Golos, Tireless Pilgrim', 'Griselbrand',
+        'Falling Star', 'Fastbond', 'Flash', 'Golos, Tireless Pilgrim',
         'Hullbreacher', 'Iona, Shield of Emeria', 'Jeweled Lotus', 'Karakas',
         'Leovold, Emissary of Trest', 'Library of Alexandria', 'Limited Resources',
         'Lutri, the Spellchaser (Banned as Companion)', 'Mana Crypt', 'Mox Emerald',
         'Mox Jet', 'Mox Pearl', 'Mox Ruby', 'Mox Sapphire', 'Nadu, Winged Wisdom',
         'Paradox Engine', 'Primeval Titan', 'Prophet of Kruphix', 'Recurring Nightmare',
-        'Rofellos, Llanowar Emissary', 'Shahrazad', 'Sundering Titan', 'Sylvan Primordial',
+        'Rofellos, Llanowar Emissary', 'Shahrazad', 'Sundering Titan', 
         'Time Vault', 'Time Walk', 'Tinker', 'Tolarian Academy', 'Trade Secrets',
         'Upheaval', "Yawgmoth's Bargain"
       ];
