@@ -1005,19 +1005,36 @@
           <div id="mySavedDecksGrid" class="deck-grid mt-1"></div>
         </div>
       </div>
-		         <!-- OFFICIAL COMMANDER BRACKETS REFERENCE (DEC 14 UPDATE) -->
+		              <!-- OFFICIAL COMMANDER BRACKETS REFERENCE (DEC 14 UPDATE) -->
       <div class="card">
-        <div class="flex" style="justify-content:space-between;margin-bottom:0.5rem">
-          <h2 style="margin:0">📊 Commander Brackets Reference (Dec 14 Update)</h2>
-          <span class="muted" style="font-size:0.82rem">Click image to enlarge</span>
+        <div class="flex" style="justify-content:space-between;margin-bottom:0.65rem">
+          <h2 style="margin:0">📊 Commander Brackets Reference (Beta Dec 14)</h2>
+          <span class="badge">Pregame Conversation Guide</span>
         </div>
-        <img
-          src="https://wizards.com"
-          alt="Commander Brackets Beta Dec 14 Infographic"
-          style="width:100%;max-height:420px;object-fit:contain;border-radius:8px;cursor:pointer;background:#fff"
-          onclick="openLightbox(this.src)"
-        >
+        <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(165px,1fr));gap:0.6rem;font-size:0.8rem">
+          <div style="background:var(--surface2);border:1px solid #4a9b5e;border-radius:8px;padding:0.65rem">
+            <div style="font-weight:800;color:#6cd484;margin-bottom:0.25rem">1 · EXHIBITION</div>
+            <div class="muted">Theme-first &amp; social · ~9+ turns · <strong>0</strong> Game Changers · <strong>0–1</strong> Extra Turns · <strong>No</strong> 2-Card Combos or MLD.</div>
+          </div>
+          <div style="background:var(--surface2);border:1px solid #5b9fd4;border-radius:8px;padding:0.65rem">
+            <div style="font-weight:800;color:#7ec2f7;margin-bottom:0.25rem">2 · BATTLECRUISER</div>
+            <div class="muted">Focused incremental play · ~8 turns · <strong>0</strong> Game Changers · <strong>0–1</strong> Extra Turns · <strong>No</strong> 2-Card Combos or MLD.</div>
+          </div>
+          <div style="background:var(--surface2);border:1px solid #c9a227;border-radius:8px;padding:0.65rem">
+            <div style="font-weight:800;color:#e8c34a;margin-bottom:0.25rem">3 · CLASH</div>
+            <div class="muted">Synergistic &amp; interactive · ~7 turns · <strong>0–3</strong> Game Changers (<strong>0</strong> Fast Mana GC) · <strong>0–1</strong> Extra Turns · <strong>No</strong> 2-Card Combos or MLD.</div>
+          </div>
+          <div style="background:var(--surface2);border:1px solid #d45b4a;border-radius:8px;padding:0.65rem">
+            <div style="font-weight:800;color:#f27b6b;margin-bottom:0.25rem">4 · HIGH-POWER</div>
+            <div class="muted">Explosive &amp; well-tuned · ~5 turns · <strong>0–6</strong> Game Changers (up to <strong>3</strong> Fast Mana GC) · Combos &amp; Extra Turns allowed · <strong>No</strong> MLD.</div>
+          </div>
+          <div style="background:var(--surface2);border:1px solid #a855f7;border-radius:8px;padding:0.65rem">
+            <div style="font-weight:800;color:#d8b4fe;margin-bottom:0.25rem">5 · UNLIMITED</div>
+            <div class="muted">cEDH &amp; maximum power · Fastest possible wins · <strong>No deckbuilding restrictions</strong> beyond the Commander Ban List.</div>
+          </div>
+        </div>
       </div>
+
    
       <div class="card">
         <div class="flex" style="justify-content:space-between;margin-bottom:0.65rem">
@@ -4796,9 +4813,17 @@ function renderPodsHtml(pods, isAdminPreview = false) {
         body.innerHTML = '<p class="muted">Paste the deck\'s .txt or .csv card list in your Deck Vault to unlock full Scryfall mana base simulation, pip demand, and sample hands.</p>';
         return;
       }
+
+      body.innerHTML = '<p class="muted">⏳ Analyzing card data &amp; simulating mana base via Scryfall...</p>';
+      const base = deck.stats && deck.stats.avgCmc
+        ? deck.stats
+        : await enrichDeckStatsFromScryfall(deck.rawList, analyzeDecklistText(deck.rawList, deck.commander));
+      const edh = await computeFullEdhCheckProfile(deck.rawList, deck.commander, base);
+      activeDeepDeckPool = edh.deckCardsExpanded;
+
       const gcGroups = {};
       (base.foundGameChangers || []).forEach(function(card) {
-        const cat = getGameChangerCategory(card);
+        const cat = typeof getGameChangerCategory === 'function' ? getGameChangerCategory(card) : 'Game Changers';
         if (!gcGroups[cat]) gcGroups[cat] = [];
         gcGroups[cat].push(card);
       });
@@ -4809,11 +4834,6 @@ function renderPodsHtml(pods, isAdminPreview = false) {
               entry.at(1).map(esc).join(', ') + '</div>';
           }).join('')
         : 'None detected (0 Game Changers).';
-
-      body.innerHTML = '<p class="muted">⏳ Analyzing card data &amp; simulating mana base via Scryfall...</p>';
-      const base = deck.stats && deck.stats.avgCmc ? deck.stats : await enrichDeckStatsFromScryfall(deck.rawList, analyzeDecklistText(deck.rawList, deck.commander));
-      const edh = await computeFullEdhCheckProfile(deck.rawList, deck.commander, base);
-      activeDeepDeckPool = edh.deckCardsExpanded;
 
       const tierLbl = base.power10 >= 8.5 ? 'Competitive' : base.power10 >= 6.5 ? 'Very Strong' : base.power10 >= 4.5 ? 'Focused / Upgraded' : 'Casual';
       const maxBar = Math.max(1, ...edh.permCurve.map(function(v, i) { return v + edh.spellCurve[i]; }));
@@ -4867,11 +4887,10 @@ function renderPodsHtml(pods, isAdminPreview = false) {
         '</div>' +
         '<div style="margin-bottom:0.85rem"><strong style="display:block;margin-bottom:0.4rem">🎨 Mana Pip Demand vs. Colored Land Sources</strong><div class="flex">' + manaRows + '</div></div>' +
         '<div style="background:var(--surface2);border:1px solid var(--border);border-radius:10px;padding:0.85rem;margin-bottom:0.85rem">' +
-	    '<div style="background:var(--surface2);border:1px solid var(--border);border-radius:10px;padding:0.85rem;margin-bottom:0.85rem">' +
           '<strong>⚡ Game Changers by Category (' + (base.gcCount || 0) + ')</strong>' +
           '<div class="muted" style="font-size:0.82rem;margin-top:0.35rem;line-height:1.5">' + gcCatHtml + '</div>' +
         '</div>' +
-
+        '<div style="background:var(--surface2);border:1px solid var(--border);border-radius:10px;padding:0.85rem;margin-bottom:0.85rem">' +
           '<strong>🚀 Ramp Package Breakdown</strong><div class="muted" style="font-size:0.82rem;margin-top:0.35rem;line-height:1.5">' + rampSummary + '</div>' +
         '</div>' +
         '<div style="background:var(--surface2);border:1px solid var(--border);border-radius:10px;padding:0.85rem">' +
