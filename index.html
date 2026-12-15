@@ -9060,9 +9060,29 @@ function renderPodsHtml(pods, isAdminPreview = false) {
       const totals = { W: 0, U: 0, B: 0, R: 0, G: 0, C: 0 };
       let sumPower = 0, sumBracket = 0, analyzedCount = 0;
 
-      for (let i = 0; i ⚡ League Avg Power: ' + avgPwr + '/10</span>' +
+      for (const d of decks) {
+        const cols = await getCommanderColorIdentity(d.commander);
+        if (cols.length === 1 && cols[0] === 'C') {
+          totals.C++;
+        } else {
+          cols.forEach(function(c) { if (totals[c] !== undefined) totals[c]++; });
+        }
+        if (d.stats && d.stats.power10) {
+          sumPower += Number(d.stats.power10) || 0;
+          sumBracket += Number(d.stats.bracket) || 2;
+          analyzedCount++;
+        }
+      }
+
+      const avgPwr = analyzedCount ? (Math.round((sumPower / analyzedCount) * 10) / 10) : '—';
+      const avgBrk = analyzedCount ? (Math.round((sumBracket / analyzedCount) * 10) / 10) : '—';
+      if (summaryEl) {
+        summaryEl.innerHTML = '<span class="badge">⚡ League Avg Power: ' + avgPwr + '/10</span>' +
           '<span class="badge">📊 League Avg Bracket: ' + avgBrk + '</span>';
       }
+
+      const colorMeta = [
+
 
       const colorMeta = [
 
