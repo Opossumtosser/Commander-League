@@ -5005,6 +5005,46 @@ function renderPodsHtml(pods, isAdminPreview = false) {
             'onclick="hideCardHoverPreview();openCardArtPreview(\'' + safe + '\')">' + (c.isLand ? '🏔️ ' : '🃏 ') + esc(c.name) + '</span>';
         }).join('') + '</div>';
     }
+    function buildDeckVerdictExplanation(base, edh) {
+      if (!base || !base.totalCards) {
+        return 'Saved via external link only — paste the .txt/.csv decklist to unlock a full card-by-card Bracket and Power breakdown.';
+      }
+
+      const reasons = [];
+      const fmGc = (base.foundGameChangers || []).filter(function(c) {
+        return typeof FAST_MANA_GC !== 'undefined' && FAST_MANA_GC.has(c.toLowerCase());
+      });
+
+      if (base.bracket === 5) {
+        reasons.push('Placed in <strong>Bracket 5 (Unlimited)</strong> due to competitive-level density (' +
+          base.gcCount + ' Game Changers, ' + fmGc.length + ' Permanent Fast Mana, ' + base.tutorCount + ' tutors)');
+      } else if (base.bracket === 4) {
+        const triggers = [];
+        if (base.gcCount >= 4) triggers.push(base.gcCount + ' Game Changers (exceeds the 3-card Clash limit)');
+        if (fmGc.length >= 1) triggers.push('Permanent Fast Mana (' + fmGc.join(', ') + ')');
+        if (base.foundCombos && base.foundCombos.length) triggers.push('2-card combos (' + base.foundCombos.join(', ') + ')');
+        if (base.foundExtraTurns && base.foundExtraTurns.length >= 2) triggers.push(base.foundExtraTurns.length + ' extra-turn spells');
+        reasons.push('Placed in <strong>Bracket 4 (High-Power)</strong> because it runs ' + (triggers.join(', ') || 'high-power acceleration'));
+      } else if (base.bracket === 3) {
+        const triggers = [];
+        if (base.gcCount >= 1) triggers.push(base.gcCount + ' Game Changer' + (base.gcCount === 1 ? '' : 's') + ' (' + base.foundGameChangers.join(', ') + ')');
+        if (base.tutorCount >= 4) triggers.push(base.tutorCount + ' tutors');
+        if (base.fastManaCount >= 3) triggers.push(base.fastManaCount + ' fast mana pieces');
+        reasons.push('Placed in <strong>Bracket 3 (Clash)</strong> with zero Permanent Fast Mana or 2-card combos, driven by ' + (triggers.join(' and ') || 'synergistic upgrades'));
+      } else if (base.bracket === 1) {
+        reasons.push('Placed in <strong>Bracket 1 (Exhibition)</strong> with 0 Game Changers, 0 tutors, 0 fast mana, and no infinite combos');
+      } else {
+        reasons.push('Placed in <strong>Bracket 2 (Battlecruiser)</strong> with 0 Game Changers, 0 two-card combos, and an incremental combat/value game plan');
+      }
+
+      const curveNote = base.avgCmc > 0
+        ? ' Its <strong>' + base.avgCmc + ' Avg CMC</strong> curve across <strong>' + (base.landCount || 0) + ' lands</strong>'
+        : ' Its card mix';
+      const supportNote = ' pairs <strong>' + base.interactionCount + ' interaction</strong> spells with <strong>' +
+        (base.drawCount || 0) + ' card draw</strong> and <strong>' + (base.rampCount || 0) + ' ramp</strong> sources for a <strong>' + base.power10 + '/10</strong> rating.';
+
+      return reasons.join('') + '.' + curveNote + supportNote;
+    }
 
     async function openDeepDeckAnalysisModal(ownerKey, deckId) {
       const prof = data.playerProfiles && data.playerProfiles[ownerKey];
@@ -5083,6 +5123,10 @@ function renderPodsHtml(pods, isAdminPreview = false) {
             '<span class="badge">⚡ Power ' + base.power10 + '/10 (' + tierLbl + ')</span> ' +
             '<span class="badge">📐 ' + base.avgCmc + ' Avg CMC · ' + (base.landCount || 0) + ' Lands</span>' +
           '</div>' +
+		  '<div style="margin-top:0.65rem;padding:0.6rem 0.75rem;background:rgba(0,0,0,0.28);border-left:3px solid var(--accent);border-radius:6px;font-size:0.84rem;line-height:1.5;text-align:left">' +
+            '💡 ' + buildDeckVerdictExplanation(base, edh) +
+          '</div>' +
+
         '</div>';
 
      
@@ -5318,6 +5362,10 @@ function renderPodsHtml(pods, isAdminPreview = false) {
           <div class="mini-stat-row"><span>Tutors (${stats.tutorCount})</span><div class="mini-bar-wrap"><div class="mini-bar-fill" style="width:${tutPct}%"></div></div></div>
           <div class="mini-stat-row"><span>Fast Mana (${stats.fastManaCount})</span><div class="mini-bar-wrap"><div class="mini-bar-fill" style="width:${fmPct}%"></div></div></div>
           <div class="mini-stat-row"><span>Interaction (${stats.interactionCount})</span><div class="mini-bar-wrap"><div class="mini-bar-fill" style="width:${intPct}%"></div></div></div>
+		  <div class="muted" style="font-size:0.74rem;margin-top:0.4rem;padding-top:0.35rem;border-top:1px dashed var(--border);line-height:1.4">
+            💡 ${typeof buildDeckVerdictExplanation === 'function' ? buildDeckVerdictExplanation(stats) : ''}
+          </div>
+
           ${stats.foundGameChangers.length ? `<div class="muted" style="font-size:0.75rem;margin-top:0.4rem"><strong>Game Changers:</strong> ${stats.foundGameChangers.map(esc).join(', ')}</div>` : ''}
           ${deepStatsHtml}
 		  ${combosHtml}
