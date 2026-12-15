@@ -5073,7 +5073,7 @@ function renderPodsHtml(pods, isAdminPreview = false) {
           '<div class="muted" style="font-size:0.78rem;font-weight:600;margin-top:-2px">' + esc(label) + '</div>' +
         '</div>';
       }
-
+      const tierLbl = base.power10 >= 8.5 ? 'Competitive' : base.power10 >= 6.5 ? 'Very Strong' : base.power10 >= 4.5 ? 'Focused / Upgraded' : 'Casual';
       const gaugesBannerHtml =
         '<div style="background:var(--surface2);border:1px solid var(--accent);border-radius:10px;padding:0.9rem;margin-bottom:0.85rem">' +
           '<div style="display:flex;justify-content:center;margin-bottom:0.35rem">' + buildArcGaugeHtml('Overall', overall100, '#5b9fd4', 'lg') + '</div>' +
@@ -5105,7 +5105,7 @@ function renderPodsHtml(pods, isAdminPreview = false) {
           }).join('')
         : 'None detected (0 Game Changers).';
 
-      const tierLbl = base.power10 >= 8.5 ? 'Competitive' : base.power10 >= 6.5 ? 'Very Strong' : base.power10 >= 4.5 ? 'Focused / Upgraded' : 'Casual';
+     
       const maxBar = Math.max(1, ...edh.permCurve.map(function(v, i) { return v + edh.spellCurve[i]; }));
       const curveHtml = edh.permCurve.map(function(pCnt, i) {
         const sCnt = edh.spellCurve[i];
