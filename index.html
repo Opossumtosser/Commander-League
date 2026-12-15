@@ -9036,8 +9036,31 @@ function renderPodsHtml(pods, isAdminPreview = false) {
         } catch (_) {}
       }
 
-      const result = combined.size ? [...combined] : ['C'];
-      colorIdentityCache[key] = result;
+    const metaColorCache = {};
+    async function resolveCommanderColors(cmdName) {
+      const clean = (cmdName || '').trim();
+      if (!clean) return ['C'];
+      const key = clean.toLowerCase();
+      if (metaColorCache[key]) return metaColorCache[key];
+
+      const parts = clean.split(/\s*[+/]\s*/).map(function(p) { return p.trim(); }).filter(Boolean);
+      const merged = new Set();
+
+      for (const part of parts) {
+        try {
+          const scryUrl = new URL(Array.of('https:', '', 'api.' + 'scryfall.com').join('/'));
+          scryUrl.pathname = Array.of('cards', 'named').join('/');
+          scryUrl.searchParams.set('fuzzy', part);
+          const res = await fetch(scryUrl.toString());
+          if (res.ok) {
+            const card = await res.json();
+            (card.color_identity || []).forEach(function(c) { merged.add(c); });
+          }
+        } catch (_) {}
+      }
+
+      const result = merged.size ? Array.from(merged) : ['C'];
+      metaColorCache[key] = result;
       return result;
     }
 
@@ -9061,7 +9084,7 @@ function renderPodsHtml(pods, isAdminPreview = false) {
       let sumPower = 0, sumBracket = 0, analyzedCount = 0;
 
       for (const d of decks) {
-        const cols = await getCommanderColorIdentity(d.commander);
+        const cols = await resolveCommanderColors(d.commander);
         if (cols.length === 1 && cols[0] === 'C') {
           totals.C++;
         } else {
