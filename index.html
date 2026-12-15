@@ -4783,7 +4783,11 @@ function renderPodsHtml(pods, isAdminPreview = false) {
         foundExtraTurns: foundExtraTurns, foundCombos: foundCombos
       };
     }
-    const scryCollectionCache = {};
+    let scryCollectionCache = {};
+    try {
+      const savedScry = localStorage.getItem('mtgScryCardCacheV1');
+      if (savedScry) scryCollectionCache = JSON.parse(savedScry) || {};
+    } catch (_) {}
 
     async function fetchScryfallCardsBatch(entries) {
       const cardMap = {};
@@ -9232,7 +9236,7 @@ function renderPodsHtml(pods, isAdminPreview = false) {
      window.addEventListener('load', function() {
        initFirebase();
        syncLiveGameChangersList();
-	   enrichAllSavedDecksOnce();
+	   
      });
 
 
