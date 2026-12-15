@@ -9113,11 +9113,6 @@ function renderPodsHtml(pods, isAdminPreview = false) {
       barsEl.innerHTML = '<div class="flex" style="justify-content:space-between;gap:0.6rem">' + dialsHtml + '</div>';
     }
 
-
-
-      const avgPwr = analyzedCount ? (Math.round((sumPower / analyzedCount) * 10) / 10) : '—';
-      const avgBrk = analyzedCount ? (Math.round((sumBracket / analyzedCount) * 10) / 10) : '—';
-
       const colorMeta = [
         { code: 'W', label: '☀️ White', hex: '#f0e6d0' },
         { code: 'U', label: '💧 Blue', hex: '#5b9fd4' },
