@@ -9035,7 +9035,10 @@ function renderPodsHtml(pods, isAdminPreview = false) {
           }
         } catch (_) {}
       }
-
+      const fin = combined.size ? Array.from(combined) : ['C'];
+      colorIdentityCache[key] = fin;
+      return fin;
+    }
     const metaColorCache = {};
     async function resolveCommanderColors(cmdName) {
       const clean = (cmdName || '').trim();
