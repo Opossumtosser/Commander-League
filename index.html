@@ -5025,6 +5025,63 @@ function renderPodsHtml(pods, isAdminPreview = false) {
         body.innerHTML = '<p class="muted">Paste the deck\'s .txt or .csv card list in your Deck Vault to unlock full Scryfall mana base simulation, pip demand, and sample hands.</p>';
         return;
       }
+      // Calculate 0-100 Gauge Scores (Power, Mana Health, Deck Health, Overall)
+      const pwr100 = Math.min(100, Math.max(10, Math.round((base.power10 || 5) * 10)));
+
+      const lands = base.landCount || 0;
+      const landPenalty = lands ? Math.min(35, Math.abs(36 - lands) * 4) : 15;
+      let pipMismatchPenalty = 0;
+      Array.of('W', 'U', 'B', 'R', 'G').forEach(function(c) {
+        const dPct = edh.totalPips ? Math.round((edh.pipDemand[c] / edh.totalPips) * 100) : 0;
+        const lPct = edh.totalColoredLands ? Math.round((edh.landSources[c] / edh.totalColoredLands) * 100) : 0;
+        if (dPct >= 20 && lPct + 8 < dPct) pipMismatchPenalty += 10;
+      });
+      const manaHealth100 = Math.max(25, Math.min(100, 100 - landPenalty - pipMismatchPenalty));
+
+      const rampPts = Math.min(30, ((base.rampCount || 0) + (base.fastManaCount || 0)) * 3);
+      const drawPts = Math.min(30, (base.drawCount || 0) * 3);
+      const intPts = Math.min(25, (base.interactionCount || 0) * 2.5);
+      const wipePts = Math.min(15, (base.wipeCount || 0) * 5);
+      const deckHealth100 = Math.max(25, Math.min(100, Math.round(rampPts + drawPts + intPts + wipePts)));
+
+      const overall100 = Math.round((pwr100 * 0.4) + (manaHealth100 * 0.3) + (deckHealth100 * 0.3));
+
+      function buildArcGaugeHtml(label, score, color, sizePx) {
+        const r = sizePx === 'lg' ? 44 : 32;
+        const w = (r + 8) * 2;
+        const h = r + 14;
+        const cx = w / 2;
+        const cy = r + 6;
+        const arcLen = Math.PI * r;
+        const dashOffset = arcLen * (1 - (Math.max(0, Math.min(100, score)) / 100));
+        const fontSz = sizePx === 'lg' ? '1.35rem' : '1.05rem';
+        return '<div style="text-align:center;flex:1;min-width:95px">' +
+          '<svg width="' + w + '" height="' + h + '" viewBox="0 0 ' + w + ' ' + h + '" style="overflow:visible">' +
+            '<path d="M ' + (cx - r) + ' ' + cy + ' A ' + r + ' ' + r + ' 0 0 1 ' + (cx + r) + ' ' + cy + '" ' +
+              'fill="none" stroke="rgba(255,255,255,0.1)" stroke-width="7" stroke-linecap="round"/>' +
+            '<path d="M ' + (cx - r) + ' ' + cy + ' A ' + r + ' ' + r + ' 0 0 1 ' + (cx + r) + ' ' + cy + '" ' +
+              'fill="none" stroke="' + color + '" stroke-width="7" stroke-linecap="round" ' +
+              'stroke-dasharray="' + arcLen.toFixed(1) + '" stroke-dashoffset="' + dashOffset.toFixed(1) + '"/>' +
+            '<text x="' + cx + '" y="' + (cy - 4) + '" text-anchor="middle" fill="' + color + '" font-size="' + fontSz + '" font-weight="800">' + score + '</text>' +
+          '</svg>' +
+          '<div class="muted" style="font-size:0.78rem;font-weight:600;margin-top:-2px">' + esc(label) + '</div>' +
+        '</div>';
+      }
+
+      const gaugesBannerHtml =
+        '<div style="background:var(--surface2);border:1px solid var(--accent);border-radius:10px;padding:0.9rem;margin-bottom:0.85rem">' +
+          '<div style="display:flex;justify-content:center;margin-bottom:0.35rem">' + buildArcGaugeHtml('Overall', overall100, '#5b9fd4', 'lg') + '</div>' +
+          '<div class="flex" style="justify-content:space-around">' +
+            buildArcGaugeHtml('Power', pwr100, '#e89b6c', 'sm') +
+            buildArcGaugeHtml('Mana Health', manaHealth100, '#4ade80', 'sm') +
+            buildArcGaugeHtml('Deck Health', deckHealth100, '#a78bfa', 'sm') +
+          '</div>' +
+          '<div style="text-align:center;margin-top:0.55rem">' +
+            '<span class="bracket-pill bracket-' + base.bracket + '">' + base.bracketLabel + '</span> ' +
+            '<span class="badge">⚡ Power ' + base.power10 + '/10 (' + tierLbl + ')</span> ' +
+            '<span class="badge">📐 ' + base.avgCmc + ' Avg CMC · ' + (base.landCount || 0) + ' Lands</span>' +
+          '</div>' +
+        '</div>';
 
       body.innerHTML = '<p class="muted">⏳ Analyzing card data &amp; simulating mana base via Scryfall...</p>';
       const base = deck.stats && deck.stats.avgCmc
@@ -5080,7 +5137,7 @@ function renderPodsHtml(pods, isAdminPreview = false) {
       ].filter(Boolean).join('<br>') || 'No ramp pieces detected.';
 
       body.innerHTML =
-        '<div class="admin-grid" style="margin-bottom:0.85rem">' +
+        gaugesBannerHtml +
           '<div style="background:var(--surface2);border:1px solid var(--accent);border-radius:10px;padding:0.9rem;text-align:center">' +
             '<div class="muted" style="font-size:0.78rem">POWER LEVEL · ' + tierLbl.toUpperCase() + '</div>' +
             '<div style="font-size:2.6rem;font-weight:900;color:var(--accent);line-height:1.1">' + base.power10 + ' <span style="font-size:1rem;color:var(--text-muted)">/ 10</span></div>' +
