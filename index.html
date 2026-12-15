@@ -9042,8 +9042,8 @@ function renderPodsHtml(pods, isAdminPreview = false) {
     }
 
     async function renderLeagueColorMeta() {
-      const container = document.getElementById('leagueColorMetaBody');
-      const countBadge = document.getElementById('leagueMetaDeckCount');
+      const container = document.getElementById('leagueColorMetaGrid');
+      const countBadge = document.getElementById('leagueMetaTotalDecks');
       if (!container) return;
 
       const decks = getAllLeagueDecksCatalog();
@@ -9057,8 +9057,9 @@ function renderPodsHtml(pods, isAdminPreview = false) {
       const totals = { W: 0, U: 0, B: 0, R: 0, G: 0, C: 0 };
       let sumPower = 0, sumBracket = 0, analyzedCount = 0;
 
-      decks.forEach(function(d) {
-        const cols = getCommanderColorsSync(d.commander);
+      for (let i = 0; i < decks.length; i++) {
+        const d = decks[i];
+        const cols = await fetchCommanderColorIdentity(d.commander);
         if (cols.length === 1 && cols.at(0) === 'C') {
           totals.C++;
         } else {
@@ -9069,7 +9070,8 @@ function renderPodsHtml(pods, isAdminPreview = false) {
           sumBracket += Number(d.stats.bracket) || 2;
           analyzedCount++;
         }
-      });
+      }
+
 
       const avgPwr = analyzedCount ? (Math.round((sumPower / analyzedCount) * 10) / 10) : '—';
       const avgBrk = analyzedCount ? (Math.round((sumBracket / analyzedCount) * 10) / 10) : '—';
