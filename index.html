@@ -5025,6 +5025,12 @@ function renderPodsHtml(pods, isAdminPreview = false) {
         body.innerHTML = '<p class="muted">Paste the deck\'s .txt or .csv card list in your Deck Vault to unlock full Scryfall mana base simulation, pip demand, and sample hands.</p>';
         return;
       }
+	  body.innerHTML = '<p class="muted">⏳ Analyzing card data &amp; simulating mana base via Scryfall...</p>';
+      const base = deck.stats && deck.stats.avgCmc
+        ? deck.stats
+        : await enrichDeckStatsFromScryfall(deck.rawList, analyzeDecklistText(deck.rawList, deck.commander));
+      const edh = await computeFullEdhCheckProfile(deck.rawList, deck.commander, base);
+      activeDeepDeckPool = edh.deckCardsExpanded;
       // Calculate 0-100 Gauge Scores (Power, Mana Health, Deck Health, Overall)
       const pwr100 = Math.min(100, Math.max(10, Math.round((base.power10 || 5) * 10)));
 
@@ -5083,12 +5089,7 @@ function renderPodsHtml(pods, isAdminPreview = false) {
           '</div>' +
         '</div>';
 
-      body.innerHTML = '<p class="muted">⏳ Analyzing card data &amp; simulating mana base via Scryfall...</p>';
-      const base = deck.stats && deck.stats.avgCmc
-        ? deck.stats
-        : await enrichDeckStatsFromScryfall(deck.rawList, analyzeDecklistText(deck.rawList, deck.commander));
-      const edh = await computeFullEdhCheckProfile(deck.rawList, deck.commander, base);
-      activeDeepDeckPool = edh.deckCardsExpanded;
+     
 
       const gcGroups = {};
       (base.foundGameChangers || []).forEach(function(card) {
