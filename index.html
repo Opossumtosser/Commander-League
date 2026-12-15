@@ -6998,100 +6998,67 @@ function renderPodsHtml(pods, isAdminPreview = false) {
         selB.appendChild(opt);
       });
 
-      const st = computeDeckAndPilotStats(selA.value, selB.value || null);
+           const st = computeDeckAndPilotStats(selA.value, selB.value || null);
       resBox.innerHTML = '';
       if (!st.deckA) return;
 
-      const wrap = document.createElement('div');
-      wrap.style.cssText = 'background:var(--surface2);border:1px solid var(--border);border-radius:8px;padding:0.85rem';
-
-      const head = document.createElement('div');
-      head.className = 'flex';
-      head.style.cssText = 'justify-content:space-between;margin-bottom:0.4rem';
-
-      const titleDiv = document.createElement('div');
-      const titleStrong = document.createElement('strong');
-      titleStrong.textContent = st.deckA.title + ' ';
-      const cmdSpan = document.createElement('span');
-      cmdSpan.className = 'muted';
-      cmdSpan.textContent = '(' + st.deckA.commander + ')';
-      titleDiv.appendChild(titleStrong);
-      titleDiv.appendChild(cmdSpan);
-
-      const badgeSpan = document.createElement('span');
-      badgeSpan.className = 'badge';
-      badgeSpan.textContent = (st.deckA.stats.bracketLabel || '') + ' · Power ' + (st.deckA.stats.power10 || 5) + '/10';
-
-      head.appendChild(titleDiv);
-      head.appendChild(badgeSpan);
-      wrap.appendChild(head);
-
-      const statsRow = document.createElement('div');
-      statsRow.className = 'flex';
-      statsRow.style.cssText = 'gap:1.25rem;margin-bottom:0.5rem';
-
-      const recDiv = document.createElement('div');
-      recDiv.textContent = 'Overall Record: ' + st.wins + 'W - ' + (st.gamesPlayed - st.wins) + 'L (' + st.gamesPlayed + ' games)';
-
-      const probDiv = document.createElement('div');
-      probDiv.style.cssText = 'color:var(--accent);font-weight:700';
-      probDiv.textContent = 'Est. General Win Probability: ~' + st.generalProb + '%';
-
-      statsRow.appendChild(recDiv);
-      statsRow.appendChild(probDiv);
-      wrap.appendChild(statsRow);
-
-      if (st.deckB) {
-        const h2hBox = document.createElement('div');
-        h2hBox.style.cssText = 'margin-top:0.65rem;padding-top:0.65rem;border-top:1px solid var(--border)';
-
-        const h2hTitle = document.createElement('div');
-        h2hTitle.style.cssText = 'font-weight:700;margin-bottom:0.25rem';
-        h2hTitle.textContent = 'Head-to-Head vs. ' + st.deckB.ownerName + ' - ' + st.deckB.title + ' (' + st.deckB.commander + ')';
-        h2hBox.appendChild(h2hTitle);
-
-        const h2hRow = document.createElement('div');
-        h2hRow.className = 'flex';
-        h2hRow.style.gap = '1.25rem';
-
-        const h2hRec = document.createElement('div');
-        h2hRec.textContent = 'Matchup Record: ' + st.h2hWins + 'W - ' + (st.h2hGames - st.h2hWins) + 'L (' + st.h2hGames + ' pods faced)';
-
-        const h2hProb = document.createElement('div');
-        h2hProb.style.cssText = 'color:var(--accent);font-weight:700';
-        h2hProb.textContent = 'Est. Win Probability vs. This Deck: ~' + st.h2hProb + '%';
-
-        h2hRow.appendChild(h2hRec);
-        h2hRow.appendChild(h2hProb);
-        h2hBox.appendChild(h2hRow);
-        wrap.appendChild(h2hBox);
-      } else if (st.vsList.length) {
-        const vsBox = document.createElement('div');
-        vsBox.style.cssText = 'margin-top:0.65rem;padding-top:0.65rem;border-top:1px solid var(--border)';
-
-        const vsLabel = document.createElement('div');
-        vsLabel.className = 'muted';
-        vsLabel.style.cssText = 'font-size:0.82rem;margin-bottom:0.35rem';
-        vsLabel.textContent = 'Recorded Matchups Against Other League Decks:';
-        vsBox.appendChild(vsLabel);
-
-        st.vsList.forEach(function(v) {
-          const pct = v.games ? Math.round((v.wins / v.games) * 100) : 0;
-          const row = document.createElement('div');
-          row.className = 'voter-log-row';
-          const left = document.createElement('span');
-          left.textContent = 'vs. ' + v.deckTitle + ' (' + v.commander + ')';
-          const right = document.createElement('span');
-          right.style.fontWeight = '700';
-          right.textContent = v.wins + 'W-' + (v.games - v.wins) + 'L (' + pct + '%)';
-          row.appendChild(left);
-          row.appendChild(right);
-          vsBox.appendChild(row);
-        });
-        wrap.appendChild(vsBox);
+      function buildOddsDial(label, pct, subText, hexColor) {
+        const r = 34, w = (r + 8) * 2, h = r + 14, cx = w / 2, cy = r + 6, arcLen = Math.PI * r;
+        const clamped = Math.max(0, Math.min(100, Math.round(pct || 0)));
+        const dashOffset = arcLen * (1 - (clamped / 100));
+        return '<div style="flex:1;min-width:145px;background:var(--surface);border:1px solid var(--border);border-radius:10px;padding:0.75rem 0.6rem;text-align:center">' +
+          '<svg width="' + w + '" height="' + h + '" viewBox="0 0 ' + w + ' ' + h + '" style="overflow:visible">' +
+            '<path d="M ' + (cx - r) + ' ' + cy + ' A ' + r + ' ' + r + ' 0 0 1 ' + (cx + r) + ' ' + cy + '" fill="none" stroke="rgba(255,255,255,0.1)" stroke-width="7" stroke-linecap="round"/>' +
+            '<path d="M ' + (cx - r) + ' ' + cy + ' A ' + r + ' ' + r + ' 0 0 1 ' + (cx + r) + ' ' + cy + '" fill="none" stroke="' + hexColor + '" stroke-width="7" stroke-linecap="round" stroke-dasharray="' + arcLen.toFixed(1) + '" stroke-dashoffset="' + dashOffset.toFixed(1) + '"/>' +
+            '<text x="' + cx + '" y="' + (cy - 4) + '" text-anchor="middle" fill="' + hexColor + '" font-size="1.05rem" font-weight="800">~' + clamped + '%</text>' +
+          '</svg>' +
+          '<div style="font-size:0.84rem;font-weight:700;margin-top:-2px">' + esc(label) + '</div>' +
+          '<div class="muted" style="font-size:0.76rem;margin-top:0.15rem">' + esc(subText) + '</div>' +
+        '</div>';
       }
 
-      resBox.appendChild(wrap);
+      const genLosses = Math.max(0, (st.gamesPlayed || 0) - (st.wins || 0));
+      const genDial = buildOddsDial(
+        'Est. Pod Win Probability',
+        st.generalProb,
+        'Overall: ' + (st.wins || 0) + 'W - ' + genLosses + 'L (' + (st.gamesPlayed || 0) + ' games)',
+        st.generalProb >= 30 ? '#4ade80' : st.generalProb >= 22 ? '#c9a227' : '#5b9fd4'
+      );
+
+      let h2hDial = '';
+      if (st.deckB) {
+        const h2hLosses = Math.max(0, (st.h2hGames || 0) - (st.h2hWins || 0));
+        h2hDial = buildOddsDial(
+          'vs. ' + st.deckB.ownerName + ' — ' + st.deckB.title,
+          st.h2hProb,
+          'Matchup: ' + (st.h2hWins || 0) + 'W - ' + h2hLosses + 'L (' + (st.h2hGames || 0) + ' pods faced)',
+          st.h2hProb >= 35 ? '#4ade80' : st.h2hProb >= 20 ? '#e89b6c' : '#d45b4a'
+        );
+      }
+
+      let vsListHtml = '';
+      if (!st.deckB && st.vsList && st.vsList.length) {
+        vsListHtml = '<div style="margin-top:0.75rem;padding-top:0.65rem;border-top:1px solid var(--border)">' +
+          '<div class="muted" style="font-size:0.82rem;margin-bottom:0.35rem">Recorded Matchups Against Other League Decks:</div>' +
+          st.vsList.map(function(v) {
+            const pct = v.games ? Math.round((v.wins / v.games) * 100) : 0;
+            return '<div class="voter-log-row"><span>vs. ' + esc(v.deckTitle) + ' (' + esc(v.commander) + ')</span>' +
+              '<strong>' + v.wins + 'W-' + (v.games - v.wins) + 'L (' + pct + '%)</strong></div>';
+          }).join('') + '</div>';
+      }
+
+      const brkNum = (st.deckA.stats && st.deckA.stats.bracket) ? st.deckA.stats.bracket : 2;
+      resBox.innerHTML =
+        '<div style="background:var(--surface2);border:1px solid var(--border);border-radius:10px;padding:0.9rem">' +
+          '<div class="flex" style="justify-content:space-between;margin-bottom:0.65rem">' +
+            '<span><strong>' + esc(st.deckA.title) + '</strong> <span class="muted">(' + esc(st.deckA.commander) + ')</span></span>' +
+            '<span class="bracket-pill bracket-' + brkNum + '">' +
+              esc((st.deckA.stats && st.deckA.stats.bracketLabel) || '') + ' · Power ' + ((st.deckA.stats && st.deckA.stats.power10) || 5) + '/10' +
+            '</span>' +
+          '</div>' +
+          '<div class="flex" style="justify-content:space-around;gap:0.75rem">' + genDial + h2hDial + '</div>' +
+          vsListHtml +
+        '</div>';
     }
 
     
