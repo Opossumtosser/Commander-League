@@ -4850,37 +4850,11 @@ function renderPodsHtml(pods, isAdminPreview = false) {
         if (name) entries.push({ qty: qty, name: name });
       });
 
-      if (!entries.length) return baseStats;
-
-      const cardMap = await fetchScryfallCardsBatch(entries);
-
-          .filter(function(n) { return n.length >= 2 && n.length <= 80; });
-
-        if (!chunk.length) continue;
-        try {
-          const scryUrl = new URL(Array.of('https:', '', 'api.' + 'scryfall.com').join('/'));
-          scryUrl.pathname = Array.of('cards', 'collection').join('/');
-          const res = await fetch(scryUrl.toString(), {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json', 'Accept': 'application/json' },
-            body: JSON.stringify({ identifiers: chunk.map(function(name) { return { name: name }; }) })
-          });
-          if (res.ok) {
-            const json = await res.json();
-            (json.data || []).forEach(function(c) {
-              if (!c || !c.name) return;
-              cardMap[c.name.toLowerCase()] = c;
-              if (c.name.includes(' // ')) cardMap[c.name.split(' // ').at(0).toLowerCase()] = c;
-            });
-          }
-        } catch (_) {}
-      }
-
-
      
 
-      
+      if (!entries.length) return baseStats;
 
+      const cardMap = await fetchScryfallCardsBatch(entries);     
       const curve = Array.of(0, 0, 0, 0, 0, 0, 0); // 0, 1, 2, 3, 4, 5, 6+
       const types = { Creature: 0, Instant: 0, Sorcery: 0, Artifact: 0, Enchantment: 0, Planeswalker: 0, Land: 0 };
       let nonLandCount = 0, totalCmc = 0, rampCount = 0, drawCount = 0, wipeCount = 0;
@@ -4947,27 +4921,7 @@ function renderPodsHtml(pods, isAdminPreview = false) {
 
       const cardMap = await fetchScryfallCardsBatch(entries);
 
-          .filter(function(n) { return n.length >= 2 && n.length <= 80; });
-
-        if (!chunk.length) continue;
-        try {
-          const scryUrl = new URL(Array.of('https:', '', 'api.' + 'scryfall.com').join('/'));
-          scryUrl.pathname = Array.of('cards', 'collection').join('/');
-          const res = await fetch(scryUrl.toString(), {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json', 'Accept': 'application/json' },
-            body: JSON.stringify({ identifiers: chunk.map(function(name) { return { name: name }; }) })
-          });
-          if (res.ok) {
-            const json = await res.json();
-            (json.data || []).forEach(function(c) {
-              if (!c || !c.name) return;
-              cardMap[c.name.toLowerCase()] = c;
-              if (c.name.includes(' // ')) cardMap[c.name.split(' // ').at(0).toLowerCase()] = c;
-            });
-          }
-        } catch (_) {}
-      }
+         
 
 
       const pipDemand = { W: 0, U: 0, B: 0, R: 0, G: 0, C: 0 };
