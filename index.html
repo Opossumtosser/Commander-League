@@ -9042,108 +9042,80 @@ function renderPodsHtml(pods, isAdminPreview = false) {
     }
 
     async function renderLeagueColorMeta() {
-      const countBadge = document.getElementById('metaDeckCountBadge');
-      const sumEl = document.getElementById('leagueMetaColorSummary');
-      const barsEl = document.getElementById('leagueMetaColorBars');
-      if (!sumEl || !barsEl) return;
+      const container = document.getElementById('leagueColorMetaBody');
+      const countBadge = document.getElementById('leagueMetaDeckCount');
+      if (!container) return;
 
-      const catalog = getAllLeagueDecksCatalog();
-      if (countBadge) countBadge.textContent = catalog.length + ' Registered Deck' + (catalog.length === 1 ? '' : 's');
+      const decks = getAllLeagueDecksCatalog();
+      if (countBadge) countBadge.textContent = decks.length + ' Registered Deck' + (decks.length === 1 ? '' : 's');
 
-      if (!catalog.length) {
-        sumEl.innerHTML = '';
-        barsEl.innerHTML = '';
-        const p = document.createElement('p');
-        p.className = 'muted';
-        p.textContent = 'Register decks in your vault above to see league color distribution and average power.';
-        barsEl.appendChild(p);
+      if (!decks.length) {
+        container.innerHTML = '<p class="muted">No decks registered yet. Add a deck above to see the League Color Meta!</p>';
         return;
       }
 
-      const avgPower = Math.round((catalog.reduce(function(s, d) { return s + (d.stats.power10 || 5); }, 0) / catalog.length) * 10) / 10;
-      const avgBracket = Math.round((catalog.reduce(function(s, d) { return s + (d.stats.bracket || 2); }, 0) / catalog.length) * 10) / 10;
+      const totals = { W: 0, U: 0, B: 0, R: 0, G: 0, C: 0 };
+      let sumPower = 0, sumBracket = 0, analyzedCount = 0;
 
-      const counts = { W: 0, U: 0, B: 0, R: 0, G: 0, C: 0 };
-      let updatedAny = false;
-
-      for (let i = 0; i < catalog.length; i++) {
-        const deck = catalog[i];
-        const prof = data.playerProfiles && data.playerProfiles[deck.ownerKey];
-        const storedDeck = prof && Array.isArray(prof.decks)
-          ? prof.decks.find(function(d) { return d.id === deck.deckId; })
-          : null;
-
-        const isStaleC = storedDeck && Array.isArray(storedDeck.colorIdentity) &&
-          storedDeck.colorIdentity.length === 1 && storedDeck.colorIdentity.at(0) === 'C' &&
-          !/eldrazi|kozilek|ulamog|emrakul|zhulodok|karn|hope of ghirapur|liberator/i.test(deck.commander);
-
-        if (storedDeck && Array.isArray(storedDeck.colorIdentity) && storedDeck.colorIdentity.length && !isStaleC) {
-          deck.colorIdentity = storedDeck.colorIdentity;
+      decks.forEach(function(d) {
+        const cols = getCommanderColorsSync(d.commander);
+        if (cols.length === 1 && cols.at(0) === 'C') {
+          totals.C++;
         } else {
-          const fetched = await fetchCommanderColorIdentity(deck.commander);
-          deck.colorIdentity = fetched;
-          if (storedDeck && JSON.stringify(storedDeck.colorIdentity) !== JSON.stringify(fetched)) {
-            storedDeck.colorIdentity = fetched;
-            updatedAny = true;
-          }
+          cols.forEach(function(c) { if (totals[c] !== undefined) totals[c]++; });
         }
+        if (d.stats && d.stats.power10) {
+          sumPower += Number(d.stats.power10) || 0;
+          sumBracket += Number(d.stats.bracket) || 2;
+          analyzedCount++;
+        }
+      });
 
-        deck.colorIdentity.forEach(function(c) {
-          if (counts[c] !== undefined) counts[c]++;
-        });
-      }
+      const avgPwr = analyzedCount ? (Math.round((sumPower / analyzedCount) * 10) / 10) : '—';
+      const avgBrk = analyzedCount ? (Math.round((sumBracket / analyzedCount) * 10) / 10) : '—';
 
-      if (updatedAny) {
-        saveData();
-        renderDecks();
-        return;
-      }
-
-      const manaMeta = [
-        { code: 'W', name: 'White', icon: '☀️', bg: '#f0e6d0', fg: '#111' },
-        { code: 'U', name: 'Blue', icon: '💧', bg: '#5b9fd4', fg: '#111' },
-        { code: 'B', name: 'Black', icon: '💀', bg: '#7a6b8a', fg: '#fff' },
-        { code: 'R', name: 'Red', icon: '🔥', bg: '#d45b4a', fg: '#fff' },
-        { code: 'G', name: 'Green', icon: '🌲', bg: '#4a9b5e', fg: '#fff' },
-        { code: 'C', name: 'Colorless', icon: '💠', bg: '#8a8d99', fg: '#111' }
+      const colorMeta = [
+        { code: 'W', label: '☀️ White', hex: '#f0e6d0' },
+        { code: 'U', label: '💧 Blue', hex: '#5b9fd4' },
+        { code: 'B', label: '💀 Black', hex: '#a855f7' },
+        { code: 'R', label: '🔥 Red', hex: '#d45b4a' },
+        { code: 'G', label: '🌲 Green', hex: '#4ade80' },
+        { code: 'C', label: '💠 Colorless', hex: '#94a3b8' }
       ];
 
-      sumEl.innerHTML = '';
-      const pwrBadge = document.createElement('span');
-      pwrBadge.className = 'badge';
-      pwrBadge.textContent = '⚡ League Avg Power: ' + avgPower + '/10';
-      const brkBadge = document.createElement('span');
-      brkBadge.className = 'badge';
-      brkBadge.textContent = '📊 League Avg Bracket: ' + avgBracket;
-      sumEl.append(pwrBadge, brkBadge);
+      const r = 34;
+      const w = (r + 8) * 2;
+      const h = r + 14;
+      const cx = w / 2;
+      const cy = r + 6;
+      const arcLen = Math.PI * r;
 
-      barsEl.innerHTML = '';
-      manaMeta.forEach(function(m) {
-        const cnt = counts[m.code] || 0;
-        const pct = Math.round((cnt / catalog.length) * 100);
-        const row = document.createElement('div');
-        row.className = 'mini-stat-row';
-        row.style.marginBottom = '0.45rem';
+      const dialsHtml = colorMeta.map(function(cm) {
+        const cnt = totals[cm.code] || 0;
+        const pct = Math.round((cnt / decks.length) * 100);
+        const dashOffset = arcLen * (1 - (pct / 100));
+        return '<div style="flex:1;min-width:110px;background:var(--surface2);border:1px solid var(--border);border-radius:10px;padding:0.65rem 0.5rem;text-align:center">' +
+          '<svg width="' + w + '" height="' + h + '" viewBox="0 0 ' + w + ' ' + h + '" style="overflow:visible">' +
+            '<path d="M ' + (cx - r) + ' ' + cy + ' A ' + r + ' ' + r + ' 0 0 1 ' + (cx + r) + ' ' + cy + '" ' +
+              'fill="none" stroke="rgba(255,255,255,0.1)" stroke-width="7" stroke-linecap="round"/>' +
+            '<path d="M ' + (cx - r) + ' ' + cy + ' A ' + r + ' ' + r + ' 0 0 1 ' + (cx + r) + ' ' + cy + '" ' +
+              'fill="none" stroke="' + cm.hex + '" stroke-width="7" stroke-linecap="round" ' +
+              'stroke-dasharray="' + arcLen.toFixed(1) + '" stroke-dashoffset="' + dashOffset.toFixed(1) + '"/>' +
+            '<text x="' + cx + '" y="' + (cy - 4) + '" text-anchor="middle" fill="' + cm.hex + '" font-size="1.05rem" font-weight="800">' + pct + '%</text>' +
+          '</svg>' +
+          '<div style="font-size:0.82rem;font-weight:700;margin-top:-2px">' + cm.label + '</div>' +
+          '<div class="muted" style="font-size:0.75rem">' + cnt + ' deck' + (cnt === 1 ? '' : 's') + '</div>' +
+        '</div>';
+      }).join('');
 
-        const lbl = document.createElement('span');
-        lbl.style.cssText = 'min-width:110px;font-weight:600;color:var(--text)';
-        lbl.textContent = m.icon + ' ' + m.name + ' (' + cnt + ')';
-
-        const barWrap = document.createElement('div');
-        barWrap.className = 'mini-bar-wrap';
-        barWrap.style.height = '10px';
-        const fill = document.createElement('div');
-        fill.style.cssText = 'height:100%;width:' + pct + '%;background:' + m.bg + ';border-radius:3px;transition:width 0.3s';
-        barWrap.appendChild(fill);
-
-        const pctSpan = document.createElement('span');
-        pctSpan.style.cssText = 'min-width:42px;text-align:right;font-weight:700';
-        pctSpan.textContent = pct + '%';
-
-        row.append(lbl, barWrap, pctSpan);
-        barsEl.appendChild(row);
-      });
+      container.innerHTML =
+        '<div class="flex" style="margin-bottom:0.85rem">' +
+          '<span class="badge">⚡ League Avg Power: ' + avgPwr + '/10</span>' +
+          '<span class="badge">📊 League Avg Bracket: ' + avgBrk + '</span>' +
+        '</div>' +
+        '<div class="flex" style="justify-content:space-between;gap:0.6rem">' + dialsHtml + '</div>';
     }
+
 
 
       
