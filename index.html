@@ -9112,51 +9112,7 @@ function renderPodsHtml(pods, isAdminPreview = false) {
 
       barsEl.innerHTML = '<div class="flex" style="justify-content:space-between;gap:0.6rem">' + dialsHtml + '</div>';
     }
-
-      const colorMeta = [
-        { code: 'W', label: '☀️ White', hex: '#f0e6d0' },
-        { code: 'U', label: '💧 Blue', hex: '#5b9fd4' },
-        { code: 'B', label: '💀 Black', hex: '#a855f7' },
-        { code: 'R', label: '🔥 Red', hex: '#d45b4a' },
-        { code: 'G', label: '🌲 Green', hex: '#4ade80' },
-        { code: 'C', label: '💠 Colorless', hex: '#94a3b8' }
-      ];
-
-      const r = 34;
-      const w = (r + 8) * 2;
-      const h = r + 14;
-      const cx = w / 2;
-      const cy = r + 6;
-      const arcLen = Math.PI * r;
-
-      const dialsHtml = colorMeta.map(function(cm) {
-        const cnt = totals[cm.code] || 0;
-        const pct = Math.round((cnt / decks.length) * 100);
-        const dashOffset = arcLen * (1 - (pct / 100));
-        return '<div style="flex:1;min-width:110px;background:var(--surface2);border:1px solid var(--border);border-radius:10px;padding:0.65rem 0.5rem;text-align:center">' +
-          '<svg width="' + w + '" height="' + h + '" viewBox="0 0 ' + w + ' ' + h + '" style="overflow:visible">' +
-            '<path d="M ' + (cx - r) + ' ' + cy + ' A ' + r + ' ' + r + ' 0 0 1 ' + (cx + r) + ' ' + cy + '" ' +
-              'fill="none" stroke="rgba(255,255,255,0.1)" stroke-width="7" stroke-linecap="round"/>' +
-            '<path d="M ' + (cx - r) + ' ' + cy + ' A ' + r + ' ' + r + ' 0 0 1 ' + (cx + r) + ' ' + cy + '" ' +
-              'fill="none" stroke="' + cm.hex + '" stroke-width="7" stroke-linecap="round" ' +
-              'stroke-dasharray="' + arcLen.toFixed(1) + '" stroke-dashoffset="' + dashOffset.toFixed(1) + '"/>' +
-            '<text x="' + cx + '" y="' + (cy - 4) + '" text-anchor="middle" fill="' + cm.hex + '" font-size="1.05rem" font-weight="800">' + pct + '%</text>' +
-          '</svg>' +
-          '<div style="font-size:0.82rem;font-weight:700;margin-top:-2px">' + cm.label + '</div>' +
-          '<div class="muted" style="font-size:0.75rem">' + cnt + ' deck' + (cnt === 1 ? '' : 's') + '</div>' +
-        '</div>';
-      }).join('');
-
-      container.innerHTML =
-        '<div class="flex" style="margin-bottom:0.85rem">' +
-          '<span class="badge">⚡ League Avg Power: ' + avgPwr + '/10</span>' +
-          '<span class="badge">📊 League Avg Bracket: ' + avgBrk + '</span>' +
-        '</div>' +
-        '<div class="flex" style="justify-content:space-between;gap:0.6rem">' + dialsHtml + '</div>';
-    
-
-
-
+   
       
     let cmdSearchTimer = null;
     const cmdSearchCache = {};
