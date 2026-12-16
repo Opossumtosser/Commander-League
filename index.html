@@ -3302,7 +3302,7 @@ function renderPodsHtml(pods, isAdminPreview = false) {
 
 
     function renderHome() {
-	  renderVPNightChallenge();
+	  renderVpNightChallenge();
 	  renderMyPersonalStats();	
 	  const postNote = isWeekPostponed(data.week) ? ' (Postponed)' : '';
       document.getElementById('homeWeek').textContent = `Week ${data.week}${postNote}`;
