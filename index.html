@@ -908,6 +908,15 @@
         </div>
         <button class="btn btn-primary" onclick="unlockVp()">Unlock VP Panel</button>
       </div>
+        <!-- PRIVATE MESSAGES SENT TO VP -->
+        <div class="card" style="border-color:#5b9fd4">
+          <div class="flex" style="justify-content:space-between;margin-bottom:0.4rem">
+            <h2 style="margin:0;color:#7ec2f7">📩 Private Player Messages to VP</h2>
+            <span class="badge" id="vpPrivateInboxCount">0 Messages</span>
+          </div>
+          <p class="muted" style="font-size:0.84rem">Messages marked private on the Message Board appear here instead of the public feed.</p>
+          <div id="vpPrivateInboxList" class="mt-1"></div>
+        </div>
 
       
       <div id="vpPanel" class="hidden">
@@ -2316,7 +2325,6 @@
 
     function renderBoard() {
       const authorInput = document.getElementById('boardAuthor');
-	  .filter(m => !m.privateToVp)
       if (authorInput && !authorInput.value) {
         try {
           const saved = localStorage.getItem('mtgLeagueBoardName');
@@ -2325,53 +2333,51 @@
       }
       const list = document.getElementById('boardList');
       if (!list) return;
-      const msgs = [...(data.messages || [])].sort((a, b) => (b.date || '').localeCompare(a.date || ''));
+      const msgs = [...(data.messages || [])]
+        .filter(function(m) { return !m.privateToVp; })
+        .sort(function(a, b) { return (b.date || '').localeCompare(a.date || ''); });
       if (!msgs.length) {
         list.innerHTML = '<p class="empty">No messages yet. Be the first to post!</p>';
         return;
       }
-      list.innerHTML = msgs.map(m => `
-        <div class="board-post">
-          <div class="board-post-meta">
-            <span class="board-author">${esc(m.author)}</span>
-            <span class="news-date">${formatBoardDate(m.date)}</span>
-          </div>
-          <div class="board-post-body">${esc(m.body)}</div>
-          ${adminUnlocked ? `<button class="btn btn-sm btn-danger mt-1" onclick="deleteBoardMessage(${m.id})">Delete</button>` : ''}
-        </div>
-      `).join('');
+      list.innerHTML = msgs.map(function(m) {
+        return '<div class="board-post">' +
+          '<div class="board-post-meta">' +
+            '<span class="board-author">' + esc(m.author) + '</span>' +
+            '<span class="news-date">' + formatBoardDate(m.date) + '</span>' +
+          '</div>' +
+          '<div class="board-post-body">' + esc(m.body) + '</div>' +
+          (adminUnlocked ? '<button class="btn btn-sm btn-danger mt-1" onclick="deleteBoardMessage(' + m.id + ')">Delete</button>' : '') +
+        '</div>';
+      }).join('');
     }
 
     function postBoardMessage() {
       const author = (document.getElementById('boardAuthor').value || '').trim();
       const body = (document.getElementById('boardBody').value || '').trim();
       const msgEl = document.getElementById('boardMsg');
-      if (!author) {
-        msgEl.textContent = 'Please enter your name.';
-        return;
-      }
-      if (!body) {
-        msgEl.textContent = 'Please write a message.';
-        return;
-      }
+      if (!author) { msgEl.textContent = 'Please enter your name.'; return; }
+      if (!body) { msgEl.textContent = 'Please write a message.'; return; }
       if (!data.messages) data.messages = [];
+
+      const privChk = document.getElementById('boardPrivateToVp');
+      const isPrivate = !!(privChk && privChk.checked);
+
       data.messages.push({
         id: Date.now(),
         author: author.slice(0, 40),
         body: body.slice(0, 1000),
-        date: new Date().toISOString()
-		privateToVp: !!(document.getElementById('boardPrivateToVp') && document.getElementById('boardPrivateToVp').checked)
+        date: new Date().toISOString(),
+        privateToVp: isPrivate
       });
-      if (data.messages.length > 100) {
-        data.messages = data.messages.slice(-100);
-      }
+      if (data.messages.length > 100) data.messages = data.messages.slice(-100);
+      if (privChk) privChk.checked = false;
       document.getElementById('boardBody').value = '';
-      msgEl.textContent = 'Posted!';
+      msgEl.textContent = isPrivate ? '🛡️ Private message sent to VP!' : 'Posted!';
       try { localStorage.setItem('mtgLeagueBoardName', author); } catch (_) {}
       saveData();
-      sendBoardNotification(author, body);
-      renderBoard();
-
+      if (!isPrivate) sendBoardNotification(author, body);
+      renderAll();
     }
 
     function deleteBoardMessage(id) {
@@ -3298,8 +3304,7 @@ function renderPodsHtml(pods, isAdminPreview = false) {
     function renderHome() {
 	  renderVPNightChallenge();
 	  renderMyPersonalStats();	
-	  .filter(m => !m.privateToVp)
-      const postNote = isWeekPostponed(data.week) ? ' (Postponed)' : '';
+	  const postNote = isWeekPostponed(data.week) ? ' (Postponed)' : '';
       document.getElementById('homeWeek').textContent = `Week ${data.week}${postNote}`;
       document.getElementById('homeSeason').textContent = data.season;
 	  const sbPreview = document.getElementById('homeSeasonBadgePreview');
@@ -3354,7 +3359,8 @@ function renderPodsHtml(pods, isAdminPreview = false) {
       const homeBoardEl = document.getElementById('homeBoard');
       if (homeBoardEl) {
         const recentMsgs = [...(data.messages || [])]
-          .sort(function(a, b) { return (b.date || '').localeCompare(a.date || ''); })
+          .filter(function(m) { return !m.privateToVp; })
+		  .sort(function(a, b) { return (b.date || '').localeCompare(a.date || ''); })
           .slice(0, 3);
         homeBoardEl.innerHTML = recentMsgs.length
           ? recentMsgs.map(function(m) {
@@ -7371,6 +7377,52 @@ function renderPodsHtml(pods, isAdminPreview = false) {
           : '<p class="muted">No messages on the board yet.</p>';
       }
     }
+	function deleteVpPrivateMessage(msgId) {
+      if (!vpUnlocked) return;
+      if (!confirm('Delete this private message?')) return;
+      data.messages = (data.messages || []).filter(function(m) { return m.id !== msgId; });
+      saveData();
+      renderVp();
+    }
+
+    function renderVpPrivateInbox() {
+      if (!vpUnlocked) return;
+      const listEl = document.getElementById('vpPrivateInboxList');
+      const cntEl = document.getElementById('vpPrivateInboxCount');
+      if (!listEl) return;
+
+      const privMsgs = (data.messages || [])
+        .filter(function(m) { return !!m.privateToVp; })
+        .sort(function(a, b) { return (b.date || '').localeCompare(a.date || ''); });
+
+      if (cntEl) cntEl.textContent = privMsgs.length + ' Message' + (privMsgs.length === 1 ? '' : 's');
+      listEl.innerHTML = '';
+
+      if (!privMsgs.length) {
+        listEl.innerHTML = '<p class="muted">No private messages sent to the VP yet.</p>';
+        return;
+      }
+
+      privMsgs.forEach(function(m) {
+        const box = document.createElement('div');
+        box.style.cssText = 'background:var(--surface2);border:1px solid var(--border);border-radius:8px;padding:0.75rem;margin-bottom:0.55rem';
+        box.innerHTML =
+          '<div class="flex" style="justify-content:space-between;margin-bottom:0.35rem">' +
+            '<strong style="color:#7ec2f7">🛡️ From: ' + esc(m.author) + '</strong>' +
+            '<span class="news-date">' + formatBoardDate(m.date) + '</span>' +
+          '</div>' +
+          '<div style="white-space:pre-wrap;font-size:0.9rem;margin-bottom:0.5rem">' + esc(m.body) + '</div>';
+
+        const delBtn = document.createElement('button');
+        delBtn.type = 'button';
+        delBtn.className = 'btn btn-sm btn-danger';
+        delBtn.textContent = 'Delete Message';
+        delBtn.onclick = function() { deleteVpPrivateMessage(m.id); };
+        box.appendChild(delBtn);
+        listEl.appendChild(box);
+      });
+    }
+
         // ========== VP TONIGHT'S BONUS CHALLENGE & POINT AWARDER ==========
     function saveVpNightChallenge() {
       if (!vpUnlocked) return;
