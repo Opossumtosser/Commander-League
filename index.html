@@ -717,16 +717,8 @@
     <section id="scoresheet" class="section">
       <h1>📝 Pod Score Sheet &amp; Archive</h1>
       <p class="muted">Pod members can fill out and submit their table's score sheet during games. Spectators and submitted sheets are read-only (Admin can edit anytime).</p>
-
       
-      <div class="card">
-        <div class="flex" style="justify-content:space-between">
-          <div class="flex">
-            <label for="scoreSheetPodSelect" style="margin:0;color:var(--text);font-weight:600">Select Tonight's Pod:</label>
-            <select id="scoreSheetPodSelect" onchange="openPodScoreSheet(parseInt(this.value))" style="width:auto;min-width:210px"></select>
-          </div>
-          <span class="badge" id="scoreSheetAccessBadge">Read-Only</span>
-			      
+     		      
       <div class="card">
         <div class="flex" style="justify-content:space-between">
           <div class="flex">
@@ -1160,6 +1152,13 @@
         <div class="form-group">
           <label>Message</label>
           <textarea id="boardBody" placeholder="Ask a question or leave a note…" maxlength="1000"></textarea>
+		<div class="form-group">
+		  <label style="display:flex;align-items:center;gap:0.5rem;color:var(--text);cursor:pointer">
+		    <input type="checkbox" id="boardPrivateToVp" style="width:auto">
+		    🛡️ Send as Private Message to VP of Community only (hidden from public Message Board)
+		  </label>
+		</div>
+
         </div>
         <button class="btn btn-primary" onclick="postBoardMessage()">Post</button>
         <p class="muted mt-1" id="boardMsg"></p>
@@ -1237,11 +1236,7 @@
     
     <section id="admin" class="section">
       <h1>Admin Panel</h1>
-	 <div class="flex mt-2" style="padding-top:0.75rem;border-top:1px solid var(--border)">
-            <button type="button" class="btn btn-primary" onclick="adminSyncAllWeekSheets()">📥 Sync All Submitted Sheets</button>
-            <button type="button" class="btn" onclick="printBlankSeasonScoreSheet()">🖨️ Print Blank Score Sheet</button>
-            <button type="button" class="btn" style="border-color:var(--accent);color:var(--accent)" onclick="wrapUpLeagueNight()">🌙 Wrap Up League Night</button>
-          </div>
+	
 
 
       <div id="adminGate" class="card">
@@ -1371,7 +1366,7 @@
           <button class="btn btn-primary" onclick="saveMeta()">Save Meta</button>
           <button class="btn mt-1" onclick="recalcWeekFromDate()">Recalculate Week from Start Date</button>
         </div>
-		<div class="card">
+		
 		<div class="card">
           <h2>🏛️ Commander Council Assignments</h2>
           <p class="muted">Assign league members to the 3 Council roles. Displays on the Home page and adds a role badge to their account when they sign in.</p>
@@ -1400,7 +1395,7 @@
           <button class="btn btn-primary" onclick="saveFullRules()">Save Rules</button>
         </div>
         <div class="card">
-                  <div class="card">
+               
           <h2>📝 Season Score Sheet Template Editor</h2>
           <p class="muted">Edit rows directly, add rows to any category, or paste/upload a new season's score sheet text to auto-fill all rows.</p>
 
@@ -1424,9 +1419,11 @@
               <input type="checkbox" id="adminUsePlacementPoints" onchange="togglePlacementScoringMode(this.checked)" style="width:auto">
               Enable +4 / +3 / +2 / +1 Placement Scoring (1st=4, 2nd=3, 3rd=2, 4th=1)
             </label>
-          </div>
-          <div class="flex mt-2" style="padding-top:0.75rem;border-top:1px solid var(--border)">
-            <button type="button" class="btn btn-primary" onclick="adminSyncAllWeekSheets()">📥 Sync All Submitted Sheets for Current Week</button>
+          
+		   <div class="flex mt-2" style="padding-top:0.75rem;border-top:1px solid var(--border)">
+            <button type="button" class="btn btn-primary" onclick="adminSyncAllWeekSheets()">📥 Sync All Submitted Sheets</button>
+            <button type="button" class="btn" onclick="printBlankSeasonScoreSheet()">🖨️ Print Blank Score Sheet</button>
+            <button type="button" class="btn" style="border-color:var(--accent);color:var(--accent)" onclick="wrapUpLeagueNight()">🌙 Wrap Up League Night</button>
           </div>
 
           <div class="flex mt-2">
@@ -1610,10 +1607,11 @@
         <div class="card">
           <h2>🔔 Message Board Push Notifications</h2>
           <p class="muted">Get an instant ping on your phone or Discord whenever someone posts on the Message Board. Works with free <strong>ntfy.sh</strong> topics or <strong>Discord</strong> webhook URLs.</p>
-          <div class="form-group">
-            <label>https://discordapp.com/api/webhooks/1575218408176226518/nFcdi7Wa7qM_dEPzTpXOBnbyGMMdDWfJLaXJfH07JolttYbRfv5Md8O4Tcs5gol9A3lv</label>
-            <input type="url" id="adminNotifyWebhook" placeholder="https://ntfy.sh">
-          </div>
+         <div class="form-group">
+		    <label>Discord or ntfy.sh Webhook URL</label>
+			  <input type="url" id="adminNotifyWebhook" placeholder="https://discord.com... or https://ntfy.sh">
+			</div>
+
           <div class="flex">
             <button class="btn btn-primary" onclick="saveNotifyWebhook()">Save Notification URL</button>
             <button class="btn" onclick="testNotifyWebhook()">Send Test Ping</button>
@@ -1639,8 +1637,11 @@
   </main>
 
   <!-- HOVER CARD PREVIEW TOOLTIP -->
+ 
   <div id="cardHoverTooltip" class="hidden" style="position:fixed;z-index:2600;pointer-events:none;border-radius:10px;overflow:hidden;box-shadow:0 8px 28px rgba(0,0,0,0.85);border:2px solid var(--accent);background:#0a0a10">
-    <img id="cardHoverImg" alt="Card preview" style="display:block;width:230px;height:auto">
+    <img id="cardHoverImg" src="data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7" alt="Card preview" style="display:block;width:230px;height:auto">
+  </div>
+
   </div>
   <!-- INTERACTIVE DECKLIST VIEWER MODAL -->
   <div id="decklistViewerModal" class="hidden" style="position:fixed;inset:0;background:rgba(0,0,0,0.85);z-index:2400;display:flex;align-items:center;justify-content:center;padding:1rem" onclick="if(event.target===this)closeDecklistViewerModal()">
@@ -2315,6 +2316,7 @@
 
     function renderBoard() {
       const authorInput = document.getElementById('boardAuthor');
+	  .filter(m => !m.privateToVp)
       if (authorInput && !authorInput.value) {
         try {
           const saved = localStorage.getItem('mtgLeagueBoardName');
@@ -2358,6 +2360,7 @@
         author: author.slice(0, 40),
         body: body.slice(0, 1000),
         date: new Date().toISOString()
+		privateToVp: !!(document.getElementById('boardPrivateToVp') && document.getElementById('boardPrivateToVp').checked)
       });
       if (data.messages.length > 100) {
         data.messages = data.messages.slice(-100);
@@ -3293,7 +3296,9 @@ function renderPodsHtml(pods, isAdminPreview = false) {
 
 
     function renderHome() {
+	  renderVPNightChallenge();
 	  renderMyPersonalStats();	
+	  .filter(m => !m.privateToVp)
       const postNote = isWeekPostponed(data.week) ? ' (Postponed)' : '';
       document.getElementById('homeWeek').textContent = `Week ${data.week}${postNote}`;
       document.getElementById('homeSeason').textContent = data.season;
@@ -7312,7 +7317,7 @@ function renderPodsHtml(pods, isAdminPreview = false) {
       }
 
       if (!vpUnlocked) return;
-
+      renderVPNightChallenge();
       const descInput = document.getElementById('vpChallengeDescInput');
       if (descInput && document.activeElement !== descInput) {
         descInput.value = data.vp.challengeDescription || '';
@@ -8555,12 +8560,14 @@ function renderPodsHtml(pods, isAdminPreview = false) {
     function openCardArtPreview(cardName) {
       const raw = (cardName || '').trim();
       if (!raw) return;
+      const firstCard = raw.split(/\s*[+/]\s*/).at(0).trim();
       const scryUrl = new URL(Array.of('https:', '', 'api.' + 'scryfall.com').join('/'));
       scryUrl.pathname = ['cards', 'named'].join('/');
       scryUrl.searchParams.set('fuzzy', firstCard);
       scryUrl.searchParams.set('format', 'image');
       scryUrl.searchParams.set('version', 'normal');
       openLightbox(scryUrl.toString());
+    }
 
     }
 
