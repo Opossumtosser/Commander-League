@@ -3287,58 +3287,69 @@ function renderPodsHtml(pods, isAdminPreview = false) {
     }
 
         // ========== DAILY ROTATING MTG RULE & INTERACTION OF THE DAY ==========
-    const DAILY_MTG_RULINGS = [
+        const DAILY_MTG_RULINGS = [
       {
         title: "Copy Spells & Conspire (CR 707.10)",
         tag: "Stack & Copying",
+        cards: ["Wort, the Raidmother"],
         summary: "When you copy a spell (such as with Wort, the Raidmother's Conspire), the copy is created directly on the stack—it is NOT cast. That means 'whenever you cast' triggers won't fire again, you don't pay additional costs like sacrificing a creature, and you still choose new targets for the copy!"
       },
       {
         title: "Commander Tax & Alternate Casting Costs (CR 903.8)",
         tag: "Commander Rules",
+        cards: ["Omniscience", "Jodah, Archmage Eternal"],
         summary: "Commander tax (+2 generic mana per previous cast from the command zone) is an additional cost. Even if an effect lets you cast your commander 'without paying its mana cost' (like Omniscience or Jodah), you still have to pay the {2} per previous cast tax."
       },
       {
         title: "Layers: Blood Moon vs. Urborg, Tomb of Yawgmoth (CR 613.1d)",
         tag: "Layers & Lands",
+        cards: ["Blood Moon", "Urborg, Tomb of Yawgmoth"],
         summary: "Both Blood Moon and Urborg apply in Layer 4 (type-changing effects). Because Blood Moon removes all land types and subtypes from nonbasic lands, Urborg loses its ability before it can make other lands Swamps—leaving all nonbasics as plain Mountains."
       },
       {
         title: "Replacement Effects vs. Triggers: Rest in Peace & Death Triggers (CR 614.6)",
         tag: "Replacement Effects",
+        cards: ["Rest in Peace", "Blood Artist"],
         summary: "A creature 'dies' only when it goes from the battlefield to the graveyard. With Rest in Peace on the battlefield, dying creatures are exiled instead—so 'whenever a creature dies' triggers (like Blood Artist) never trigger at all."
       },
       {
         title: "Deathtouch + Trample Combat Math (CR 702.19b)",
         tag: "Combat & Keywords",
+        cards: ["Questing Beast"],
         summary: "An attacking creature with both Deathtouch and Trample only needs to assign 1 point of lethal damage to each blocking creature. Every remaining point of combat damage tramples right over to the defending player or planeswalker!"
       },
       {
         title: "Protection (DEBT) Doesn't Stop Board Wipes (CR 702.16)",
         tag: "Keywords",
+        cards: ["Teferi's Protection", "Cyclonic Rift"],
         summary: "Protection prevents Damage, Enchanting/Equipping, Blocking, and Targeting (DEBT). Non-targeted spells that don't deal damage—like Wrath of God, Farewell, or Cyclonic Rift (Overload)—bypass Protection completely."
       },
       {
         title: "Priority & Passing After a Spell Resolves (CR 117.3b)",
         tag: "Priority & Timing",
+        cards: ["Teferi, Time Raveler"],
         summary: "Whenever any spell or ability on the stack resolves, the active player (whose turn it is) always receives priority first—not the player who cast the spell. That gives the active player a window to activate a Planeswalker or cast a sorcery-speed spell before opponents can respond."
       },
       {
         title: "Blink / Flicker Resets 'Once Per Turn' & Aura Targets (CR 400.7)",
         tag: "Zone Changes",
+        cards: ["Ephemerate", "Panharmonicon"],
         summary: "When a permanent is exiled and returned to the battlefield, the game treats it as a brand-new object with no memory of its previous existence. Also, an Aura returning from exile without being cast enters attached to any legal permanent—even one with Hexproof or Shroud!"
       },
       {
         title: "Triggered Abilities When Two Commanders Die Together (CR 903.9a)",
         tag: "Commander Rules",
+        cards: ["Elenda, the Dusk Rose"],
         summary: "Moving a commander from the graveyard or exile back to the command zone is a state-based action checked right after a spell or ability finishes resolving. That means your commander briefly hits the graveyard—triggering 'dies' abilities—before you move it to the command zone."
       },
       {
         title: "X Spells on the Stack & Mana Value (CR 202.3e)",
         tag: "Mana Value",
+        cards: ["Crackle with Power", "Chalice of the Void"],
         summary: "Everywhere except the stack, X in a mana cost is treated as 0. While a spell with X in its cost is on the stack, its mana value includes whatever number you chose for X—so a fireball with X=6 has mana value 7 and dodges spells like Disdainful Stroke or avoids Chalice on 1."
       }
     ];
+
 
     function renderDailyRuleOfTheDay() {
       const box = document.getElementById('homeDailyRuleBox');
@@ -3351,10 +3362,31 @@ function renderPodsHtml(pods, isAdminPreview = false) {
       if (!item) return;
 
       if (badge) badge.textContent = item.tag + ' · ' + today.toLocaleDateString(undefined, { month: 'short', day: 'numeric' });
+
+      const cardsHtml = (item.cards || []).map(function(cardName) {
+        const scryUrl = new URL(Array.of('https:', '', 'api.' + 'scryfall.com').join('/'));
+        scryUrl.pathname = Array.of('cards', 'named').join('/');
+        scryUrl.searchParams.set('fuzzy', cardName);
+        scryUrl.searchParams.set('format', 'image');
+        scryUrl.searchParams.set('version', 'normal');
+        const imgSrc = scryUrl.toString();
+        const safeName = esc(cardName).replace(/'/g, "\\'");
+        return '<img src="' + imgSrc + '" alt="' + esc(cardName) + '" title="' + esc(cardName) + ' (Click to enlarge)" ' +
+          'style="width:115px;height:auto;border-radius:8px;border:1px solid var(--border);cursor:pointer;flex-shrink:0;box-shadow:0 4px 12px rgba(0,0,0,0.45)" ' +
+          'onmouseenter="showCardHoverPreview(event,\'' + safeName + '\')" onmousemove="moveCardHoverPreview(event)" onmouseleave="hideCardHoverPreview()" ' +
+          'onclick="hideCardHoverPreview();openCardArtPreview(\'' + safeName + '\')">';
+      }).join('');
+
       box.innerHTML =
-        '<h3 style="margin:0 0 0.35rem;color:var(--accent)">' + esc(item.title) + '</h3>' +
-        '<p style="margin:0;font-size:0.92rem;line-height:1.55;color:var(--text)">' + esc(item.summary) + '</p>';
+        '<div style="display:flex;gap:0.9rem;align-items:flex-start;flex-wrap:wrap">' +
+          (cardsHtml ? '<div style="display:flex;gap:0.5rem;flex-shrink:0">' + cardsHtml + '</div>' : '') +
+          '<div style="flex:1;min-width:220px">' +
+            '<h3 style="margin:0 0 0.35rem;color:var(--accent)">' + esc(item.title) + '</h3>' +
+            '<p style="margin:0;font-size:0.92rem;line-height:1.55;color:var(--text)">' + esc(item.summary) + '</p>' +
+          '</div>' +
+        '</div>';
     }
+
 
 
 
@@ -3446,14 +3478,8 @@ function renderPodsHtml(pods, isAdminPreview = false) {
           homeDocsEl.innerHTML = data.documents.slice(0, 4).map(function(d) {
             const src = getDocImageSrc(d);
             const isImg = isImageDoc(d);
-            let media;
-            if (isImg && src) {
-              media = '<img src="' + src + '" alt="' + esc(d.title) + '" loading="lazy" onclick="openLightbox(\'' + src.replace(/'/g, "\\'") + '\')">';
-            } else if (d.dataUrl) {
-              media = '<div style="height:140px;display:flex;align-items:center;justify-content:center;background:#0a0a10;color:var(--text-muted);font-size:2.2rem">📄</div>';
-            } else {
-              media = '<div style="height:140px;display:flex;align-items:center;justify-content:center;background:#0a0a10;color:var(--text-muted);font-size:2.2rem">🔗</div>';
-            }
+            const media = getDocPreviewVisualHtml(d);
+
             const captionLink = d.dataUrl
               ? '<a href="' + d.dataUrl + '" download="' + esc(d.title) + '">' + esc(d.title) + '</a>'
               : (d.url && d.url !== '#')
@@ -3566,6 +3592,44 @@ function renderPodsHtml(pods, isAdminPreview = false) {
 
       document.getElementById('fullStandings').innerHTML = html;
     }
+    function getDocPreviewVisualHtml(d) {
+      const src = getDocImageSrc(d);
+      if (isImageDoc(d) && src) {
+        const safe = src.replace(/'/g, "\\'");
+        return '<img src="' + src + '" alt="' + esc(d.title) + '" loading="lazy" onclick="openLightbox(\'' + safe + '\')">';
+      }
+
+      const title = (d.title || '').trim();
+      const low = title.toLowerCase();
+      let icon = '📜';
+      let grad = 'linear-gradient(135deg, #1f2436, #12121a)';
+      let accent = '#c9a227';
+
+      if (/santa|winter|snow|holiday|christmas/i.test(low)) {
+        icon = '🎅'; grad = 'linear-gradient(135deg, #3b161e, #16241d)'; accent = '#f27b6b';
+      } else if (/forecast|weather|storm|planes|chaos/i.test(low)) {
+        icon = '⛈️'; grad = 'linear-gradient(135deg, #162a3d, #181a28)'; accent = '#7ec2f7';
+      } else if (/bounty|hunter|assassin|wanted|monarch/i.test(low)) {
+        icon = '🎯'; grad = 'linear-gradient(135deg, #332212, #1c1622)'; accent = '#e8c34a';
+      } else if (/tribal|dragon|elf|goblin|sliver|vampire/i.test(low)) {
+        icon = '🐉'; grad = 'linear-gradient(135deg, #2d1b16, #181a24)'; accent = '#e89b6c';
+      } else if (/budget|pauper|artisan/i.test(low)) {
+        icon = '💰'; grad = 'linear-gradient(135deg, #162e22, #151822)'; accent = '#6cd484';
+      } else if (/rule|schedule|ban/i.test(low)) {
+        icon = '⚖️'; grad = 'linear-gradient(135deg, #241d36, #14141e)'; accent = '#d8b4fe';
+      }
+
+      const targetUrl = d.dataUrl || (d.url && d.url !== '#' ? d.url : '');
+      const clickAttr = targetUrl
+        ? 'onclick="window.open(\'' + esc(targetUrl).replace(/'/g, "\\'") + '\', \'_blank\', \'noopener\')" style="cursor:pointer;'
+        : 'style="';
+
+      return '<div ' + clickAttr + 'height:180px;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:0.75rem;background:' + grad + ';border-bottom:1px solid ' + accent + '44">' +
+        '<div style="font-size:2.75rem;line-height:1.1;margin-bottom:0.35rem;filter:drop-shadow(0 4px 10px rgba(0,0,0,0.5))">' + icon + '</div>' +
+        '<div style="font-weight:800;font-size:0.95rem;color:' + accent + ';text-align:center;line-height:1.25">' + esc(title) + '</div>' +
+        (targetUrl ? '<div style="font-size:0.72rem;color:var(--text-muted);margin-top:0.3rem">Click to open ↗</div>' : '') +
+      '</div>';
+    }
 
    
 
@@ -3625,14 +3689,8 @@ function renderPodsHtml(pods, isAdminPreview = false) {
         gallery.innerHTML = data.documents.map(function(d) {
           const src = getDocImageSrc(d);
           const isImg = isImageDoc(d);
-          let media;
-          if (isImg && src) {
-            media = '<img src="' + src + '" alt="' + esc(d.title) + '" loading="lazy" onclick="openLightbox(\'' + src.replace(/'/g, "\\'") + '\')">';
-          } else if (d.dataUrl) {
-            media = '<div style="height:180px;display:flex;align-items:center;justify-content:center;background:#0a0a10;color:var(--text-muted);font-size:2.5rem">📄</div>';
-          } else {
-            media = '<div style="height:180px;display:flex;align-items:center;justify-content:center;background:#0a0a10;color:var(--text-muted);font-size:2.5rem">🔗</div>';
-          }
+          const media = getDocPreviewVisualHtml(d);
+
           const captionLink = d.dataUrl
             ? '<a href="' + d.dataUrl + '" download="' + esc(d.title) + '">' + esc(d.title) + '</a>'
             : (d.url && d.url !== '#')
