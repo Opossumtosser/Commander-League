@@ -1505,7 +1505,7 @@
             </div>
             <div class="flex mt-2">
               <button class="btn btn-primary" id="generateRandomBtn" onclick="generateRandomTables()">🔀 Shuffle &amp; Generate Tables (3–4/pod)</button>
-			                <button class="btn" id="generateSeededBtn" onclick="generateSeededTables()">🏆 Generate Seeded Pods (By Points)</button>
+			  <button class="btn" id="generateSeededBtn" onclick="generateSeededTables()">🏆 Generate Seeded Pods (By Points)</button>
               <button class="btn" id="publishTablesBtn" onclick="togglePublishTables()">📢 Publish Tables to Home</button>
               <button class="btn btn-danger" onclick="clearGeneratedTables()">Clear Tables</button>
             </div>
@@ -1520,6 +1520,100 @@
             </div>
           </div>
         </details>
+        <details class="card admin-accordion">
+          <summary>🔑 Player Profiles &amp; PIN Reset</summary>
+          <div class="admin-acc-body">
+            <p class="muted">Reset a player's 4-digit PIN if they forget it or get locked out of their Deck Vault.</p>
+            <div id="adminProfilesList"></div>
+          </div>
+        </details>
+
+        <details class="card admin-accordion">
+          <summary>🏅 Season Champion &amp; Achievement Badges</summary>
+          <div class="admin-acc-body">
+            <p class="muted">Award permanent season winner badges (e.g., 🎅 Santa Season Champion) or fun achievements to any player's profile.</p>
+            <div class="admin-grid mt-1">
+              <div class="form-group">
+                <label>Player</label>
+                <select id="badgeTargetPlayer"></select>
+              </div>
+              <div class="form-group">
+                <label>Quick Preset (or type custom below)</label>
+                <select id="badgePresetSelect" onchange="applyBadgePreset(this.value)">
+                  <option value="">-- Choose a Preset or Custom --</option>
+                  <option value="🎅|Santa Season Champion">🎅 Santa Season Champion</option>
+                  <option value="🏆|League Season Champion">🏆 League Season Champion</option>
+                  <option value="💥|Boardwipe Survivor">💥 Boardwipe Survivor</option>
+                  <option value="💀|First Blood">💀 First Blood</option>
+                  <option value="👑|Table Monarch">👑 Table Monarch</option>
+                  <option value="🎲|Chaos Gremlin">🎲 Chaos Gremlin</option>
+                  <option value="🤝|Master Diplomat">🤝 Master Diplomat</option>
+                  <option value="⚡|Turn-4 Menace">⚡ Turn-4 Menace</option>
+                </select>
+              </div>
+            </div>
+            <div class="admin-grid">
+              <div class="form-group">
+                <label>Badge Emoji / Icon</label>
+                <input type="text" id="badgeCustomIcon" placeholder="e.g., 🎅" maxlength="6" style="max-width:120px">
+              </div>
+              <div class="form-group">
+                <label>Badge Title &amp; Season</label>
+                <input type="text" id="badgeCustomLabel" placeholder="e.g., Santa Season Champion (Season 1)" maxlength="60">
+              </div>
+            </div>
+            <button class="btn btn-primary" onclick="awardPlayerBadge()">🏅 Award Badge to Player</button>
+            <h3 class="mt-2">Awarded Player Badges</h3>
+            <div id="adminAwardedBadgesList" class="mt-1"></div>
+          </div>
+        </details>
+
+        <details class="card admin-accordion">
+          <summary>☁️ Cloud Sync, 🔔 Push Notifications &amp; 💾 Backup</summary>
+          <div class="admin-acc-body">
+            <h3 style="margin-top:0">☁️ Cloud Sync</h3>
+            <p class="muted" id="cloudStatus">Status: Not connected</p>
+            <div class="form-group">
+              <label>Firebase Config Object</label>
+              <textarea id="firebaseConfigInput" rows="6" placeholder='{"apiKey":"..."}'></textarea>
+            </div>
+            <div class="flex" style="margin-bottom:1rem">
+              <button class="btn btn-primary" onclick="saveFirebaseConfig()">Save &amp; Connect</button>
+              <button class="btn" onclick="pushToCloud()">Push local data to cloud</button>
+              <button class="btn" onclick="pullFromCloud()">Pull cloud data now</button>
+              <button class="btn" onclick="downloadWithConfig()">Download index.html with config</button>
+            </div>
+
+            <div style="padding-top:1rem;border-top:1px solid var(--border);margin-bottom:1rem">
+              <h3>🔔 Message Board Push Notifications</h3>
+              <div class="form-group">
+                <label>Discord or ntfy.sh Webhook URL</label>
+                <input type="url" id="adminNotifyWebhook" placeholder="https://discord.com... or https://ntfy.sh">
+              </div>
+              <div class="flex">
+                <button class="btn btn-primary" onclick="saveNotifyWebhook()">Save Notification URL</button>
+                <button class="btn" onclick="testNotifyWebhook()">Send Test Ping</button>
+              </div>
+            </div>
+
+            <div style="padding-top:1rem;border-top:1px solid var(--border)">
+              <h3>💾 Data Backup</h3>
+              <div class="flex mt-1">
+                <button class="btn btn-primary" onclick="exportData()">Export JSON</button>
+                <label class="btn" style="cursor:pointer">
+                  Import JSON
+                  <input type="file" accept=".json,application/json" onchange="importData(event)" style="display:none">
+                </label>
+                <button class="btn btn-danger" onclick="if(confirm('Clear all data?')){localStorage.removeItem('mtgLeague');location.reload()}">Reset All</button>
+              </div>
+            </div>
+          </div>
+        </details>
+
+        <button class="btn mt-2" onclick="lockAdmin()">Lock Admin</button>
+      </div>
+    </section>
+  </main>
 
 
   <!-- HOVER CARD PREVIEW TOOLTIP -->
@@ -1528,7 +1622,7 @@
     <img id="cardHoverImg" src="data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7" alt="Card preview" style="display:block;width:230px;height:auto">
   </div>
 
-  </div>
+  
   <!-- INTERACTIVE DECKLIST VIEWER MODAL -->
   <div id="decklistViewerModal" class="hidden" style="position:fixed;inset:0;background:rgba(0,0,0,0.85);z-index:2400;display:flex;align-items:center;justify-content:center;padding:1rem" onclick="if(event.target===this)closeDecklistViewerModal()">
     <div class="card" style="max-width:540px;width:100%;max-height:86vh;display:flex;flex-direction:column;margin:0;border-color:var(--accent)">
