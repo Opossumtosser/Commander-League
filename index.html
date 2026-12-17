@@ -5349,7 +5349,7 @@ function renderPodsHtml(pods, isAdminPreview = false) {
 
 	      let edhrecCache = {};
     try {
-      const savedEdhrec = localStorage.getItem('mtgEdhrecCacheV1');
+      const savedEdhrec = localStorage.getItem('mtgEdhrecCacheV2');
       if (savedEdhrec) edhrecCache = JSON.parse(savedEdhrec) || {};
     } catch (_) {}
 
@@ -5422,7 +5422,7 @@ function renderPodsHtml(pods, isAdminPreview = false) {
 
       if (results.length) {
         edhrecCache[slug] = results;
-        try { localStorage.setItem('mtgEdhrecCacheV1', JSON.stringify(edhrecCache)); } catch (_) {}
+        try { localStorage.setItem('mtgEdhrecCacheV2', JSON.stringify(edhrecCache)); } catch (_) {}
       }
       return results;
     }
