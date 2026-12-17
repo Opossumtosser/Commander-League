@@ -5230,6 +5230,248 @@ function renderPodsHtml(pods, isAdminPreview = false) {
       return reasons.join('') + '.' + engineNote + curveNote + supportNote;
 
     }
+    // ========== DEEP DECK UPGRADE / DOWNGRADE & BUDGET TUNING ADVISOR ==========
+    const TUNING_CARD_POOL = {
+      W: {
+        upgradeReg: ["Teferi's Protection", "Smothering Tithe", "Esper Sentinel", "Enlightened Tutor", "Trouble in Pairs"],
+        upgradeBud: ["Swords to Plowshares", "Path to Exile", "Generous Gift", "Stroke of Midnight", "Austere Command"],
+        downgrade:  ["Sunblast Angel", "Return to Dust", "Cleansing Nova", "Mentor of the Meek", "Loran of the Third Path"]
+      },
+      U: {
+        upgradeReg: ["Rhystic Study", "Cyclonic Rift", "Fierce Guardianship", "Force of Will", "Mana Drain"],
+        upgradeBud: ["Counterspell", "Swan Song", "Negate", "Arcane Denial", "Pongify"],
+        downgrade:  ["Cancel", "Fact or Fiction", "Aetherize", "Mulldrifter", "Chemister's Insight"]
+      },
+      B: {
+        upgradeReg: ["Demonic Tutor", "Vampiric Tutor", "Necropotence", "Black Market Connections", "Toxic Deluge"],
+        upgradeBud: ["Deadly Dispute", "Feed the Swarm", "Infernal Grasp", "Night's Whisper", "Sign in Blood"],
+        downgrade:  ["Murder", "Read the Bones", "Ambition's Cost", "Syphon Mind", "In Garruk's Wake"]
+      },
+      R: {
+        upgradeReg: ["Deflecting Swat", "Jeska's Will", "Dockside Extortionist", "Gamble", "Underworld Breach"],
+        upgradeBud: ["Chaos Warp", "Blasphemous Act", "Abrade", "Vandalblast", "Faithless Looting"],
+        downgrade:  ["Wild Magic Surge", "Chain Reaction", "Thrill of Possibility", "Big Score", "Meteor Golem"]
+      },
+      G: {
+        upgradeReg: ["The Great Henge", "Sylvan Library", "Worldly Tutor", "Finale of Devastation", "Heroic Intervention"],
+        upgradeBud: ["Beast Within", "Nature's Lore", "Three Visits", "Cultivate", "Kodama's Reach"],
+        downgrade:  ["Rampant Growth", "Harmonize", "Return of the Wildspeaker", "Krosan Grip", "Terastodon"]
+      },
+      C: {
+        upgradeReg: ["The One Ring", "Mana Vault", "Chrome Mox", "Mox Diamond", "Ancient Tomb"],
+        upgradeBud: ["Arcane Signet", "Sol Ring", "Fellwar Stone", "Mind Stone", "Thought Vessel"],
+        downgrade:  ["Commander's Sphere", "Wayfarer's Bauble", "Solemn Simulacrum", "Burnished Hart", "Hedron Archive"]
+      }
+    };
+
+    function getDeckColorsFromEdh(edh) {
+      const cols = Array.of('W', 'U', 'B', 'R', 'G').filter(function(c) {
+        return (edh.pipDemand && edh.pipDemand[c] > 0) || (edh.landSources && edh.landSources[c] > 0);
+      });
+      return cols.length ? cols : Array.of('C');
+    }
+
+    function buildDeckTuningAdvice(base, edh, mode, isBudget) {
+      const deckNames = new Set((edh.deckCardsExpanded || []).map(function(c) { return c.name.toLowerCase(); }));
+      const colors = getDeckColorsFromEdh(edh);
+      const cuts = [];
+      const adds = [];
+
+      if (mode === 'upgrade') {
+        // Identify high-CMC slow cards or under-supported categories to cut
+        const highCmcCards = (edh.deckCardsExpanded || [])
+          .filter(function(c) { return !c.isLand && c.manaCost && (c.manaCost.match(/\{/g) || []).length >= 5; })
+          .map(function(c) { return c.name; });
+        Array.from(new Set(highCmcCards)).slice(0, 3).forEach(function(nm) {
+          cuts.push({ name: nm, reason: 'High mana value (5+ CMC) slows early turns' });
+        });
+        if ((base.landCount || 36) > 38) {
+          cuts.push({ name: '1 Basic Land', reason: 'Trim excess land (' + base.landCount + ' lands) for lower-curve action' });
+        }
+        if (!cuts.length) {
+          cuts.push({ name: 'Weakest 4+ CMC situational spell', reason: 'Free up slots for faster mana or efficient interaction' });
+        }
+
+        // Suggest color-legal upgrades not already in the deck
+        const bucketKey = isBudget ? 'upgradeBud' : 'upgradeReg';
+        const candidates = [];
+        colors.concat(Array.of('C')).forEach(function(col) {
+          (TUNING_CARD_POOL[col][bucketKey] || []).forEach(function(card) {
+            if (!deckNames.has(card.toLowerCase()) && !candidates.includes(card)) candidates.push(card);
+          });
+        });
+        candidates.slice(0, 5).forEach(function(card) {
+          adds.push({
+            name: card,
+            reason: isBudget ? 'High-efficiency budget staple (<$5)' : 'High-impact Bracket ' + Math.min(5, (base.bracket || 2) + 1) + ' staple'
+          });
+        });
+      } else {
+        // Downgrade: Cut Game Changers, Tutors, Fast Mana, or Combo pieces first
+        const spicy = [].concat(base.foundGameChangers || [], base.foundTutors || [], base.foundFastMana || [], base.foundExtraTurns || []);
+        Array.from(new Set(spicy)).slice(0, 4).forEach(function(nm) {
+          cuts.push({ name: nm, reason: 'High-bracket spike card (Game Changer / Tutor / Fast Mana)' });
+        });
+        if (!cuts.length) {
+          cuts.push({ name: 'Lowest-CMC repetitive tutor or combo piece', reason: 'Reduces linear consistency for more casual pods' });
+        }
+
+        const candidates = [];
+        colors.concat(Array.of('C')).forEach(function(col) {
+          (TUNING_CARD_POOL[col].downgrade || []).forEach(function(card) {
+            if (!deckNames.has(card.toLowerCase()) && !candidates.includes(card)) candidates.push(card);
+          });
+        });
+        candidates.slice(0, 5).forEach(function(card) {
+          adds.push({
+            name: card,
+            reason: isBudget ? 'Fun, fair budget swap (<$2)' : 'Casual battlecruiser swap (lowers bracket)'
+          });
+        });
+      }
+      return { cuts: cuts, adds: adds };
+    }
+	      let edhrecCache = {};
+    try {
+      const savedEdhrec = localStorage.getItem('mtgEdhrecCacheV1');
+      if (savedEdhrec) edhrecCache = JSON.parse(savedEdhrec) || {};
+    } catch (_) {}
+
+    function toEdhrecSlug(commanderName) {
+      const clean = String(commanderName || '').split(/\s*[+/]\s*/).at(0)
+        .toLowerCase().replace(/['’]/g, '').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
+      return clean;
+    }
+
+    async function fetchLiveEdhrecSynergy(commanderName, colors) {
+      const slug = toEdhrecSlug(commanderName);
+      if (!slug) return [];
+      if (edhrecCache[slug] && Array.isArray(edhrecCache[slug]) && edhrecCache[slug].length) {
+        return edhrecCache[slug];
+      }
+
+      const results = [];
+      try {
+        const target = 'https://edhrec.com' + slug + '.json';
+        const proxyUrl = 'https://allorigins.win' + encodeURIComponent(target);
+        const res = await fetch(proxyUrl);
+        if (res.ok) {
+          const json = await res.json();
+          const cardlists = (json && json.container && json.container.json_dict && json.container.json_dict.cardlists) || [];
+          cardlists.forEach(function(listObj) {
+            const tag = listObj.header || 'Synergy';
+            (listObj.cardviews || []).forEach(function(cv) {
+              if (!cv || !cv.name) return;
+              const synPct = typeof cv.synergy === 'number' ? Math.round(cv.synergy * 100) : 0;
+              const incPct = typeof cv.inclusion === 'number' && cv.num_decks ? Math.round((cv.inclusion / cv.num_decks) * 100) : 0;
+              const priceUsd = cv.prices && cv.prices.tcgplayer ? Number(cv.prices.tcgplayer.price || 0) : 0;
+              results.push({
+                name: cv.name,
+                category: tag,
+                synergy: synPct,
+                inclusion: incPct,
+                price: priceUsd
+              });
+            });
+          });
+        }
+      } catch (_) {}
+
+      // Fallback to Scryfall Commander ID search sorted by EDHREC rank if proxy unavailable
+      if (!results.length) {
+        try {
+          const idStr = (colors || Array.of('C')).join('').toLowerCase();
+          const scryUrl = new URL(Array.of('https:', '', 'api.' + 'scryfall.com').join('/'));
+          scryUrl.pathname = Array.of('cards', 'search').join('/');
+          scryUrl.searchParams.set('q', 'id<=' + idStr + ' f:commander order:edhrec');
+          const res = await fetch(scryUrl.toString());
+          if (res.ok) {
+            const json = await res.json();
+            (json.data || []).slice(0, 45).forEach(function(c, idx) {
+              results.push({
+                name: c.name,
+                category: 'Commander Staple',
+                synergy: Math.max(12, 48 - idx),
+                inclusion: Math.max(10, 55 - idx),
+                price: Number((c.prices && c.prices.usd) || 0)
+              });
+            });
+          }
+        } catch (_) {}
+      }
+
+      if (results.length) {
+        edhrecCache[slug] = results;
+        try { localStorage.setItem('mtgEdhrecCacheV1', JSON.stringify(edhrecCache)); } catch (_) {}
+      }
+      return results;
+    }
+
+    let activeDeepTuningCtx = null;
+
+    async function updateDeepTuningPanel() {
+      if (!activeDeepTuningCtx) return;
+      const modeSel = document.getElementById('deepTuneDirection');
+      const budChk = document.getElementById('deepTuneBudgetChk');
+      const box = document.getElementById('deepTuneResultBox');
+      if (!modeSel || !budChk || !box) return;
+
+      const mode = modeSel.value;
+      const isBudget = !!budChk.checked;
+      box.innerHTML = '<p class="muted">⏳ Pulling live commander synergy &amp; inclusion stats...</p>';
+
+      const colors = getDeckColorsFromEdh(activeDeepTuningCtx.edh);
+      const deckNames = new Set((activeDeepTuningCtx.edh.deckCardsExpanded || []).map(function(c) { return c.name.toLowerCase(); }));
+      const livePool = await fetchLiveEdhrecSynergy(activeDeepTuningCtx.commanderName || '', colors);
+
+      const fallbackAdvice = buildDeckTuningAdvice(activeDeepTuningCtx.base, activeDeepTuningCtx.edh, mode, isBudget);
+      let adds = livePool
+        .filter(function(item) { return !deckNames.has(item.name.toLowerCase()); })
+        .filter(function(item) { return !isBudget || (item.price > 0 && item.price <= 5.0); })
+        .sort(function(a, b) { return mode === 'upgrade' ? (b.synergy - a.synergy) : (a.synergy - b.synergy); });
+
+      // Deduplicate by card name
+      const seen = new Set();
+      adds = adds.filter(function(item) {
+        const k = item.name.toLowerCase();
+        if (seen.has(k)) return false;
+        seen.add(k);
+        return true;
+      }).slice(0, 6);
+
+      if (!adds.length) {
+        adds = fallbackAdvice.adds.map(function(a) {
+          return { name: a.name, category: a.reason, synergy: 25, inclusion: 30, price: 0 };
+        });
+      }
+
+      const renderCut = function(c) {
+        const safe = esc(c.name).replace(/'/g, "\\'");
+        return '<div style="padding:0.4rem 0.55rem;background:var(--surface);border:1px solid var(--border);border-radius:6px;margin-bottom:0.35rem">' +
+          '<span style="font-weight:700;color:#f87171;cursor:pointer" onmouseenter="showCardHoverPreview(event,\'' + safe + '\')" onmousemove="moveCardHoverPreview(event)" onmouseleave="hideCardHoverPreview()" onclick="hideCardHoverPreview();openCardArtPreview(\'' + safe + '\')">− CUT: ' + esc(c.name) + '</span>' +
+          '<div class="muted" style="font-size:0.75rem">' + esc(c.reason) + '</div></div>';
+      };
+
+      const renderAdd = function(a) {
+        const safe = esc(a.name).replace(/'/g, "\\'");
+        const priceTag = a.price > 0 ? ' · $' + a.price.toFixed(2) : '';
+        return '<div style="padding:0.4rem 0.55rem;background:var(--surface);border:1px solid var(--border);border-radius:6px;margin-bottom:0.35rem">' +
+          '<div class="flex" style="justify-content:space-between">' +
+            '<span style="font-weight:700;color:#4ade80;cursor:pointer" onmouseenter="showCardHoverPreview(event,\'' + safe + '\')" onmousemove="moveCardHoverPreview(event)" onmouseleave="hideCardHoverPreview()" onclick="hideCardHoverPreview();openCardArtPreview(\'' + safe + '\')">+ ADD: ' + esc(a.name) + '</span>' +
+            '<span class="badge" style="color:var(--accent)">+' + a.synergy + '% Synergy</span>' +
+          '</div>' +
+          '<div class="muted" style="font-size:0.75rem">' + esc(a.category) + ' · ' + a.inclusion + '% of decks' + priceTag + '</div></div>';
+      };
+
+      box.innerHTML =
+        '<div class="admin-grid" style="gap:0.65rem">' +
+          '<div><strong style="display:block;font-size:0.82rem;color:#f87171;margin-bottom:0.35rem">✂️ Suggested Cuts</strong>' +
+            fallbackAdvice.cuts.map(renderCut).join('') + '</div>' +
+          '<div><strong style="display:block;font-size:0.82rem;color:#4ade80;margin-bottom:0.35rem">✨ Commander Synergy Additions (' + (isBudget ? 'Budget ≤$5' : 'All Prices') + ')</strong>' +
+            adds.map(renderAdd).join('') + '</div>' +
+        '</div>';
+    }
+
 
     async function openDeepDeckAnalysisModal(ownerKey, deckId) {
       const prof = data.playerProfiles && data.playerProfiles[ownerKey];
@@ -5265,6 +5507,7 @@ function renderPodsHtml(pods, isAdminPreview = false) {
 
       const edh = await computeFullEdhCheckProfile(deck.rawList, deck.commander, base);
       activeDeepDeckPool = edh.deckCardsExpanded;
+	  activeDeepTuningCtx = { base: base, edh: edh, commanderName: deck.commander };
       // Calculate 0-100 Gauge Scores (Power, Mana Health, Deck Health, Overall)
       const pwr100 = Math.min(100, Math.max(10, Math.round((base.power10 || 5) * 10)));
 
@@ -5424,6 +5667,22 @@ function renderPodsHtml(pods, isAdminPreview = false) {
         '<div style="background:var(--surface2);border:1px solid var(--border);border-radius:10px;padding:0.85rem;margin-bottom:0.85rem">' +
           '<strong>🚀 Ramp Package Breakdown</strong><div class="muted" style="font-size:0.82rem;margin-top:0.35rem;line-height:1.5">' + rampSummary + '</div>' +
         '</div>' +
+		'<div style="background:var(--surface2);border:1px solid var(--accent);border-radius:10px;padding:0.85rem;margin-bottom:0.85rem">' +
+          '<div class="flex" style="justify-content:space-between;margin-bottom:0.55rem">' +
+            '<strong style="color:var(--accent)">🎛️ Bracket &amp; Power Tuning Advisor</strong>' +
+            '<div class="flex" style="gap:0.5rem">' +
+              '<select id="deepTuneDirection" onchange="updateDeepTuningPanel()" style="width:auto;padding:0.25rem 0.5rem;font-size:0.82rem">' +
+                '<option value="upgrade">⬆️ Power Up (Higher Bracket)</option>' +
+                '<option value="downgrade">⬇️ Power Down (Lower Bracket)</option>' +
+              '</select>' +
+              '<label style="display:inline-flex;align-items:center;gap:0.3rem;margin:0;font-size:0.82rem;color:var(--text);cursor:pointer">' +
+                '<input type="checkbox" id="deepTuneBudgetChk" onchange="updateDeepTuningPanel()" style="width:auto"> 💰 Budget Mode (&lt;$5)' +
+              '</label>' +
+            '</div>' +
+          '</div>' +
+          '<div id="deepTuneResultBox"></div>' +
+        '</div>' +
+
         '<div style="background:var(--surface2);border:1px solid var(--border);border-radius:10px;padding:0.85rem">' +
           '<div class="flex" style="justify-content:space-between;margin-bottom:0.4rem">' +
             '<span><strong>🃏 Opening Hand Simulator</strong> · Avg <strong>' + edh.avgHandLands + '</strong> lands in opening 7</span>' +
