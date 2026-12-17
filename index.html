@@ -4,7 +4,7 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title id="pageTitle">Commander League Hub</title>
-  <meta name="description" content="MTG Commander League standings, news, documents, and theme voting">
+  <meta name="description" content="C%=&L Commander League standings, news, documents, and theme voting">
   <script>
     Array.of(
       Array.of('https:', '', 'cdnjs.' + 'cloudflare.com', 'ajax', 'libs', 'qrious', '4.0.2', 'qrious.min.js').join('/'),
@@ -3400,18 +3400,21 @@ function renderPodsHtml(pods, isAdminPreview = false) {
           img.onclick = function() { hideCardHoverPreview(); openCardArtPreview(cardName); };
           imgRow.appendChild(img);
 
-          const scryUrl = new URL(Array.of('https:', '', 'api.' + 'scryfall.com').join('/'));
-          scryUrl.pathname = Array.of('cards', 'named').join('/');
-          scryUrl.searchParams.set('fuzzy', cardName);
-          fetch(scryUrl.toString())
+          const scryUrl = 'https://scryfall.com' + encodeURIComponent(cardName);
+          fetch(scryUrl)
             .then(function(r) { return r.ok ? r.json() : null; })
             .then(function(c) {
-              if (!c) return;
+              if (!c) { img.style.display = 'none'; return; }
               const artUrl = (c.image_uris && c.image_uris.normal) ||
                 (c.card_faces && c.card_faces[0] && c.card_faces[0].image_uris && c.card_faces[0].image_uris.normal);
-              if (artUrl) img.src = artUrl;
+              if (artUrl) {
+                img.src = artUrl;
+              } else {
+                img.style.display = 'none';
+              }
             })
-            .catch(function() {});
+            .catch(function() { img.style.display = 'none'; });
+
         });
         wrap.appendChild(imgRow);
       }
