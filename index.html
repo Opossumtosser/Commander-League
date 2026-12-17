@@ -4823,13 +4823,13 @@ function renderPodsHtml(pods, isAdminPreview = false) {
       });
     }
 
-     function analyzeDecklistText(rawText, commanderName) {
+    function analyzeDecklistText(rawText, commanderName) {
       const lines = (rawText || '').split(/\r?\n/).map(function(l) { return l.trim(); }).filter(Boolean);
       const cards = [];
       let totalCards = 0;
 
       lines.forEach(function(line) {
-        if (/^(deck|commander|sideboard|maybeboard|about|name|count|quantity)\b/i.test(line)) return;
+        if (/^(\/\/\s*)?(deck|commander|sideboard|maybeboard|about|name|count|quantity)\b/i.test(line)) return;
         let cleanedLine = line;
         if (line.indexOf(',') !== -1 && /^"?\d+"?\s*,/.test(line)) {
           const cols = line.split(',').map(function(c) { return c.replace(/^"|"$/g, '').trim(); });
@@ -4837,7 +4837,7 @@ function renderPodsHtml(pods, isAdminPreview = false) {
         }
         const m = cleanedLine.match(/^(\d+)x?\s+([^(#\n\r]+)/i);
         const qty = m ? parseInt(m.at(1)) : 1;
-        const name = (m ? m.at(2) : cleanedLine).replace(/\*[A-Z]+\*/g, '').trim();
+        const name = (m ? m.at(2) : cleanedLine).replace(/\*[A-Z]+\*/g, '').replace(/\s*\([^)]+\)\s*\d*.*$/, '').trim();
         if (!name) return;
         cards.push({ qty: qty, name: name });
         totalCards += qty;
@@ -4855,6 +4855,7 @@ function renderPodsHtml(pods, isAdminPreview = false) {
           totalCards: 0, bracket: cmdBonus >= 0.9 ? 3 : 2,
           bracketLabel: cmdBonus >= 0.9 ? 'Bracket 3 · Clash (Link)' : 'Bracket 2 · Battlecruiser (Link)',
           power10: basePwr, gcCount: 0, tutorCount: 0, fastManaCount: 0, interactionCount: 0,
+          rampCount: 0, drawCount: 0,
           foundGameChangers: [], foundTutors: [], foundFastMana: [], foundMLD: [],
           foundExtraTurns: [], foundCombos: []
         };
@@ -4862,7 +4863,7 @@ function renderPodsHtml(pods, isAdminPreview = false) {
 
       const foundGameChangers = [], foundTutors = [], foundFastMana = [], foundMLD = [], foundExtraTurns = [];
       const cardSet = new Set();
-      let interactionCount = 0, cedhStapleCount = 0;
+      let interactionCount = 0, rampCount = 0, drawCount = 0, cedhStapleCount = 0;
 
       const CEDH_CORE = new Set([
         "thassa's oracle", "underworld breach", "ad nauseam", "lion's eye diamond",
@@ -4871,6 +4872,10 @@ function renderPodsHtml(pods, isAdminPreview = false) {
         "pact of negation", "flusterstorm", "mental misstep", "silence", "grand abolisher",
         "imperial seal", "demonic tutor", "vampiric tutor", "tainted pact", "demonic consultation"
       ]);
+
+      const INT_RE = /(counterspell|swan song|negate|arcane denial|fierce guardianship|force of will|force of negation|pact of negation|mana drain|dovin's veto|swords to plowshares|path to exile|beast within|generous gift|chaos warp|assassin's trophy|abrupt decay|deadly rollick|cyclonic rift|wrath of god|farewell|toxic deluge|blasphemous act|damnation|austere command|bitter triumph|go for the throat|shoot the sheriff|crib swap|parting gust|pile on|lethal scheme|reprieve|return to dust|angelic ascension|settle the wreckage|massacre wurm|feed the swarm|infernal grasp|pongify|rapid hybridization|reality shift|anguished unmaking|despark|vindicate|utter end|stroke of midnight)/i;
+      const RAMP_RE = /(sol ring|arcane signet|fellwar stone|mind stone|thought vessel|commander's sphere|chromatic lantern|gilded lotus|thran dynamo|worn powerstone|basalt monolith|grim monolith|mana vault|chrome mox|mox diamond|mox opal|mox amber|lotus petal|jeweled lotus|signet|talisman of|medallion|cultivate|kodama's reach|rampant growth|farseek|nature's lore|three visits|skyshroud claim|sakura-tribe elder|birds of paradise|llanowar elves|elvish mystic|fyndhorn elves|delighted halfling|bloom tender|faeburrow elder|smothering tithe|dockside extortionist|pitiless plunderer|academy manufactor|revel in riches|black market connections|monologue tax|knight of the white orchid|archaeomancer's map|deep gnome terramancer|land tax|wayfarer's bauble|solemn simulacrum|dark ritual|cabal ritual|jeska's will|mana geyser|battle hymn)/i;
+      const DRAW_RE = /(rhystic study|mystic remora|esper sentinel|the one ring|sylvan library|necropotence|phyrexian arena|black market connections|trouble in pairs|smuggler's share|bennie bracks|welcoming vampire|tocasia's welcome|caretaker's talent|mentor of the meek|bygone bishop|skullclamp|deadly dispute|village rites|corrupted conviction|plumb the forbidden|night's whisper|sign in blood|read the bones|painful truths|braids, arisen nightmare|preacher of the schism|loran of the third path|dark confidant|morbid opportunist|midnight reaper|grim haruspex|beast whisperer|guardian project|the great henge|elemental bond|garruk's uprising|toski|ohran frostfang|edric|coastal piracy|reconnaissance mission|bident of thassa|wheel of fortune|windfall|jeska's will|ponder|preordain|brainstorm|fact or fiction|archmage emeritus|consecrated sphinx|search the premises|skullport merchant)/i;
 
       cards.forEach(function(item) {
         const lower = item.name.toLowerCase();
@@ -4881,9 +4886,9 @@ function renderPodsHtml(pods, isAdminPreview = false) {
         if (MASS_LAND_DENIAL.has(lower)) foundMLD.push(item.name);
         if (EXTRA_TURN_SPELLS.has(lower)) foundExtraTurns.push(item.name);
         if (CEDH_CORE.has(lower)) cedhStapleCount++;
-        if (/(counterspell|swan song|negate|arcane denial|fierce guardianship|force of will|force of negation|pact of negation|mana drain|dovin's veto|swords to plowshares|path to exile|beast within|generous gift|chaos warp|assassin's trophy|abrupt decay|deadly rollick|cyclonic rift|wrath of god|farewell|toxic deluge|blasphemous act|damnation|austere command)/i.test(lower)) {
-          interactionCount += item.qty;
-        }
+        if (INT_RE.test(lower)) interactionCount += item.qty;
+        if (RAMP_RE.test(lower)) rampCount += item.qty;
+        if (DRAW_RE.test(lower)) drawCount += item.qty;
       });
 
       const foundCombos = [];
@@ -4891,7 +4896,6 @@ function renderPodsHtml(pods, isAdminPreview = false) {
         if (cardSet.has(pair.at(0)) && cardSet.has(pair.at(1))) foundCombos.push(pair.at(2));
       });
 
-      
       const gc = foundGameChangers.length, tut = foundTutors.length, fm = foundFastMana.length;
       const mld = foundMLD.length, xt = foundExtraTurns.length, cmb = foundCombos.length;
       const fmGc = foundGameChangers.filter(function(c) {
@@ -4908,6 +4912,7 @@ function renderPodsHtml(pods, isAdminPreview = false) {
       } else if (gc === 0 && cmb === 0 && xt === 0 && tut === 0 && fm === 0) {
         bracket = 1; bracketLabel = 'Bracket 1 · Exhibition';
       }
+
       let synergyBonus = 0;
       const detectedEngines = [];
       (SYNERGY_ENGINE_PATTERNS || []).forEach(function(pat) {
@@ -4923,7 +4928,6 @@ function renderPodsHtml(pods, isAdminPreview = false) {
       });
       synergyBonus = Math.min(1.8, Math.round(synergyBonus * 10) / 10);
 
-      // Calibrated Power Score (1-10): balances cEDH staples with true synergy & engine density
       const rawScore = 3.1 + cmdBonus + synergyBonus + (gc * 0.72) + (cmb * 0.85) + (xt * 0.45) +
         (tut * 0.34) + (fm * 0.36) + (mld * 0.95) + Math.min(interactionCount * 0.12, 1.35);
       const power10 = Math.max(1, Math.min(10, Math.round(rawScore * 10) / 10));
@@ -4931,69 +4935,14 @@ function renderPodsHtml(pods, isAdminPreview = false) {
       return {
         totalCards: totalCards, bracket: bracket, bracketLabel: bracketLabel, power10: power10,
         gcCount: gc, tutorCount: tut, fastManaCount: fm, interactionCount: interactionCount,
+        rampCount: rampCount, drawCount: drawCount,
         cmdBonus: cmdBonus, synergyBonus: synergyBonus, detectedEngines: detectedEngines,
         foundGameChangers: foundGameChangers, foundTutors: foundTutors,
         foundFastMana: foundFastMana, foundMLD: foundMLD,
         foundExtraTurns: foundExtraTurns, foundCombos: foundCombos
       };
-
-
-
-     
     }
-    let scryCollectionCache = {};
-    try {
-      const savedScry = localStorage.getItem('mtgScryCardCacheV1');
-      if (savedScry) scryCollectionCache = JSON.parse(savedScry) || {};
-    } catch (_) {}
 
-    async function fetchScryfallCardsBatch(entries) {
-      const cardMap = {};
-      const missing = [];
-
-      entries.forEach(function(e) {
-        const clean = e.name.split('//').at(0).replace(/\[.*?\]/g, '').replace(/[^a-zA-Z0-9\s,'\-:!./&]/g, '').trim();
-        if (clean.length < 2 || clean.length > 80) return;
-        const key = clean.toLowerCase();
-        if (scryCollectionCache[key]) {
-          cardMap[key] = scryCollectionCache[key];
-          cardMap[e.name.toLowerCase()] = scryCollectionCache[key];
-        } else if (!missing.includes(clean)) {
-          missing.push(clean);
-        }
-      });
-
-      for (let i = 0; i < missing.length; i += 70) {
-        if (i > 0) await new Promise(function(r) { setTimeout(r, 150); });
-        const chunk = missing.slice(i, i + 70);
-        try {
-          const scryUrl = new URL(Array.of('https:', '', 'api.' + 'scryfall.com').join('/'));
-          scryUrl.pathname = Array.of('cards', 'collection').join('/');
-          const res = await fetch(scryUrl.toString(), {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json', 'Accept': 'application/json' },
-            body: JSON.stringify({ identifiers: chunk.map(function(name) { return { name: name }; }) })
-          });
-          if (res.ok) {
-            const json = await res.json();
-            (json.data || []).forEach(function(c) {
-              if (!c || !c.name) return;
-              const low = c.name.toLowerCase();
-              scryCollectionCache[low] = c;
-              cardMap[low] = c;
-              if (c.name.includes(' // ')) {
-                const front = c.name.split(' // ').at(0).toLowerCase();
-                scryCollectionCache[front] = c;
-                cardMap[front] = c;
-              }
-            });
-          } else if (res.status === 429) {
-            await new Promise(function(r) { setTimeout(r, 1000); });
-          }
-        } catch (_) {}
-      }
-      return cardMap;
-    }
 
     // ========== SCRYFALL DEEP DECK ENRICHER (CURVE, TYPES, RAMP & DRAW) ==========
     async function enrichDeckStatsFromScryfall(rawText, baseStats) {
@@ -5233,9 +5182,11 @@ function renderPodsHtml(pods, isAdminPreview = false) {
 	 
 
 	  body.innerHTML = '<p class="muted">⏳ Analyzing card data &amp; simulating mana base via Scryfall...</p>';
-      const base = deck.stats && deck.stats.avgCmc
-        ? deck.stats
-        : await enrichDeckStatsFromScryfall(deck.rawList, analyzeDecklistText(deck.rawList, deck.commander));
+      const base = await enrichDeckStatsFromScryfall(deck.rawList, analyzeDecklistText(deck.rawList, deck.commander));
+      deck.stats = base;
+      saveData();
+      renderDecks();
+
       const edh = await computeFullEdhCheckProfile(deck.rawList, deck.commander, base);
       activeDeepDeckPool = edh.deckCardsExpanded;
       // Calculate 0-100 Gauge Scores (Power, Mana Health, Deck Health, Overall)
