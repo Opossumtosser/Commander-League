@@ -532,10 +532,8 @@
       <nav>
         <button data-section="home" class="active" onclick="showSection('home')">Home</button>
         <button data-section="standings" onclick="showSection('standings')">Standings</button>
-		<button data-section="scoresheet" onclick="showSection('scoresheet')">Score Sheet</button>
-        <button data-section="rules" onclick="showSection('rules')">Rules</button>
+		<button data-section="rules" onclick="showSection('rules')">Rules</button>
         <button data-section="decks" onclick="showSection('decks')">Decks</button>
-        <button data-section="news" onclick="showSection('news')">News</button>
         <button data-section="board" onclick="showSection('board')">Message Board</button>
         <button data-section="docs" onclick="showSection('docs')">Documents</button>
         <button data-section="vote" onclick="showSection('vote')">Vote</button>
@@ -669,13 +667,15 @@
       </div>
 
       
-      <div class="card">
-        <div class="flex" style="justify-content:space-between;margin-bottom:0.5rem">
-          <h2 style="margin:0">📢 Latest News</h2>
-          <button class="btn btn-sm" onclick="showSection('news')">All News →</button>
+           <!-- DAILY MTG RULES & INTERACTIONS CARD -->
+      <div class="card" style="border-color:#5b9fd4;background:linear-gradient(135deg, #141c28, #1a1a24)">
+        <div class="flex" style="justify-content:space-between;margin-bottom:0.4rem">
+          <h2 style="margin:0;color:#7ec2f7">📖 Rule &amp; Interaction of the Day</h2>
+          <span class="badge" id="dailyRuleBadge">Daily Ruling</span>
         </div>
-        <div id="homeNews"></div>
+        <div id="homeDailyRuleBox"></div>
       </div>
+
 
       
       <div class="card">
@@ -714,31 +714,11 @@
       </div>
     </section>
 	     
-    <section id="scoresheet" class="section">
-      <h1>📝 Pod Score Sheet &amp; Archive</h1>
-      <p class="muted">Pod members can fill out and submit their table's score sheet during games. Spectators and submitted sheets are read-only (Admin can edit anytime).</p>
-      
-     		      
-      <div class="card">
-        <div class="flex" style="justify-content:space-between">
-          <div class="flex">
-            <label for="scoreSheetPodSelect" style="margin:0;color:var(--text);font-weight:600">Select Tonight's Pod:</label>
-            <select id="scoreSheetPodSelect" onchange="openPodScoreSheet(parseInt(this.value))" style="width:auto;min-width:210px"></select>
-          </div>
-          <div class="flex">
-           
-            <span class="badge" id="scoreSheetAccessBadge">Read-Only</span>
-          </div>
-        </div>
-      </div>
+    
 
         
 
       
-      <div class="card" id="activeScoreSheetCard" style="border-color:var(--accent)">
-        <div id="activeScoreSheetBody"></div>
-      </div>
-        <div id="scoreSheetSpecialCardBox" class="mt-2"></div>
 
       
       <div class="card">
@@ -1142,11 +1122,7 @@
       </div>
     </section>
 
-    
-    <section id="news" class="section">
-      <h1>Upcoming &amp; League News</h1>
-      <div class="card" id="newsList"></div>
-    </section>
+   
 
     
     <section id="board" class="section">
@@ -2309,7 +2285,6 @@
 	  renderTreasury();
 	  renderVp();
       updateHeaderAccountUi();
-	  renderScoreSheetTab();
 	  renderPlayerProfilePage();
 
     }
@@ -2793,7 +2768,14 @@ function renderPodsHtml(pods, isAdminPreview = false) {
     }
 
     const seatsHtml = pod.players.map(function(player, seatIdx) {
-      const isMe = !isAdminPreview && myNormName && (player || '').trim().toLowerCase() === myNormName;
+      const savedEntry = (existingSheet && existingSheet.status === 'submitted' && Array.isArray(existingSheet.players))
+        ? existingSheet.players[seatIdx]
+        : null;
+      const ptsTag = savedEntry
+        ? ' <span class="badge" style="color:var(--accent);font-weight:700">' + (parseInt(savedEntry.paperPoints) || 0) + ' pts' + (savedEntry.paperWin ? ' 🏆' : '') + '</span>'
+        : '';
+
+	  const isMe = !isAdminPreview && myNormName && (player || '').trim().toLowerCase() === myNormName;
       const pKey = (player || '').trim().toLowerCase();
       const chosenDeck = data.tonightDecks && data.tonightDecks[pKey];
       const deckTag = chosenDeck
@@ -2820,7 +2802,7 @@ function renderPodsHtml(pods, isAdminPreview = false) {
       return (
         '<li' + (isMe ? ' class="my-seat"' : '') + '>' +
           '<span class="seat-num">' + (seatIdx + 1) + '</span>' +
-          '<span>' + esc(player) + (isMe ? ' (You)' : '') + deckTag + '</span>' +
+          '<span>' + esc(player) + (isMe ? ' (You)' : '') + deckTag + ptsTag + '</span>' +
           swapHtml +
         '</li>'
       );
@@ -2830,31 +2812,7 @@ function renderPodsHtml(pods, isAdminPreview = false) {
       ? '<span class="badge" style="background:var(--accent);color:#111">★ Your Table</span>'
       : '<span class="badge">' + pod.players.length + ' Players</span>';
 
- const sheetStatus = getPodScoreSheetStatus(data.week, pod.tableNumber);
- const sheetBtnLabel = sheetStatus === 'submitted'
-   ? '🔒 View Submitted Sheet'
-   : sheetStatus === 'paper'
-     ? '📄 Using Paper Sheet'
-     : (isMyPod || adminUnlocked) ? '📝 Fill Out Score Sheet' : '👁️ View Score Sheet';
 
-
-    const sheetKey = makeScoreSheetKey(data.season, data.week, pod.tableNumber);
-    const existingSheet = data.podScoreSheets && data.podScoreSheets[sheetKey];
-    const isFinished = !!(existingSheet && existingSheet.status === 'submitted');
-    const canFinish = !isAdminPreview && (isMyPod || adminUnlocked);
-
-    const finishBtnHtml = canFinish
-      ? '<button class="btn btn-sm ' + (isFinished ? '' : 'btn-primary') + '" onclick="openFinishPodModal(' + pod.tableNumber + ')">' +
-          (isFinished ? '✅ Game Finished' : '🏁 Finish Game') +
-        '</button>'
-      : '';
-
-    const podFooterHtml =
-      '<div style="margin-top:0.6rem;padding-top:0.5rem;border-top:1px solid var(--border);display:flex;justify-content:space-between;align-items:center;gap:0.4rem;flex-wrap:wrap">' +
-        finishBtnHtml +
-        '<button class="btn btn-sm" onclick="jumpToPodScoreSheet(' + pod.tableNumber + ')">' + sheetBtnLabel + '</button>' +
-        (isAdminPreview ? '<button class="btn btn-sm" onclick="recordPodGameResult(' + podIdx + ')">🏆 Quick Win</button>' : '') +
-      '</div>';
 
 
 
@@ -3296,7 +3254,76 @@ function renderPodsHtml(pods, isAdminPreview = false) {
       }
     }
 
-    
+        // ========== DAILY ROTATING MTG RULE & INTERACTION OF THE DAY ==========
+    const DAILY_MTG_RULINGS = [
+      {
+        title: "Copy Spells & Conspire (CR 707.10)",
+        tag: "Stack & Copying",
+        summary: "When you copy a spell (such as with Wort, the Raidmother's Conspire), the copy is created directly on the stack—it is NOT cast. That means 'whenever you cast' triggers won't fire again, you don't pay additional costs like sacrificing a creature, and you still choose new targets for the copy!"
+      },
+      {
+        title: "Commander Tax & Alternate Casting Costs (CR 903.8)",
+        tag: "Commander Rules",
+        summary: "Commander tax (+2 generic mana per previous cast from the command zone) is an additional cost. Even if an effect lets you cast your commander 'without paying its mana cost' (like Omniscience or Jodah), you still have to pay the {2} per previous cast tax."
+      },
+      {
+        title: "Layers: Blood Moon vs. Urborg, Tomb of Yawgmoth (CR 613.1d)",
+        tag: "Layers & Lands",
+        summary: "Both Blood Moon and Urborg apply in Layer 4 (type-changing effects). Because Blood Moon removes all land types and subtypes from nonbasic lands, Urborg loses its ability before it can make other lands Swamps—leaving all nonbasics as plain Mountains."
+      },
+      {
+        title: "Replacement Effects vs. Triggers: Rest in Peace & Death Triggers (CR 614.6)",
+        tag: "Replacement Effects",
+        summary: "A creature 'dies' only when it goes from the battlefield to the graveyard. With Rest in Peace on the battlefield, dying creatures are exiled instead—so 'whenever a creature dies' triggers (like Blood Artist) never trigger at all."
+      },
+      {
+        title: "Deathtouch + Trample Combat Math (CR 702.19b)",
+        tag: "Combat & Keywords",
+        summary: "An attacking creature with both Deathtouch and Trample only needs to assign 1 point of lethal damage to each blocking creature. Every remaining point of combat damage tramples right over to the defending player or planeswalker!"
+      },
+      {
+        title: "Protection (DEBT) Doesn't Stop Board Wipes (CR 702.16)",
+        tag: "Keywords",
+        summary: "Protection prevents Damage, Enchanting/Equipping, Blocking, and Targeting (DEBT). Non-targeted spells that don't deal damage—like Wrath of God, Farewell, or Cyclonic Rift (Overload)—bypass Protection completely."
+      },
+      {
+        title: "Priority & Passing After a Spell Resolves (CR 117.3b)",
+        tag: "Priority & Timing",
+        summary: "Whenever any spell or ability on the stack resolves, the active player (whose turn it is) always receives priority first—not the player who cast the spell. That gives the active player a window to activate a Planeswalker or cast a sorcery-speed spell before opponents can respond."
+      },
+      {
+        title: "Blink / Flicker Resets 'Once Per Turn' & Aura Targets (CR 400.7)",
+        tag: "Zone Changes",
+        summary: "When a permanent is exiled and returned to the battlefield, the game treats it as a brand-new object with no memory of its previous existence. Also, an Aura returning from exile without being cast enters attached to any legal permanent—even one with Hexproof or Shroud!"
+      },
+      {
+        title: "Triggered Abilities When Two Commanders Die Together (CR 903.9a)",
+        tag: "Commander Rules",
+        summary: "Moving a commander from the graveyard or exile back to the command zone is a state-based action checked right after a spell or ability finishes resolving. That means your commander briefly hits the graveyard—triggering 'dies' abilities—before you move it to the command zone."
+      },
+      {
+        title: "X Spells on the Stack & Mana Value (CR 202.3e)",
+        tag: "Mana Value",
+        summary: "Everywhere except the stack, X in a mana cost is treated as 0. While a spell with X in its cost is on the stack, its mana value includes whatever number you chose for X—so a fireball with X=6 has mana value 7 and dodges spells like Disdainful Stroke or avoids Chalice on 1."
+      }
+    ];
+
+    function renderDailyRuleOfTheDay() {
+      const box = document.getElementById('homeDailyRuleBox');
+      const badge = document.getElementById('dailyRuleBadge');
+      if (!box) return;
+
+      const today = new Date();
+      const dayIndex = Math.floor(today.getTime() / (1000 * 60 * 60 * 24));
+      const item = DAILY_MTG_RULINGS[dayIndex % DAILY_MTG_RULINGS.length];
+      if (!item) return;
+
+      if (badge) badge.textContent = item.tag + ' · ' + today.toLocaleDateString(undefined, { month: 'short', day: 'numeric' });
+      box.innerHTML =
+        '<h3 style="margin:0 0 0.35rem;color:var(--accent)">' + esc(item.title) + '</h3>' +
+        '<p style="margin:0;font-size:0.92rem;line-height:1.55;color:var(--text)">' + esc(item.summary) + '</p>';
+    }
+
 
 
 
@@ -4623,9 +4650,19 @@ function renderPodsHtml(pods, isAdminPreview = false) {
     ];
 
     const HIGH_POWER_COMMANDERS = [
-      { re: /kinnan|winota|urza, lord high|najeela|tymna|thrasios|rograkh|sisay, weatherlight|krrik/i, bonus: 0.9 },
-      { re: /yuriko|korvold|atraxa|edgar markov|chulane|kenrith|the first sliver|jodah|the tenth doctor|voivode|tergrid|grand arbiter/i, bonus: 0.6 }
+      { re: /kinnan|winota|urza, lord high|najeela|tymna|thrasios|rograkh|sisay, weatherlight|krrik/i, bonus: 1.2 },
+      { re: /yuriko|korvold|atraxa|edgar markov|chulane|kenrith|the first sliver|jodah|the tenth doctor|voivode|tergrid|grand arbiter|miirym|the ur-dragon|kaalia|animar|prossh|marwyn|selvala/i, bonus: 0.9 },
+      { re: /wort, the raidmother|zada|feather|veyran|krark|mizzix|niv-mizzet|meren|teysa|yawgmoth|brago|yarok|panharmonicon|sythis|tuvasa|lathril|krenko|omnath|tatyova|aesi|gitrog|henzie|issin|jetmir|wulfgar/i, bonus: 0.85 }
     ];
+
+    const SYNERGY_ENGINE_PATTERNS = [
+      { name: 'Spellslinger / Copy Engine', re: /\b(conspire|copy target|copies of|fork|reverberate|twinferno|doublecast|bonus round|thousand-year storm|swarm intelligence|veyran|storm-kiln|archmage emeritus|ral, storm conduit|fury storm|increasing vengeance|repeated reverberation)\b/i, weight: 0.22, cap: 1.1 },
+      { name: 'Ritual & Big-Mana Burst', re: /\b(mana geyser|battle hymn|jeska's will|early harvest|rude awakening|inner fire|seething song|pyretic ritual|desperate ritual|dark ritual|cabal coffers|nykthos|boundless realms|traverse the outlands|zendikar resurgent)\b/i, weight: 0.22, cap: 1.1 },
+      { name: 'Token Swarm Payoffs', re: /\b(tempt with vengeance|secure the wastes|avenger of zendikar|craterhoof|beastmaster ascension|shared animosity|purphoros|impact tremors|parallel lives|doubling season|anointed procession|mondrak|ojer taq|krenko|scute swarm)\b/i, weight: 0.20, cap: 1.0 },
+      { name: 'Aristocrats & Sacrifice Loops', re: /\b(ashnod's altar|phyrexian altar|warren soultrader|blood artist|zulaport cutthroat|pitiless plunderer|grave pact|dictate of erebos|viscera seer|carrion feeder|yawgmoth|bastion of remembrance)\b/i, weight: 0.22, cap: 1.1 },
+      { name: 'ETB / Blink & Value Multipliers', re: /\b(panharmonicon|teleportation circle|conjurer's closet|ephemerate|ghostway|eerie interlude|roaming throne|virtue of knowledge|yarok|brago|displacer kitten)\b/i, weight: 0.22, cap: 1.0 }
+    ];
+
 
      async function syncLiveGameChangersList() {
        try {
@@ -4779,6 +4816,34 @@ function renderPodsHtml(pods, isAdminPreview = false) {
       } else if (gc === 0 && cmb === 0 && xt === 0 && tut === 0 && fm === 0) {
         bracket = 1; bracketLabel = 'Bracket 1 · Exhibition';
       }
+      let synergyBonus = 0;
+      const detectedEngines = [];
+      (SYNERGY_ENGINE_PATTERNS || []).forEach(function(pat) {
+        let hits = 0;
+        cards.forEach(function(item) {
+          if (pat.re.test(item.name)) hits += item.qty;
+        });
+        if (hits >= 2) {
+          const pts = Math.min(pat.cap, Math.round(hits * pat.weight * 100) / 100);
+          synergyBonus += pts;
+          detectedEngines.push(pat.name + ' (' + hits + ')');
+        }
+      });
+      synergyBonus = Math.min(1.8, Math.round(synergyBonus * 10) / 10);
+
+      // Calibrated Power Score (1-10): balances cEDH staples with true synergy & engine density
+      const rawScore = 3.1 + cmdBonus + synergyBonus + (gc * 0.72) + (cmb * 0.85) + (xt * 0.45) +
+        (tut * 0.34) + (fm * 0.36) + (mld * 0.95) + Math.min(interactionCount * 0.12, 1.35);
+      const power10 = Math.max(1, Math.min(10, Math.round(rawScore * 10) / 10));
+
+      return {
+        totalCards: totalCards, bracket: bracket, bracketLabel: bracketLabel, power10: power10,
+        gcCount: gc, tutorCount: tut, fastManaCount: fm, interactionCount: interactionCount,
+        cmdBonus: cmdBonus, synergyBonus: synergyBonus, detectedEngines: detectedEngines,
+        foundGameChangers: foundGameChangers, foundTutors: foundTutors,
+        foundFastMana: foundFastMana, foundMLD: foundMLD,
+        foundExtraTurns: foundExtraTurns, foundCombos: foundCombos
+      };
 
 
 
@@ -5058,7 +5123,18 @@ function renderPodsHtml(pods, isAdminPreview = false) {
       const supportNote = ' pairs <strong>' + base.interactionCount + ' interaction</strong> spells with <strong>' +
         (base.drawCount || 0) + ' card draw</strong> and <strong>' + (base.rampCount || 0) + ' ramp</strong> sources for a <strong>' + base.power10 + '/10</strong> rating.';
 
-      return reasons.join('') + '.' + curveNote + supportNote;
+      const engineNote = (base.detectedEngines && base.detectedEngines.length)
+        ? ' Detected synergy packages: <strong>' + base.detectedEngines.map(esc).join(', ') + '</strong> (+' + (base.synergyBonus || 0) + ' synergy power).'
+        : '';
+
+      const curveNote = base.avgCmc > 0
+        ? ' Its <strong>' + base.avgCmc + ' Avg CMC</strong> curve across <strong>' + (base.landCount || 0) + ' lands</strong>'
+        : ' Its card mix';
+      const supportNote = ' pairs <strong>' + base.interactionCount + ' interaction</strong> spells with <strong>' +
+        (base.drawCount || 0) + ' card draw</strong> and <strong>' + (base.rampCount || 0) + ' ramp</strong> sources for a <strong>' + base.power10 + '/10</strong> rating.';
+
+      return reasons.join('') + '.' + engineNote + curveNote + supportNote;
+
     }
 
     async function openDeepDeckAnalysisModal(ownerKey, deckId) {
@@ -5076,6 +5152,29 @@ function renderPodsHtml(pods, isAdminPreview = false) {
         body.innerHTML = '<p class="muted">Paste the deck\'s .txt or .csv card list in your Deck Vault to unlock full Scryfall mana base simulation, pip demand, and sample hands.</p>';
         return;
       }
+	  const scoreMethodologyHtml =
+        '<div style="background:var(--surface2);border:1px solid var(--border);border-radius:10px;padding:0.85rem;margin-bottom:0.85rem">' +
+          '<strong style="display:block;margin-bottom:0.45rem;color:var(--accent)">📐 How Your Deep Analysis Scores Are Calculated</strong>' +
+          '<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:0.55rem;font-size:0.8rem;line-height:1.45">' +
+            '<div style="background:var(--surface);border:1px solid var(--border);border-radius:8px;padding:0.55rem">' +
+              '<strong style="color:#5b9fd4">🔵 Overall (' + overall100 + '/100)</strong>' +
+              '<div class="muted">Weighted blend: <strong>40% Power</strong> (' + pwr100 + '), <strong>30% Mana Health</strong> (' + manaHealth100 + '), and <strong>30% Deck Health</strong> (' + deckHealth100 + ').</div>' +
+            '</div>' +
+            '<div style="background:var(--surface);border:1px solid var(--border);border-radius:8px;padding:0.55rem">' +
+              '<strong style="color:#e89b6c">🟠 Power (' + pwr100 + '/100 · ' + base.power10 + '/10)</strong>' +
+              '<div class="muted">Starts at 3.1 base + Commander ceiling (+' + (base.cmdBonus || 0) + ') + Synergy engines (+' + (base.synergyBonus || 0) + ') + Game Changers (' + base.gcCount + '), Combos (' + (base.foundCombos ? base.foundCombos.length : 0) + '), Tutors (' + base.tutorCount + '), Fast Mana (' + base.fastManaCount + '), &amp; Interaction (' + base.interactionCount + ').</div>' +
+            '</div>' +
+            '<div style="background:var(--surface);border:1px solid var(--border);border-radius:8px;padding:0.55rem">' +
+              '<strong style="color:#4ade80">🟢 Mana Health (' + manaHealth100 + '/100)</strong>' +
+              '<div class="muted">Evaluates land count (<strong>' + (base.landCount || 0) + ' lands</strong> vs. 36 ideal; −' + landPenalty + ' pts variance) and WUBRG color pip balance vs. colored land sources (−' + pipMismatchPenalty + ' pts mismatch penalty).</div>' +
+            '</div>' +
+            '<div style="background:var(--surface);border:1px solid var(--border);border-radius:8px;padding:0.55rem">' +
+              '<strong style="color:#a78bfa">🟣 Deck Health (' + deckHealth100 + '/100)</strong>' +
+              '<div class="muted">Measures Commander fundamentals: <strong>Ramp</strong> (' + Math.round(rampPts) + '/30 pts), <strong>Card Draw</strong> (' + Math.round(drawPts) + '/30 pts), <strong>Spot Interaction</strong> (' + Math.round(intPts) + '/25 pts), and <strong>Board Wipes</strong> (' + Math.round(wipePts) + '/15 pts).</div>' +
+            '</div>' +
+          '</div>' +
+        '</div>';
+
 	  body.innerHTML = '<p class="muted">⏳ Analyzing card data &amp; simulating mana base via Scryfall...</p>';
       const base = deck.stats && deck.stats.avgCmc
         ? deck.stats
