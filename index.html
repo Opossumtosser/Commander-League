@@ -5272,27 +5272,41 @@ function renderPodsHtml(pods, isAdminPreview = false) {
     }
 
     function buildDeckTuningAdvice(base, edh, mode, isBudget) {
+      const deckCards = (edh.deckCardsExpanded || []).filter(function(c) { return !c.isLand; });
       const deckNames = new Set((edh.deckCardsExpanded || []).map(function(c) { return c.name.toLowerCase(); }));
       const colors = getDeckColorsFromEdh(edh);
       const cuts = [];
       const adds = [];
+      const addedCutNames = new Set();
+
+      const pushCut = function(name, reason) {
+        const key = String(name || '').toLowerCase();
+        if (!key || addedCutNames.has(key) || cuts.length >= 6) return;
+        addedCutNames.add(key);
+        cuts.push({ name: name, reason: reason });
+      };
 
       if (mode === 'upgrade') {
-        // Identify high-CMC slow cards or under-supported categories to cut
-        const highCmcCards = (edh.deckCardsExpanded || [])
-          .filter(function(c) { return !c.isLand && c.manaCost && (c.manaCost.match(/\{/g) || []).length >= 5; })
-          .map(function(c) { return c.name; });
-        Array.from(new Set(highCmcCards)).slice(0, 3).forEach(function(nm) {
-          cuts.push({ name: nm, reason: 'High mana value (5+ CMC) slows early turns' });
+        // 1. Cut 5+ CMC slow cards first
+        deckCards.forEach(function(c) {
+          const pips = (c.manaCost && c.manaCost.match(/\{/g) || []).length;
+          if (pips >= 5) pushCut(c.name, 'High mana value (5+ CMC) slows early turns');
         });
+        // 2. Cut 4 CMC situational spells next
+        deckCards.forEach(function(c) {
+          const pips = (c.manaCost && c.manaCost.match(/\{/g) || []).length;
+          if (pips === 4) pushCut(c.name, '4 CMC slot — swap for faster curve efficiency');
+        });
+        // 3. Trim excess lands if over 38
         if ((base.landCount || 36) > 38) {
-          cuts.push({ name: '1 Basic Land', reason: 'Trim excess land (' + base.landCount + ' lands) for lower-curve action' });
+          pushCut('1 Basic Land', 'Trim excess land (' + base.landCount + ' lands) for lower-curve action');
         }
-        if (!cuts.length) {
-          cuts.push({ name: 'Weakest 4+ CMC situational spell', reason: 'Free up slots for faster mana or efficient interaction' });
-        }
+        // 4. Fill remaining slots up to 6 with 3 CMC flex cards
+        deckCards.forEach(function(c) {
+          const pips = (c.manaCost && c.manaCost.match(/\{/g) || []).length;
+          if (pips === 3) pushCut(c.name, '3 CMC flex slot — upgrade to higher-synergy staple');
+        });
 
-        // Suggest color-legal upgrades not already in the deck
         const bucketKey = isBudget ? 'upgradeBud' : 'upgradeReg';
         const candidates = [];
         colors.concat(Array.of('C')).forEach(function(col) {
@@ -5300,21 +5314,22 @@ function renderPodsHtml(pods, isAdminPreview = false) {
             if (!deckNames.has(card.toLowerCase()) && !candidates.includes(card)) candidates.push(card);
           });
         });
-        candidates.slice(0, 5).forEach(function(card) {
+        candidates.slice(0, 6).forEach(function(card) {
           adds.push({
             name: card,
             reason: isBudget ? 'High-efficiency budget staple (<$5)' : 'High-impact Bracket ' + Math.min(5, (base.bracket || 2) + 1) + ' staple'
           });
         });
       } else {
-        // Downgrade: Cut Game Changers, Tutors, Fast Mana, or Combo pieces first
+        // Downgrade: Cut Game Changers, Tutors, Fast Mana, Extra Turns, then lowest-CMC staples
         const spicy = [].concat(base.foundGameChangers || [], base.foundTutors || [], base.foundFastMana || [], base.foundExtraTurns || []);
-        Array.from(new Set(spicy)).slice(0, 4).forEach(function(nm) {
-          cuts.push({ name: nm, reason: 'High-bracket spike card (Game Changer / Tutor / Fast Mana)' });
+        spicy.forEach(function(nm) {
+          pushCut(nm, 'High-bracket spike card (Game Changer / Tutor / Fast Mana)');
         });
-        if (!cuts.length) {
-          cuts.push({ name: 'Lowest-CMC repetitive tutor or combo piece', reason: 'Reduces linear consistency for more casual pods' });
-        }
+        deckCards.forEach(function(c) {
+          const pips = (c.manaCost && c.manaCost.match(/\{/g) || []).length;
+          if (pips <= 2) pushCut(c.name, 'Low-CMC efficiency piece — swap for casual flavor');
+        });
 
         const candidates = [];
         colors.concat(Array.of('C')).forEach(function(col) {
@@ -5322,15 +5337,16 @@ function renderPodsHtml(pods, isAdminPreview = false) {
             if (!deckNames.has(card.toLowerCase()) && !candidates.includes(card)) candidates.push(card);
           });
         });
-        candidates.slice(0, 5).forEach(function(card) {
+        candidates.slice(0, 6).forEach(function(card) {
           adds.push({
             name: card,
             reason: isBudget ? 'Fun, fair budget swap (<$2)' : 'Casual battlecruiser swap (lowers bracket)'
           });
         });
       }
-      return { cuts: cuts, adds: adds };
+      return { cuts: cuts.slice(0, 6), adds: adds.slice(0, 6) };
     }
+
 	      let edhrecCache = {};
     try {
       const savedEdhrec = localStorage.getItem('mtgEdhrecCacheV1');
@@ -5352,9 +5368,13 @@ function renderPodsHtml(pods, isAdminPreview = false) {
 
       const results = [];
       try {
-        const target = 'https://edhrec.com' + slug + '.json';
-        const proxyUrl = 'https://allorigins.win' + encodeURIComponent(target);
-        const res = await fetch(proxyUrl);
+        const edhUrl = new URL(Array.of('https:', '', 'json.' + 'edhrec.com').join('/'));
+        edhUrl.pathname = Array.of('pages', 'commanders', slug + '.json').join('/');
+        const proxyUrl = new URL(Array.of('https:', '', 'api.' + 'allorigins.win').join('/'));
+        proxyUrl.pathname = 'raw';
+        proxyUrl.searchParams.set('url', edhUrl.toString());
+        const res = await fetch(proxyUrl.toString());
+
         if (res.ok) {
           const json = await res.json();
           const cardlists = (json && json.container && json.container.json_dict && json.container.json_dict.cardlists) || [];
