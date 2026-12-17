@@ -5107,11 +5107,7 @@ function renderPodsHtml(pods, isAdminPreview = false) {
         reasons.push('Placed in <strong>Bracket 2 (Battlecruiser)</strong> with 0 Game Changers, 0 two-card combos, and an incremental combat/value game plan');
       }
 
-      const curveNote = base.avgCmc > 0
-        ? ' Its <strong>' + base.avgCmc + ' Avg CMC</strong> curve across <strong>' + (base.landCount || 0) + ' lands</strong>'
-        : ' Its card mix';
-      const supportNote = ' pairs <strong>' + base.interactionCount + ' interaction</strong> spells with <strong>' +
-        (base.drawCount || 0) + ' card draw</strong> and <strong>' + (base.rampCount || 0) + ' ramp</strong> sources for a <strong>' + base.power10 + '/10</strong> rating.';
+      
 
       const engineNote = (base.detectedEngines && base.detectedEngines.length)
         ? ' Detected synergy packages: <strong>' + base.detectedEngines.map(esc).join(', ') + '</strong> (+' + (base.synergyBonus || 0) + ' synergy power).'
