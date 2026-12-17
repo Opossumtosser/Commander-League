@@ -5101,8 +5101,9 @@ function renderPodsHtml(pods, isAdminPreview = false) {
 
       const pipDemand = { W: 0, U: 0, B: 0, R: 0, G: 0 };
       const landSources = { W: 0, U: 0, B: 0, R: 0, G: 0 };
-      const permCurve =;
-      const spellCurve =;
+      const permCurve = Array(9).fill(0);
+      const spellCurve = Array(9).fill(0);
+
       const rampBuckets = { fastMana: [], dorks: [], rocks: [], landRamp: [], enchantments: [] };
       const deckCardsExpanded = [];
       let totalPips = 0, totalColoredLands = 0;
