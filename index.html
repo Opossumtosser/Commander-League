@@ -5044,14 +5044,7 @@ function renderPodsHtml(pods, isAdminPreview = false) {
       const entries = splitDecklistEntries(rawText);
       const totalCards = entries.reduce(function(sum, e) { return sum + e.qty; }, 0);
       if (!entries.length) return baseStats;
-
-      const cardMap = await fetchScryfallCardsBatch(entries);
-
-      
-
-     
-
-      if (!entries.length) return baseStats;
+ 
 
       const cardMap = await fetchScryfallCardsBatch(entries);     
       const curve = Array.of(0, 0, 0, 0, 0, 0, 0); // 0, 1, 2, 3, 4, 5, 6+
