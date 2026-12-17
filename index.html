@@ -5938,22 +5938,26 @@ function renderPodsHtml(pods, isAdminPreview = false) {
         const profile = data.playerProfiles[currentDeckUser];
         loggedOut.classList.add('hidden');
         loggedIn.classList.remove('hidden');
-        document.getElementById('deckVaultOwnerName').textContent = profile.displayName;
+        const ownerSpan = document.getElementById('deckVaultOwnerName');
+        if (ownerSpan) ownerSpan.textContent = profile.displayName;
 
-      const myGrid = document.getElementById('mySavedDecksGrid');
-      if (myGrid) {
-        myGrid.innerHTML = '';
-        if (myDecks.length) {
-          myDecks.forEach(function(d) {
-            myGrid.appendChild(buildDeckCardHtml(currentDeckUser, prof.displayName, d, true));
-          });
-        } else {
-          myGrid.innerHTML = '<p class="muted">No decks saved yet. Register your first deck above!</p>';
+        const myGrid = document.getElementById('mySavedDecksGrid');
+        if (myGrid) {
+          myGrid.innerHTML = '';
+          const myDecks = Array.isArray(profile.decks) ? profile.decks : [];
+          if (myDecks.length) {
+            myDecks.forEach(function(d) {
+              myGrid.appendChild(buildDeckCardHtml(currentDeckUser, profile.displayName, d, true));
+            });
+          } else {
+            myGrid.innerHTML = '<p class="muted">No decks saved yet. Register your first deck above!</p>';
+          }
         }
+      } else {
+        loggedOut.classList.remove('hidden');
+        loggedIn.classList.add('hidden');
       }
 
-
-      const publicGrid = document.getElementById('publicDecksGrid');
       const showcase = document.getElementById('leagueDecksShowcase');
       if (showcase) {
         showcase.innerHTML = '';
@@ -5972,13 +5976,11 @@ function renderPodsHtml(pods, isAdminPreview = false) {
         }
       }
 
-
-     
-
-	  renderGameChangersReferenceGrid();	
-	  renderDeckMatchupExplorer();
-	  renderLeagueColorMeta();
+      renderGameChangersReferenceGrid();
+      renderDeckMatchupExplorer();
+      renderLeagueColorMeta();
     }
+
     function openWelcomeGate() {
       const ov = document.getElementById('welcomeOverlay');
       if (!ov) return;
