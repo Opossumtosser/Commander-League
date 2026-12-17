@@ -5096,18 +5096,13 @@ function renderPodsHtml(pods, isAdminPreview = false) {
 
     // ========== DEEP DECK ANALYZER (PIP DEMAND, LAND SOURCES, RAMP & OPENING HAND) ==========
     async function computeFullEdhCheckProfile(rawText, commanderName, baseStats) {
-      const lines = (rawText || '').split(/\r?\n/).map(function(l) { return l.trim(); }).filter(Boolean);
-      
       const entries = splitDecklistEntries(rawText);
-      const totalCards = entries.reduce(function(sum, e) { return sum + e.qty; }, 0);
-
-        const m = cleaned.match(/^(\d+)x?\s+([^(#\n\r]+)/i);
-        const qty = m ? parseInt(m.at(1)) : 1;
-        const name = (m ? m.at(2) : cleaned).replace(/\*[A-Z]+\*/g, '').trim();
-        if (name) entries.push({ qty: qty, name: name });
-      
-
       const cardMap = await fetchScryfallCardsBatch(entries);
+
+      const pipDemand = { W: 0, U: 0, B: 0, R: 0, G: 0 };
+      const landSources = { W: 0, U: 0, B: 0, R: 0, G: 0 };
+      const permCurve =;
+      const spellCurve =;
 
          
 
