@@ -4847,17 +4847,7 @@ function renderPodsHtml(pods, isAdminPreview = false) {
 
 
 
-      const rawScore = 2.7 + cmdBonus + (gc * 0.75) + (cmb * 0.85) + (xt * 0.45) +
-        (tut * 0.35) + (fm * 0.38) + (mld * 0.95) + Math.min(interactionCount * 0.12, 1.2);
-      const power10 = Math.max(1, Math.min(10, Math.round(rawScore * 10) / 10));
-
-      return {
-        totalCards: totalCards, bracket: bracket, bracketLabel: bracketLabel, power10: power10,
-        gcCount: gc, tutorCount: tut, fastManaCount: fm, interactionCount: interactionCount,
-        foundGameChangers: foundGameChangers, foundTutors: foundTutors,
-        foundFastMana: foundFastMana, foundMLD: foundMLD,
-        foundExtraTurns: foundExtraTurns, foundCombos: foundCombos
-      };
+     
     }
     let scryCollectionCache = {};
     try {
