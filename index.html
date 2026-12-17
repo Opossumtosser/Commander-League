@@ -565,6 +565,42 @@
 
 		
     }
+	    /* ADMIN COLLAPSIBLE DROPDOWN CARDS */
+    details.admin-accordion { padding: 0; overflow: hidden; }
+    details.admin-accordion > summary {
+      list-style: none;
+      cursor: pointer;
+      padding: 1rem 1.25rem;
+      font-size: 1.12rem;
+      font-weight: 700;
+      color: var(--accent);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      user-select: none;
+    }
+    details.admin-accordion > summary::-webkit-details-marker { display: none; }
+    details.admin-accordion > summary::after {
+      content: '▼';
+      font-size: 0.8rem;
+      color: var(--text-muted);
+      transition: transform 0.2s ease;
+    }
+    details.admin-accordion[open] > summary::after { transform: rotate(180deg); }
+    details.admin-accordion[open] > summary { border-bottom: 1px solid var(--border); }
+    .admin-acc-body { padding: 1.15rem 1.25rem; }
+
+    /* RAPID BLINK FOR PUBLISH TABLES BUTTON */
+    @keyframes rapidPublishFlash {
+      0%, 100% { background: #c9a227; color: #111; box-shadow: 0 0 18px rgba(201, 162, 39, 0.9); transform: scale(1.03); }
+      50%      { background: #242433; color: #e0b83a; box-shadow: 0 0 4px rgba(201, 162, 39, 0.2); transform: scale(1); }
+    }
+    .btn-publish-urgent {
+      border: 2px solid #ffe066 !important;
+      font-weight: 800 !important;
+      animation: rapidPublishFlash 0.65s ease-in-out infinite !important;
+    }
+
   </style>
 
 </head>
@@ -1272,393 +1308,183 @@
       </div>
 
 
-      <div id="adminPanel" class="hidden">
-        <div class="card">
-          <h2>League Title, Season & Week</h2>
-          <div class="form-group">
-            <label>League Page Title (shown in header)</label>
-            <input type="text" id="adminLeagueTitle" placeholder="Commander League">
-          </div>
-          <div class="admin-grid">
+           <div id="adminPanel" class="hidden">
+        <details class="card admin-accordion">
+          <summary>📅 League Title, Season &amp; Week</summary>
+          <div class="admin-acc-body">
             <div class="form-group">
-              <label>Season Name</label>
-              <input type="text" id="adminSeason">
+              <label>League Page Title (shown in header)</label>
+              <input type="text" id="adminLeagueTitle" placeholder="Commander League">
             </div>
-            <div class="form-group">
-              <label>Season Start Date (auto-calculates week)</label>
-              <input type="date" id="adminStartDate">
-            </div>
-          </div>
-          <div class="admin-grid">
-            <div class="form-group">
-              <label>Season End Date</label>
-              <input type="date" id="adminEndDate">
-            </div>
-            <div class="form-group">
-              <label>Current Week (1–6)</label>
-              <input type="number" id="adminWeek" min="1" max="6">
-            </div>
-          </div>
-          <div class="form-group">
-            <label style="display:flex;align-items:center;gap:0.5rem;color:var(--text);cursor:pointer">
-              <input type="checkbox" id="adminAutoWeekLock" style="width:auto">
-              Lock manual week number (do not auto-overwrite from Start Date)
-            </label>
-          </div>
-          <div class="form-group">
-            <label style="display:flex;align-items:center;gap:0.5rem;color:var(--text);cursor:pointer">
-              <input type="checkbox" id="adminAutoResetEnabled" style="width:auto">
-              Auto-reset points, votes, attendance &amp; pod history the day after Season End Date
-            </label>
-          </div>
-          <div class="form-group">
-            <label>Postpone weeks (holidays, etc.)</label>
-            <div class="flex" id="adminPostponeWeeks"></div>
-            <p class="muted mt-1">Checked weeks pause league week progression so a postponed week does not skip ahead.</p>
-          </div>
-		            <div class="admin-grid">
-            <div class="form-group">
-              <label>Current Season Champion Badge Preset</label>
-              <select id="adminSeasonBadgePreset" onchange="applySeasonBadgePreset(this.value)">
-                <option value="">-- Choose Theme Badge or Custom --</option>
-                <option value="🎅|Santa Season Champion">🎅 Santa Season Champion</option>
-                <option value="❄️|Winter Wonderland Champion">❄️ Winter Wonderland Champion</option>
-                <option value="💘|Valentine's Brawl Champion">💘 Valentine's Brawl Champion</option>
-                <option value="🍀|Luck of the Draw Champion">🍀 Luck of the Draw Champion</option>
-                <option value="🌸|Spring Bloom Champion">🌸 Spring Bloom Champion</option>
-                <option value="☀️|Summer Showdown Champion">☀️ Summer Showdown Champion</option>
-                <option value="🎃|Spooky Season Champion">🎃 Spooky Season Champion</option>
-                <option value="🦃|Harvest Feast Champion">🦃 Harvest Feast Champion</option>
-                <option value="🐉|Tribal Warfare Champion">🐉 Tribal Warfare Champion</option>
-                <option value="⚙️|Artifact Mastery Champion">⚙️ Artifact Mastery Champion</option>
-                <option value="Planeswalker|Planeswalkers Unite Champion">🔥 Planeswalkers Unite Champion</option>
-                <option value="💰|Budget Brews Champion">💰 Budget Brews Champion</option>
-				<option value="🧙‍♂️|Archmage Champion">🧙‍♂️ Archmage Champion</option>
-				<option value="🧛|Innistrad Night Champion">🧛 Innistrad Night Champion</option>
-				<option value="🏴‍☠️|Pirate Plunder Champion">🏴‍☠️ Pirate Plunder Champion</option>
-				<option value="🤖|Phyrexian Compleat Champion">🤖 Phyrexian Compleat Champion</option>
-				<option value="🎲|Chaos Draft Champion">🎲 Chaos Draft Champion</option>
-
-              </select>
-            </div>
-            <div class="form-group">
-              <label>Active Season Champion Badge (Icon + Title)</label>
-              <div class="flex" style="flex-wrap:nowrap">
-                <input type="text" id="adminSeasonBadgeIcon" placeholder="🎅" maxlength="6" style="width:68px;text-align:center">
-                <input type="text" id="adminSeasonBadgeTitle" placeholder="e.g., Santa Season Champion" maxlength="55">
-              </div>
-            </div>
-          </div>
-
-          <div class="flex mt-1" style="margin-bottom:0.75rem">
-            <button type="button" class="btn btn-primary" onclick="saveMeta()">Save Meta</button>
-            <button type="button" class="btn" onclick="recalcWeekFromDate()">Recalculate Week from Start Date</button>
-            <button type="button" class="btn" style="border-color:var(--accent);color:var(--accent)" onclick="crownCurrentSeasonChampion()">🏆 Crown #1 Season Champion</button>
-          </div>
-
-          
-          <div style="margin-top:1.1rem;padding-top:1rem;border-top:1px solid var(--border)">
-            <h3 style="margin-bottom:0.25rem">📅 Upcoming Season Themes Queue</h3>
-            <p class="muted" style="font-size:0.84rem;margin-bottom:0.65rem">Queue up future seasons with their champion badges and dates, then click <strong>Activate</strong> when you're ready to start that season.</p>
             <div class="admin-grid">
               <div class="form-group">
-                <label>Queued Season Name</label>
-                <input type="text" id="queueSeasonName" placeholder="e.g., Season 2 – Tribal Warfare">
+                <label>Season Name</label>
+                <input type="text" id="adminSeason">
               </div>
               <div class="form-group">
-                <label>Champion Badge (Icon + Title)</label>
+                <label>Season Start Date (auto-calculates week)</label>
+                <input type="date" id="adminStartDate">
+              </div>
+            </div>
+            <div class="admin-grid">
+              <div class="form-group">
+                <label>Season End Date</label>
+                <input type="date" id="adminEndDate">
+              </div>
+              <div class="form-group">
+                <label>Current Week (1–6)</label>
+                <input type="number" id="adminWeek" min="1" max="6">
+              </div>
+            </div>
+            <div class="form-group">
+              <label style="display:flex;align-items:center;gap:0.5rem;color:var(--text);cursor:pointer">
+                <input type="checkbox" id="adminAutoWeekLock" style="width:auto">
+                Lock manual week number (do not auto-overwrite from Start Date)
+              </label>
+            </div>
+            <div class="form-group">
+              <label style="display:flex;align-items:center;gap:0.5rem;color:var(--text);cursor:pointer">
+                <input type="checkbox" id="adminAutoResetEnabled" style="width:auto">
+                Auto-reset points, votes, attendance &amp; pod history the day after Season End Date
+              </label>
+            </div>
+            <div class="form-group">
+              <label>Postpone weeks (holidays, etc.)</label>
+              <div class="flex" id="adminPostponeWeeks"></div>
+              <p class="muted mt-1">Checked weeks pause league week progression so a postponed week does not skip ahead.</p>
+            </div>
+            <div class="admin-grid">
+              <div class="form-group">
+                <label>Current Season Champion Badge Preset</label>
+                <select id="adminSeasonBadgePreset" onchange="applySeasonBadgePreset(this.value)">
+                  <option value="">-- Choose Theme Badge or Custom --</option>
+                  <option value="🎅|Santa Season Champion">🎅 Santa Season Champion</option>
+                  <option value="❄️|Winter Wonderland Champion">❄️ Winter Wonderland Champion</option>
+                  <option value="💘|Valentine's Brawl Champion">💘 Valentine's Brawl Champion</option>
+                  <option value="🍀|Luck of the Draw Champion">🍀 Luck of the Draw Champion</option>
+                  <option value="🌸|Spring Bloom Champion">🌸 Spring Bloom Champion</option>
+                  <option value="☀️|Summer Showdown Champion">☀️ Summer Showdown Champion</option>
+                  <option value="🎃|Spooky Season Champion">🎃 Spooky Season Champion</option>
+                  <option value="🦃|Harvest Feast Champion">🦃 Harvest Feast Champion</option>
+                  <option value="🐉|Tribal Warfare Champion">🐉 Tribal Warfare Champion</option>
+                  <option value="⚙️|Artifact Mastery Champion">⚙️ Artifact Mastery Champion</option>
+                  <option value="🔥|Planeswalkers Unite Champion">🔥 Planeswalkers Unite Champion</option>
+                  <option value="💰|Budget Brews Champion">💰 Budget Brews Champion</option>
+                  <option value="🧙‍♂️|Archmage Champion">🧙‍♂️ Archmage Champion</option>
+                  <option value="🧛|Innistrad Night Champion">🧛 Innistrad Night Champion</option>
+                  <option value="🏴‍☠️|Pirate Plunder Champion">🏴‍☠️ Pirate Plunder Champion</option>
+                  <option value="🤖|Phyrexian Compleat Champion">🤖 Phyrexian Compleat Champion</option>
+                  <option value="🎲|Chaos Draft Champion">🎲 Chaos Draft Champion</option>
+                </select>
+              </div>
+              <div class="form-group">
+                <label>Active Season Champion Badge (Icon + Title)</label>
                 <div class="flex" style="flex-wrap:nowrap">
-                  <input type="text" id="queueBadgeIcon" placeholder="🐉" maxlength="6" style="width:68px;text-align:center">
-                  <input type="text" id="queueBadgeTitle" placeholder="e.g., Tribal Warfare Champion" maxlength="55">
+                  <input type="text" id="adminSeasonBadgeIcon" placeholder="🎅" maxlength="6" style="width:68px;text-align:center">
+                  <input type="text" id="adminSeasonBadgeTitle" placeholder="e.g., Santa Season Champion" maxlength="55">
                 </div>
               </div>
             </div>
-            <div class="admin-grid">
+            <div class="flex mt-1" style="margin-bottom:0.75rem">
+              <button type="button" class="btn btn-primary" onclick="saveMeta()">Save Meta</button>
+              <button type="button" class="btn" onclick="recalcWeekFromDate()">Recalculate Week from Start Date</button>
+              <button type="button" class="btn" style="border-color:var(--accent);color:var(--accent)" onclick="crownCurrentSeasonChampion()">🏆 Crown #1 Season Champion</button>
+            </div>
+            <div style="margin-top:1.1rem;padding-top:1rem;border-top:1px solid var(--border)">
+              <h3 style="margin-bottom:0.25rem">📅 Upcoming Season Themes Queue</h3>
+              <p class="muted" style="font-size:0.84rem;margin-bottom:0.65rem">Queue up future seasons with their champion badges and dates, then click <strong>Activate</strong> when you're ready to start that season.</p>
+              <div class="admin-grid">
+                <div class="form-group">
+                  <label>Queued Season Name</label>
+                  <input type="text" id="queueSeasonName" placeholder="e.g., Season 2 – Tribal Warfare">
+                </div>
+                <div class="form-group">
+                  <label>Champion Badge (Icon + Title)</label>
+                  <div class="flex" style="flex-wrap:nowrap">
+                    <input type="text" id="queueBadgeIcon" placeholder="🐉" maxlength="6" style="width:68px;text-align:center">
+                    <input type="text" id="queueBadgeTitle" placeholder="e.g., Tribal Warfare Champion" maxlength="55">
+                  </div>
+                </div>
+              </div>
+              <div class="admin-grid">
+                <div class="form-group">
+                  <label>Start Date (optional)</label>
+                  <input type="date" id="queueStartDate">
+                </div>
+                <div class="form-group">
+                  <label>End Date (optional)</label>
+                  <input type="date" id="queueEndDate">
+                </div>
+              </div>
+              <button type="button" class="btn btn-sm btn-primary" onclick="addQueuedSeason()">+ Add to Season Queue</button>
+              <div id="adminSeasonQueueList" class="mt-2"></div>
+            </div>
+          </div>
+        </details>
+
+        <details class="card admin-accordion">
+          <summary>🏛️ Commander Council Assignments</summary>
+          <div class="admin-acc-body">
+            <p class="muted">Assign league members to the 3 Council roles. Displays on the Home page and adds a role badge to their account when they sign in.</p>
+            <div class="admin-grid mt-1">
               <div class="form-group">
-                <label>Start Date (optional)</label>
-                <input type="date" id="queueStartDate">
+                <label>👑 President / CEO &amp; Head Judge</label>
+                <select id="adminCouncilPresident"></select>
               </div>
               <div class="form-group">
-                <label>End Date (optional)</label>
-                <input type="date" id="queueEndDate">
+                <label>💰 Treasurer</label>
+                <select id="adminCouncilTreasurer"></select>
               </div>
             </div>
-            <button type="button" class="btn btn-sm btn-primary" onclick="addQueuedSeason()">+ Add to Season Queue</button>
-            <div id="adminSeasonQueueList" class="mt-2"></div>
-          </div>
-
-          <button class="btn btn-primary" onclick="saveMeta()">Save Meta</button>
-          <button class="btn mt-1" onclick="recalcWeekFromDate()">Recalculate Week from Start Date</button>
-        </div>
-		
-		<div class="card">
-          <h2>🏛️ Commander Council Assignments</h2>
-          <p class="muted">Assign league members to the 3 Council roles. Displays on the Home page and adds a role badge to their account when they sign in.</p>
-          <div class="admin-grid mt-1">
             <div class="form-group">
-              <label>👑 President / CEO &amp; Head Judge</label>
-              <select id="adminCouncilPresident"></select>
+              <label>🛡️ VP of Community &amp; Challenges</label>
+              <select id="adminCouncilCommunity" style="max-width:440px"></select>
             </div>
+            <button class="btn btn-primary" onclick="saveCommanderCouncil()">Save Council Roles</button>
+          </div>
+        </details>
+
+        <details class="card admin-accordion">
+          <summary>📜 Full League Rules Page</summary>
+          <div class="admin-acc-body">
+            <p class="muted">Everything entered here displays in full on the dedicated Rules tab.</p>
             <div class="form-group">
-              <label>💰 Treasurer</label>
-              <select id="adminCouncilTreasurer"></select>
+              <textarea id="adminFullRulesText" rows="10" placeholder="Enter your full Commander League rules here..."></textarea>
             </div>
+            <button class="btn btn-primary" onclick="saveFullRules()">Save Rules</button>
           </div>
-          <div class="form-group">
-            <label>🛡️ VP of Community &amp; Challenges</label>
-            <select id="adminCouncilCommunity" style="max-width:440px"></select>
-          </div>
-          <button class="btn btn-primary" onclick="saveCommanderCouncil()">Save Council Roles</button>
-        </div>
+        </details>
 
-          <h2>📜 Full League Rules Page</h2>
-          <p class="muted">Everything entered here displays in full on the dedicated Rules tab.</p>
-          <div class="form-group">
-            <textarea id="adminFullRulesText" rows="10" placeholder="Enter your full Commander League rules here..."></textarea>
-          </div>
-          <button class="btn btn-primary" onclick="saveFullRules()">Save Rules</button>
-        </div>
-        <div class="card">
-               
-          <h2>📝 Season Score Sheet Template Editor</h2>
-          <p class="muted">Edit rows directly, add rows to any category, or paste/upload a new season's score sheet text to auto-fill all rows.</p>
-
-         
-          <div style="background:var(--surface2);border:1px solid var(--border);border-radius:8px;padding:0.75rem;margin-bottom:0.85rem">
-            <label style="color:var(--text);font-weight:600">📄 Quick Import From Word / PDF Text or .txt File</label>
-            <p class="muted" style="font-size:0.8rem;margin-bottom:0.4rem">Copy your table text from Word/PDF and paste below (or choose a .txt/.csv file), then click <strong>Auto-Fill Rows</strong>.</p>
-            <input type="file" accept=".txt,.csv,.tsv" onchange="importScoreSheetFromFile(event)" style="margin-bottom:0.5rem">
-            <textarea id="scoreSheetPasteImportBox" rows="4" placeholder="Paste score sheet lines here (e.g., Mono, Participate In a game +1, Poly, Control Santa... +3, Challenge, Give away 5... +10, Deductions, Go infinite -X)"></textarea>
-            <button type="button" class="btn btn-sm btn-primary mt-1" onclick="parseAndFillScoreTemplate()">⚡ Auto-Fill Rows From Text</button>
-          </div>
-
-          <div id="adminScoreTemplateRows" class="mt-1"></div>
-          <div style="margin-top:0.85rem;padding-top:0.75rem;border-top:1px solid var(--border)">
-            <label style="color:var(--text);font-weight:600">🃏 Season Special Card / Emblem Image (e.g., Custom Santa Card)</label>
-            <div class="flex mt-1">
-              <input type="file" accept="image/*" onchange="uploadSeasonSpecialCard(event)" style="max-width:260px">
-              <button type="button" class="btn btn-sm btn-danger" onclick="clearSeasonSpecialCard()">Remove Card</button>
-            </div>
-            <label style="display:flex;align-items:center;gap:0.5rem;color:var(--text);cursor:pointer;margin-top:0.65rem">
-              <input type="checkbox" id="adminUsePlacementPoints" onchange="togglePlacementScoringMode(this.checked)" style="width:auto">
-              Enable +4 / +3 / +2 / +1 Placement Scoring (1st=4, 2nd=3, 3rd=2, 4th=1)
-            </label>
-          
-		   <div class="flex mt-2" style="padding-top:0.75rem;border-top:1px solid var(--border)">
-            <button type="button" class="btn btn-primary" onclick="adminSyncAllWeekSheets()">📥 Sync All Submitted Sheets</button>
-            <button type="button" class="btn" onclick="printBlankSeasonScoreSheet()">🖨️ Print Blank Score Sheet</button>
-            <button type="button" class="btn" style="border-color:var(--accent);color:var(--accent)" onclick="wrapUpLeagueNight()">🌙 Wrap Up League Night</button>
-          </div>
-
-          <div class="flex mt-2">
-            <button type="button" class="btn btn-sm" onclick="addScoreTemplateRow('mono')">+ Add Mono Row</button>
-            <button type="button" class="btn btn-sm" onclick="addScoreTemplateRow('poly')">+ Add Poly Row</button>
-            <button type="button" class="btn btn-sm" onclick="addScoreTemplateRow('challenge')">+ Add Challenge Row</button>
-            <button type="button" class="btn btn-sm" onclick="addScoreTemplateRow('deduction')">+ Add Deduction Row</button>
-          </div>
-          <div class="flex mt-1">
-            <button type="button" class="btn btn-sm btn-primary" onclick="saveScoreSheetTemplate()">Save Score Sheet Template</button>
-            <button type="button" class="btn btn-sm" onclick="resetScoreSheetToSantaPreset()">Load Santa Season Preset</button>
-          </div>
-        </div>
-
-
-        
-        <div class="card">
-          <h2>🎲 Attendance &amp; Pod Table Randomizer</h2>
-          <p class="muted">Players who check in on the Home page appear automatically for the active week. The randomizer avoids pairing repeat opponents from previous weeks.</p>
-
-          <h3 class="mt-2">Tonight's Checked-In Pool (Week <span id="adminPoolWeek">1</span>)</h3>
-          <div id="adminCheckedInPool" class="flex mt-1"></div>
-
-          <div class="flex mt-2">
-            <input type="text" id="adminManualCheckinName" list="knownPlayersList" placeholder="Add player manually" style="max-width:210px">
-            <button class="btn" onclick="adminAddCheckIn()">+ Add to Tonight</button>
-            <button class="btn" onclick="adminAddAllRosterToCheckIn()">+ Add Entire Roster</button>
-			<button class="btn" onclick="printTonightCheckedInList()">🖨️ Print Tonight's List</button>
-          </div>
-          
-
-          <div class="flex mt-2">
+        <details class="card admin-accordion" open>
+          <summary>🎲 Attendance &amp; Pod Table Randomizer</summary>
+          <div class="admin-acc-body">
+            <p class="muted">Players who check in on the Home page appear automatically for the active week. The randomizer avoids pairing repeat opponents from previous weeks.</p>
+            <h3 class="mt-2">Tonight's Checked-In Pool (Week <span id="adminPoolWeek">1</span>)</h3>
+            <div id="adminCheckedInPool" class="flex mt-1"></div>
             <div class="flex mt-2">
-            <button class="btn btn-primary" id="generateRandomBtn" onclick="generateRandomTables()">🔀 Shuffle &amp; Generate Tables (3–4/pod)</button>
-            <button class="btn" id="generateSeededBtn" onclick="generateSeededTables()">🏆 Generate Seeded Pods (By Points)</button>
-            <button class="btn" id="publishTablesBtn" onclick="togglePublishTables()">📢 Publish Tables to Home</button>
-            <button class="btn btn-danger" onclick="clearGeneratedTables()">Clear Tables</button>
-          </div>
-          <p class="muted mt-1" id="podPhaseHint"></p>
-
-
-          <p class="muted mt-1" id="adminShuffleInfo"></p>
-
-          <div id="adminTablesPreview" class="tables-grid mt-2"></div>
-
-          <h3 class="mt-2">Season Attendance Chart (W1–W6)</h3>
-          <div id="adminAttendanceChart" style="overflow-x:auto"></div>
-          <div class="flex mt-1">
-            <button class="btn btn-sm btn-danger" onclick="clearWeekAttendance()">Clear Current Week Check-Ins</button>
-            <button class="btn btn-sm btn-danger" onclick="clearWeekPodHistory()">Clear Current Week Pod History</button>
-          </div>
-        </div>
-
-        <div class="card">
-          <h2>Players / Points &amp; Season Challenge</h2>
-          <div class="flex mt-1" style="margin-bottom:0.75rem">
-            <button type="button" class="btn" id="modeWeeklyBtn" onclick="setPointsMode('weekly')">By week (W1–W6)</button>
-            <button type="button" class="btn" id="modeTotalBtn" onclick="setPointsMode('total')">Total only</button>
-          </div>
-          <p class="muted" id="pointsModeHelp">Enter points for each week and mark the week a player completes the once-per-season challenge.</p>
-          <div id="adminPlayers" style="overflow-x:auto"></div>
-          <div class="flex mt-2">
-            <input type="text" id="newPlayerName" placeholder="New player name" style="max-width:200px">
-            <button class="btn btn-primary" onclick="addPlayer()">Add Player</button>
-          </div>
-          <button class="btn mt-1" onclick="savePlayers()">Save All Players</button>
-        </div>
-        <div class="card">
-          <h2>🔑 Player Profiles &amp; PIN Reset</h2>
-          <p class="muted">Reset a player's 4-digit PIN if they forget it or get locked out of their Deck Vault.</p>
-          <div id="adminProfilesList"></div>
-        </div>
-        <div class="card">
-          <h2>🏅 Season Champion &amp; Achievement Badges</h2>
-          <p class="muted">Award permanent season winner badges (e.g., 🎅 Santa Season Champion) or fun achievements to any player's profile.</p>
-          <div class="admin-grid mt-1">
-            <div class="form-group">
-              <label>Player</label>
-              <select id="badgeTargetPlayer"></select>
+              <input type="text" id="adminManualCheckinName" list="knownPlayersList" placeholder="Add player manually" style="max-width:210px">
+              <button class="btn" onclick="adminAddCheckIn()">+ Add to Tonight</button>
+              <button class="btn" onclick="adminAddAllRosterToCheckIn()">+ Add Entire Roster</button>
+              <button class="btn" onclick="printTonightCheckedInList()">🖨️ Print Tonight's List</button>
             </div>
-            <div class="form-group">
-              <label>Quick Preset (or type custom below)</label>
-              <select id="badgePresetSelect" onchange="applyBadgePreset(this.value)">
-                <option value="">-- Choose a Preset or Custom --</option>
-                <option value="🎅|Santa Season Champion">🎅 Santa Season Champion</option>
-                <option value="🏆|League Season Champion">🏆 League Season Champion</option>
-                <option value="💥|Boardwipe Survivor">💥 Boardwipe Survivor</option>
-                <option value="💀|First Blood">💀 First Blood</option>
-                <option value="👑|Table Monarch">👑 Table Monarch</option>
-                <option value="🎲|Chaos Gremlin">🎲 Chaos Gremlin</option>
-                <option value="🤝|Master Diplomat">🤝 Master Diplomat</option>
-                <option value="⚡|Turn-4 Menace">⚡ Turn-4 Menace</option>
-              </select>
+            <div class="flex mt-2">
+              <button class="btn btn-primary" id="generateRandomBtn" onclick="generateRandomTables()">🔀 Shuffle &amp; Generate Tables (3–4/pod)</button>
+			                <button class="btn" id="generateSeededBtn" onclick="generateSeededTables()">🏆 Generate Seeded Pods (By Points)</button>
+              <button class="btn" id="publishTablesBtn" onclick="togglePublishTables()">📢 Publish Tables to Home</button>
+              <button class="btn btn-danger" onclick="clearGeneratedTables()">Clear Tables</button>
+            </div>
+            <p class="muted mt-1" id="podPhaseHint"></p>
+            <p class="muted mt-1" id="adminShuffleInfo"></p>
+            <div id="adminTablesPreview" class="tables-grid mt-2"></div>
+            <h3 class="mt-2">Season Attendance Chart (W1–W6)</h3>
+            <div id="adminAttendanceChart" style="overflow-x:auto"></div>
+            <div class="flex mt-1">
+              <button class="btn btn-sm btn-danger" onclick="clearWeekAttendance()">Clear Current Week Check-Ins</button>
+              <button class="btn btn-sm btn-danger" onclick="clearWeekPodHistory()">Clear Current Week Pod History</button>
             </div>
           </div>
-          <div class="admin-grid">
-            <div class="form-group">
-              <label>Badge Emoji / Icon</label>
-              <input type="text" id="badgeCustomIcon" placeholder="e.g., 🎅" maxlength="6" style="max-width:120px">
-            </div>
-            <div class="form-group">
-              <label>Badge Title &amp; Season</label>
-              <input type="text" id="badgeCustomLabel" placeholder="e.g., Santa Season Champion (Season 1)" maxlength="60">
-            </div>
-          </div>
-          <button class="btn btn-primary" onclick="awardPlayerBadge()">🏅 Award Badge to Player</button>
+        </details>
 
-          <h3 class="mt-2">Awarded Player Badges</h3>
-          <div id="adminAwardedBadgesList" class="mt-1"></div>
-        </div>
-
-        <div class="card">
-          <h2>News Posts</h2>
-          <div class="form-group">
-            <label>Title</label>
-            <input type="text" id="newsTitle">
-          </div>
-          <div class="form-group">
-            <label>Content</label>
-            <textarea id="newsBody"></textarea>
-          </div>
-          <button class="btn btn-primary" onclick="addNews()">Add News</button>
-          <div id="adminNewsList" class="mt-2"></div>
-        </div>
-
-        <div class="card">
-          <h2>Documents</h2>
-          <div class="form-group">
-            <label>Document Title</label>
-            <input type="text" id="docTitle">
-          </div>
-          <div class="form-group">
-            <label>URL or Description (link or note)</label>
-            <input type="text" id="docUrl" placeholder="https://... or description">
-          </div>
-          <div class="form-group">
-            <label>Or upload a small file (stored as data URL, keep under ~600KB for cloud sync)</label>
-            <input type="file" id="docFile">
-          </div>
-          <button class="btn btn-primary" onclick="addDoc()">Add Document</button>
-          <div id="adminDocList" class="mt-2"></div>
-        </div>
-        <div class="card">
-          <h2>Theme Vote Options &amp; Private Voter Log</h2>
-          <div class="form-group">
-            <label>Vote Description</label>
-            <input type="text" id="voteDescription" placeholder="Vote for next season theme">
-          </div>
-          <div id="adminVoteOptions"></div>
-          <div class="flex mt-1">
-            <input type="text" id="newVoteOption" placeholder="New theme option" style="max-width:240px">
-            <button class="btn btn-primary" onclick="addVoteOption()">Add Option</button>
-          </div>
-          <div class="flex mt-1">
-            <button class="btn" onclick="saveVoteConfig()">Save Vote Config</button>
-            <button class="btn btn-danger" onclick="resetVotes()">Reset All Votes</button>
-            <button class="btn btn-danger" onclick="if(confirm('Reset ALL points, challenges, votes, attendance, and pod history for a new 6-week cycle?')) resetSeasonCycle(true)">Reset Season Cycle (new 6-wk cycle)</button>
-          </div>
-
-          <h3 class="mt-2">🔒 Private Voter Log (Admin Only)</h3>
-          <p class="muted">Visible only when Admin is unlocked. Shows who voted and which option they selected.</p>
-          <div id="adminVoterLog" class="mt-1"></div>
-        </div>
-
-        <div class="card">
-          <h2>Cloud Sync (everyone sees the same data)</h2>
-          <p class="muted">Connect a free Firebase project so points, news, and votes update for all visitors automatically.</p>
-          <p class="muted" id="cloudStatus">Status: Not connected</p>
-          <div class="form-group">
-            <label>Paste your Firebase config object (from Project settings → Your apps)</label>
-            <textarea id="firebaseConfigInput" rows="8" placeholder='{\n  "apiKey": "...",\n  "authDomain": "...",\n  "projectId": "...",\n  "storageBucket": "...",\n  "messagingSenderId": "...",\n  "appId": "..."\n}'></textarea>
-          </div>
-          <div class="flex">
-            <button class="btn btn-primary" onclick="saveFirebaseConfig()">Save &amp; Connect</button>
-            <button class="btn" onclick="pushToCloud()">Push local data to cloud</button>
-            <button class="btn" onclick="pullFromCloud()">Pull cloud data now</button>
-          </div>
-          <p class="muted mt-1">After connecting: click <strong>Push local data to cloud</strong> once, then re-upload this page to GitHub with the config embedded (use the button below) so every visitor connects automatically.</p>
-          <button class="btn mt-1" onclick="downloadWithConfig()">Download index.html with cloud config embedded</button>
-        </div>
-        <div class="card">
-          <h2>🔔 Message Board Push Notifications</h2>
-          <p class="muted">Get an instant ping on your phone or Discord whenever someone posts on the Message Board. Works with free <strong>ntfy.sh</strong> topics or <strong>Discord</strong> webhook URLs.</p>
-         <div class="form-group">
-		    <label>Discord or ntfy.sh Webhook URL</label>
-			  <input type="url" id="adminNotifyWebhook" placeholder="https://discord.com... or https://ntfy.sh">
-			</div>
-
-          <div class="flex">
-            <button class="btn btn-primary" onclick="saveNotifyWebhook()">Save Notification URL</button>
-            <button class="btn" onclick="testNotifyWebhook()">Send Test Ping</button>
-          </div>
-        </div>
-
-        <div class="card">
-          <h2>Data Backup</h2>
-          <p class="muted">Export your data as JSON to share or backup. Import to restore on another device/browser.</p>
-          <div class="flex mt-1">
-            <button class="btn btn-primary" onclick="exportData()">Export JSON</button>
-            <label class="btn" style="cursor:pointer">
-              Import JSON
-              <input type="file" accept=".json,application/json" onchange="importData(event)" style="display:none">
-            </label>
-            <button class="btn btn-danger" onclick="if(confirm('Clear all data?')){localStorage.removeItem('mtgLeague');location.reload()}">Reset All</button>
-          </div>
-        </div>
-
-        <button class="btn mt-2" onclick="lockAdmin()">Lock Admin</button>
-      </div>
-    </section>
-  </main>
 
   <!-- HOVER CARD PREVIEW TOOLTIP -->
  
@@ -3400,8 +3226,10 @@ function renderPodsHtml(pods, isAdminPreview = false) {
           img.onclick = function() { hideCardHoverPreview(); openCardArtPreview(cardName); };
           imgRow.appendChild(img);
 
-          const scryUrl = 'https://scryfall.com' + encodeURIComponent(cardName);
-          fetch(scryUrl)
+          const scryUrl = new URL('https://scryfall.com');
+          scryUrl.searchParams.set('fuzzy', cardName);
+          fetch(scryUrl.toString())
+
             .then(function(r) { return r.ok ? r.json() : null; })
             .then(function(c) {
               if (!c) { img.style.display = 'none'; return; }
@@ -3970,7 +3798,9 @@ function renderPodsHtml(pods, isAdminPreview = false) {
         if (pubBtn) {
           pubBtn.textContent = gt.published ? '🙈 Hide Tables from Home' : '📢 Publish Tables to Home';
           pubBtn.classList.toggle('btn-primary', !gt.published);
+          pubBtn.classList.toggle('btn-publish-urgent', !gt.published);
         }
+
         if (infoEl) {
           const timeStr = gt.updatedAt ? new Date(gt.updatedAt).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' }) : '';
           const repeatNote = typeof gt.backToBackRepeats === 'number'
@@ -3987,9 +3817,12 @@ function renderPodsHtml(pods, isAdminPreview = false) {
           pubBtn.textContent = '📢 Publish Tables to Home';
           pubBtn.classList.remove('btn-primary');
         }
-        if (infoEl) infoEl.textContent = 'No tables generated for Week ' + data.week + ' yet.';
-                if (previewEl) previewEl.innerHTML = '';
-      }
+      } else {
+        if (pubBtn) {
+          pubBtn.textContent = '📢 Publish Tables to Home';
+          pubBtn.classList.remove('btn-primary', 'btn-publish-urgent');
+        }
+
 
       const chartEl = document.getElementById('adminAttendanceChart');
       if (chartEl) {
