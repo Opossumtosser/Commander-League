@@ -5118,7 +5118,7 @@ function renderPodsHtml(pods, isAdminPreview = false) {
     // ========== DEEP DECK ANALYZER (PIP DEMAND, LAND SOURCES, RAMP & OPENING HAND) ==========
     async function computeFullEdhCheckProfile(rawText, commanderName, baseStats) {
       const lines = (rawText || '').split(/\r?\n/).map(function(l) { return l.trim(); }).filter(Boolean);
-      const entries = [];
+      
       const entries = splitDecklistEntries(rawText);
       const totalCards = entries.reduce(function(sum, e) { return sum + e.qty; }, 0);
 
