@@ -1296,13 +1296,11 @@
     
     <section id="admin" class="section">
       <h1>Admin Panel</h1>
-	
-
 
       <div id="adminGate" class="card">
         <p class="muted">Enter admin password to edit league data.</p>
         <div class="form-group">
-          <input type="password" id="adminPass" placeholder="Password">
+          <input type="password" id="adminPass" placeholder="Password" onkeydown="if(event.key==='Enter')unlockAdmin()">
         </div>
         <button class="btn btn-primary" onclick="unlockAdmin()">Unlock</button>
       </div>
@@ -3778,27 +3776,22 @@ function renderPodsHtml(pods, isAdminPreview = false) {
     }
 
     function unlockAdmin() {
-      const pass = document.getElementById('adminPass').value;
-      if (pass === data.adminPassword) {
-        adminUnlocked = true;
-		sessionStorage.setItem('mtgAdminUnlocked', '1');
-        document.getElementById('adminGate').classList.add('hidden');
-        document.getElementById('adminPanel').classList.remove('hidden');
-        renderAdmin();
-        renderBoard();
-      } else {
-        alert('Incorrect password');
-      }
+      const val = (document.getElementById('adminPass').value || '').trim();
+      if (val !== ADMIN_PASS) return alert('Incorrect admin password.');
+      adminUnlocked = true;
+      document.getElementById('adminPass').value = '';
+      document.getElementById('adminGate').classList.add('hidden');
+      document.getElementById('adminPanel').classList.remove('hidden');
+      renderAdmin();
     }
 
     function lockAdmin() {
       adminUnlocked = false;
-	  sessionStorage.removeItem('mtgAdminUnlocked');
       document.getElementById('adminGate').classList.remove('hidden');
       document.getElementById('adminPanel').classList.add('hidden');
-      document.getElementById('adminPass').value = '';
-      renderBoard();
+      renderAll();
     }
+
 
     function renderAdminAttendanceAndTables() {
       const poolWeekEl = document.getElementById('adminPoolWeek');
