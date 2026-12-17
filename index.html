@@ -8912,42 +8912,116 @@ function renderPodsHtml(pods, isAdminPreview = false) {
 
 
     function computePlayerRivalries(pilotKey) {
-      const matches = Array.isArray(data.deckMatches) ? data.deckMatches : [];
-      const oppStats = {};
+      const targetLow = (pilotKey || '').trim().toLowerCase();
+      if (!targetLow) return { nemesis: null, target: null };
 
-      matches.forEach(function(m) {
+      const oppStats = {};
+      const seenPods = new Set();
+
+      const getOrAddOpp = function(rawName) {
+        const clean = (rawName || '').trim();
+        const k = clean.toLowerCase();
+        if (!k || k === targetLow) return null;
+        if (!oppStats[k]) {
+          oppStats[k] = { name: clean, games: 0, myWins: 0, theirWins: 0, myPts: 0, theirPts: 0 };
+        }
+        return oppStats[k];
+      };
+
+      // 1. Check recorded deckMatches
+      (Array.isArray(data.deckMatches) ? data.deckMatches : []).forEach(function(m, idx) {
         const parts = Array.isArray(m.participants) ? m.participants : [];
-        const me = parts.find(function(pt) { return pt.playerKey === pilotKey; });
+        const me = parts.find(function(pt) {
+          return (pt.playerKey || (pt.playerName || '').trim().toLowerCase()) === targetLow;
+        });
         if (!me) return;
 
+        const podSig = m.week ? ('wk' + m.week + '|t' + (m.tableNumber || idx)) : ('dm|' + (m.id || idx));
+        seenPods.add(podSig);
+
         parts.forEach(function(opp) {
-          if (opp.playerKey === pilotKey) return;
-          if (!oppStats[opp.playerKey]) {
-            oppStats[opp.playerKey] = {
-              name: opp.playerName,
-              games: 0,
-              myWins: 0,
-              theirWins: 0
-            };
-          }
-          oppStats[opp.playerKey].games++;
-          if (me.won) oppStats[opp.playerKey].myWins++;
-          if (opp.won) oppStats[opp.playerKey].theirWins++;
+          const rec = getOrAddOpp(opp.playerName || opp.playerKey);
+          if (!rec) return;
+          rec.games++;
+          if (me.won) rec.myWins++;
+          if (opp.won) rec.theirWins++;
         });
       });
 
-      const list = Object.values(oppStats);
-      let nemesis = null;
-      let target = null;
+      // 2. Check submitted podScoreSheets
+      Object.values(data.podScoreSheets || {}).forEach(function(sheet) {
+        if (!sheet || sheet.status !== 'submitted' || !Array.isArray(sheet.players)) return;
+        const me = sheet.players.find(function(pl) {
+          return (pl.name || '').trim().toLowerCase() === targetLow;
+        });
+        if (!me) return;
 
-      list.forEach(function(o) {
-        if (o.theirWins > 0 && (!nemesis || o.theirWins > nemesis.theirWins)) {
-          nemesis = o;
-        }
-        if (o.myWins > 0 && (!target || o.myWins > target.myWins)) {
-          target = o;
-        }
+        const podSig = 'wk' + sheet.week + '|t' + sheet.tableNumber;
+        if (seenPods.has(podSig)) return;
+        seenPods.add(podSig);
+
+        const myScore = parseInt(me.paperPoints) || 0;
+        sheet.players.forEach(function(opp) {
+          const rec = getOrAddOpp(opp.name);
+          if (!rec) return;
+          rec.games++;
+          rec.myPts += myScore;
+          rec.theirPts += (parseInt(opp.paperPoints) || 0);
+          if (me.paperWin) rec.myWins++;
+          if (opp.paperWin) rec.theirWins++;
+        });
       });
+
+      // 3. Fallback: Check podHistory cross-referenced with weeklyWins & weeklyPoints
+      Object.entries(data.podHistory || {}).forEach(function(entry) {
+        const wkNum = parseInt(entry.at(0)) || 0;
+        const pods = entry.at(1);
+        if (!wkNum || !Array.isArray(pods)) return;
+
+        pods.forEach(function(podPlayers, pIdx) {
+          if (!Array.isArray(podPlayers)) return;
+          const hasMe = podPlayers.some(function(n) { return (n || '').trim().toLowerCase() === targetLow; });
+          if (!hasMe) return;
+
+          const podSig = 'wk' + wkNum + '|t' + (pIdx + 1);
+          if (seenPods.has(podSig)) return;
+          seenPods.add(podSig);
+
+          const findPlayer = function(nm) {
+            return (data.players || []).find(function(p) {
+              return (p.name || '').trim().toLowerCase() === (nm || '').trim().toLowerCase();
+            });
+          };
+          const meObj = findPlayer(pilotKey);
+          const myWon = !!(meObj && Array.isArray(meObj.weeklyWins) && meObj.weeklyWins[wkNum - 1]);
+          const myScore = (meObj && Array.isArray(meObj.weeklyPoints)) ? (parseInt(meObj.weeklyPoints[wkNum - 1]) || 0) : 0;
+
+          podPlayers.forEach(function(oppName) {
+            const rec = getOrAddOpp(oppName);
+            if (!rec) return;
+            const oppObj = findPlayer(oppName);
+            const oppWon = !!(oppObj && Array.isArray(oppObj.weeklyWins) && oppObj.weeklyWins[wkNum - 1]);
+            const oppScore = (oppObj && Array.isArray(oppObj.weeklyPoints)) ? (parseInt(oppObj.weeklyPoints[wkNum - 1]) || 0) : 0;
+
+            rec.games++;
+            rec.myPts += myScore;
+            rec.theirPts += oppScore;
+            if (myWon) rec.myWins++;
+            if (oppWon) rec.theirWins++;
+          });
+        });
+      });
+
+      const list = Object.values(oppStats).filter(function(o) { return o.games > 0; });
+      if (!list.length) return { nemesis: null, target: null };
+
+      const nemesis = [...list].sort(function(a, b) {
+        return (b.theirWins - a.theirWins) || ((b.theirPts - b.myPts) - (a.theirPts - a.myPts)) || (b.games - a.games);
+      }).at(0);
+
+      const target = [...list].sort(function(a, b) {
+        return (b.myWins - a.myWins) || ((b.myPts - b.theirPts) - (a.myPts - a.theirPts)) || (b.games - a.games);
+      }).at(0);
 
       return { nemesis: nemesis, target: target };
     }
