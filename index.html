@@ -5171,7 +5171,7 @@ function renderPodsHtml(pods, isAdminPreview = false) {
           else if (/search your library for a.*land/i.test(lowOracle)) rampBuckets.landRamp.push(e.name);
           else if (/enchantment/i.test(tl) && /add \{/i.test(lowOracle)) rampBuckets.enchantments.push(e.name);
         }
-      
+	  });
 
       const lands = baseStats.landCount || 34;
       const deckSize = Math.max(60, baseStats.totalCards || 99);
