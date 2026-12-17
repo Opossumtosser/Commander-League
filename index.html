@@ -5974,23 +5974,7 @@ function renderPodsHtml(pods, isAdminPreview = false) {
       }
 
 
-      const showcase = document.getElementById('leagueDecksShowcase');
-      if (showcase) {
-        showcase.innerHTML = '';
-        let count = 0;
-        Object.entries(data.playerProfiles || {}).forEach(function(entry) {
-          const ownerKey = entry.at(0);
-          const prof = entry.at(1);
-          if (currentDeckUser && ownerKey === currentDeckUser) return;
-          (prof.decks || []).forEach(function(d) {
-            showcase.appendChild(buildDeckCardHtml(ownerKey, prof.displayName, d, false));
-            count++;
-          });
-        });
-        if (!count) {
-          showcase.innerHTML = '<p class="muted">No opponent decks registered yet.</p>';
-        }
-      }
+     
 
 	  renderGameChangersReferenceGrid();	
 	  renderDeckMatchupExplorer();
