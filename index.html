@@ -5940,19 +5940,18 @@ function renderPodsHtml(pods, isAdminPreview = false) {
         loggedIn.classList.remove('hidden');
         document.getElementById('deckVaultOwnerName').textContent = profile.displayName;
 
-        const myGrid = document.getElementById('mySavedDecksGrid');
+      const myGrid = document.getElementById('mySavedDecksGrid');
+      if (myGrid) {
         myGrid.innerHTML = '';
-        if (profile.decks && profile.decks.length) {
-          profile.decks.forEach(function(d) {
-            myGrid.appendChild(buildDeckCardHtml(currentDeckUser, profile.displayName, d, true));
+        if (myDecks.length) {
+          myDecks.forEach(function(d) {
+            myGrid.appendChild(buildDeckCardHtml(currentDeckUser, prof.displayName, d, true));
           });
         } else {
-          myGrid.innerHTML = '<p class="muted">No decks saved yet. Paste a decklist above to register your first deck!</p>';
+          myGrid.innerHTML = '<p class="muted">No decks saved yet. Register your first deck above!</p>';
         }
-      } else {
-        loggedOut.classList.remove('hidden');
-        loggedIn.classList.add('hidden');
       }
+
 
       const publicGrid = document.getElementById('publicDecksGrid');
       const showcase = document.getElementById('leagueDecksShowcase');
