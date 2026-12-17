@@ -5135,28 +5135,7 @@ function renderPodsHtml(pods, isAdminPreview = false) {
         body.innerHTML = '<p class="muted">Paste the deck\'s .txt or .csv card list in your Deck Vault to unlock full Scryfall mana base simulation, pip demand, and sample hands.</p>';
         return;
       }
-	  const scoreMethodologyHtml =
-        '<div style="background:var(--surface2);border:1px solid var(--border);border-radius:10px;padding:0.85rem;margin-bottom:0.85rem">' +
-          '<strong style="display:block;margin-bottom:0.45rem;color:var(--accent)">📐 How Your Deep Analysis Scores Are Calculated</strong>' +
-          '<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:0.55rem;font-size:0.8rem;line-height:1.45">' +
-            '<div style="background:var(--surface);border:1px solid var(--border);border-radius:8px;padding:0.55rem">' +
-              '<strong style="color:#5b9fd4">🔵 Overall (' + overall100 + '/100)</strong>' +
-              '<div class="muted">Weighted blend: <strong>40% Power</strong> (' + pwr100 + '), <strong>30% Mana Health</strong> (' + manaHealth100 + '), and <strong>30% Deck Health</strong> (' + deckHealth100 + ').</div>' +
-            '</div>' +
-            '<div style="background:var(--surface);border:1px solid var(--border);border-radius:8px;padding:0.55rem">' +
-              '<strong style="color:#e89b6c">🟠 Power (' + pwr100 + '/100 · ' + base.power10 + '/10)</strong>' +
-              '<div class="muted">Starts at 3.1 base + Commander ceiling (+' + (base.cmdBonus || 0) + ') + Synergy engines (+' + (base.synergyBonus || 0) + ') + Game Changers (' + base.gcCount + '), Combos (' + (base.foundCombos ? base.foundCombos.length : 0) + '), Tutors (' + base.tutorCount + '), Fast Mana (' + base.fastManaCount + '), &amp; Interaction (' + base.interactionCount + ').</div>' +
-            '</div>' +
-            '<div style="background:var(--surface);border:1px solid var(--border);border-radius:8px;padding:0.55rem">' +
-              '<strong style="color:#4ade80">🟢 Mana Health (' + manaHealth100 + '/100)</strong>' +
-              '<div class="muted">Evaluates land count (<strong>' + (base.landCount || 0) + ' lands</strong> vs. 36 ideal; −' + landPenalty + ' pts variance) and WUBRG color pip balance vs. colored land sources (−' + pipMismatchPenalty + ' pts mismatch penalty).</div>' +
-            '</div>' +
-            '<div style="background:var(--surface);border:1px solid var(--border);border-radius:8px;padding:0.55rem">' +
-              '<strong style="color:#a78bfa">🟣 Deck Health (' + deckHealth100 + '/100)</strong>' +
-              '<div class="muted">Measures Commander fundamentals: <strong>Ramp</strong> (' + Math.round(rampPts) + '/30 pts), <strong>Card Draw</strong> (' + Math.round(drawPts) + '/30 pts), <strong>Spot Interaction</strong> (' + Math.round(intPts) + '/25 pts), and <strong>Board Wipes</strong> (' + Math.round(wipePts) + '/15 pts).</div>' +
-            '</div>' +
-          '</div>' +
-        '</div>';
+	 
 
 	  body.innerHTML = '<p class="muted">⏳ Analyzing card data &amp; simulating mana base via Scryfall...</p>';
       const base = deck.stats && deck.stats.avgCmc
@@ -5223,8 +5202,30 @@ function renderPodsHtml(pods, isAdminPreview = false) {
 		  '<div style="margin-top:0.65rem;padding:0.6rem 0.75rem;background:rgba(0,0,0,0.28);border-left:3px solid var(--accent);border-radius:6px;font-size:0.84rem;line-height:1.5;text-align:left">' +
             '💡 ' + buildDeckVerdictExplanation(base, edh) +
           '</div>' +
-
+		'</div>'
+      const scoreMethodologyHtml =
+        '<div style="background:var(--surface2);border:1px solid var(--border);border-radius:10px;padding:0.85rem;margin-bottom:0.85rem">' +
+          '<strong style="display:block;margin-bottom:0.45rem;color:var(--accent)">📐 How Your Deep Analysis Scores Are Calculated</strong>' +
+          '<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:0.55rem;font-size:0.8rem;line-height:1.45">' +
+            '<div style="background:var(--surface);border:1px solid var(--border);border-radius:8px;padding:0.55rem">' +
+              '<strong style="color:#5b9fd4">🔵 Overall (' + overall100 + '/100)</strong>' +
+              '<div class="muted">Weighted blend: <strong>40% Power</strong> (' + pwr100 + '), <strong>30% Mana Health</strong> (' + manaHealth100 + '), and <strong>30% Deck Health</strong> (' + deckHealth100 + ').</div>' +
+            '</div>' +
+            '<div style="background:var(--surface);border:1px solid var(--border);border-radius:8px;padding:0.55rem">' +
+              '<strong style="color:#e89b6c">🟠 Power (' + pwr100 + '/100 · ' + base.power10 + '/10)</strong>' +
+              '<div class="muted">Starts at 3.1 base + Commander ceiling (+' + (base.cmdBonus || 0) + ') + Synergy engines (+' + (base.synergyBonus || 0) + ') + Game Changers (' + base.gcCount + '), Combos (' + (base.foundCombos ? base.foundCombos.length : 0) + '), Tutors (' + base.tutorCount + '), Fast Mana (' + base.fastManaCount + '), &amp; Interaction (' + base.interactionCount + ').</div>' +
+            '</div>' +
+            '<div style="background:var(--surface);border:1px solid var(--border);border-radius:8px;padding:0.55rem">' +
+              '<strong style="color:#4ade80">🟢 Mana Health (' + manaHealth100 + '/100)</strong>' +
+              '<div class="muted">Evaluates land count (<strong>' + (base.landCount || 0) + ' lands</strong> vs. 36 ideal; −' + landPenalty + ' pts variance) and WUBRG color pip balance vs. colored land sources (−' + pipMismatchPenalty + ' pts mismatch penalty).</div>' +
+            '</div>' +
+            '<div style="background:var(--surface);border:1px solid var(--border);border-radius:8px;padding:0.55rem">' +
+              '<strong style="color:#a78bfa">🟣 Deck Health (' + deckHealth100 + '/100)</strong>' +
+              '<div class="muted">Measures Commander fundamentals: <strong>Ramp</strong> (' + Math.round(rampPts) + '/30 pts), <strong>Card Draw</strong> (' + Math.round(drawPts) + '/30 pts), <strong>Spot Interaction</strong> (' + Math.round(intPts) + '/25 pts), and <strong>Board Wipes</strong> (' + Math.round(wipePts) + '/15 pts).</div>' +
+            '</div>' +
+          '</div>' +
         '</div>';
+       
 
      
 
@@ -5276,6 +5277,7 @@ function renderPodsHtml(pods, isAdminPreview = false) {
 
       body.innerHTML =
         gaugesBannerHtml +
+		scoreMethodologyHtml +  
           '<div style="background:var(--surface2);border:1px solid var(--accent);border-radius:10px;padding:0.9rem;text-align:center">' +
             '<div class="muted" style="font-size:0.78rem">POWER LEVEL · ' + tierLbl.toUpperCase() + '</div>' +
             '<div style="font-size:2.6rem;font-weight:900;color:var(--accent);line-height:1.1">' + base.power10 + ' <span style="font-size:1rem;color:var(--text-muted)">/ 10</span></div>' +
