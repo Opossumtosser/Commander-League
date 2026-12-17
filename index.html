@@ -595,8 +595,28 @@
           <div id="homeSeasonBadgePreview" style="font-size:0.85rem;color:var(--accent);margin-top:0.2rem"></div>
         </div>
       </div>
+      <div class="card checkin-rainbow-glow">
+        <h2>✋ League Night Check-In</h2>
 
-      <!-- TONIGHT'S VP CHALLENGE BANNER -->
+        
+        <p class="muted" id="checkinSubtitle">Check in for tonight's games so you're included in the table randomizer and attendance chart.</p>
+        <div class="flex mt-1">
+          <input type="text" id="checkinNameInput" list="knownPlayersList" placeholder="Enter or select your name" maxlength="40" style="max-width:250px">
+          <datalist id="knownPlayersList"></datalist>
+          <button class="btn btn-primary" onclick="playerCheckIn()">Check In</button>
+        </div>
+        <p class="muted mt-1" id="checkinMsg"></p>
+        <div id="checkedInList" class="flex mt-1"></div>
+      </div>
+       <!-- DAILY MTG RULES & INTERACTIONS CARD -->
+      <div class="card" style="border-color:#5b9fd4;background:linear-gradient(135deg, #141c28, #1a1a24)">
+        <div class="flex" style="justify-content:space-between;margin-bottom:0.4rem">
+          <h2 style="margin:0;color:#7ec2f7">📖 Rule &amp; Interaction of the Day</h2>
+          <span class="badge" id="dailyRuleBadge">Daily Ruling</span>
+        </div>
+        <div id="homeDailyRuleBox"></div>
+      </div>
+		<!-- TONIGHT'S VP CHALLENGE BANNER -->
       <div id="homeNightChallengeBanner" class="card hidden" style="border-color:#5b9fd4;background:linear-gradient(135deg, #132030, #1a1a24)">
         <div class="flex" style="justify-content:space-between;margin-bottom:0.35rem">
           <h2 style="margin:0;color:#7ec2f7" id="homeNightChalTitle">🛡️ Tonight's Bonus Challenge</h2>
@@ -605,7 +625,13 @@
         <div id="homeNightChalDesc" style="font-size:0.92rem;line-height:1.5"></div>
         <div id="homeNightChalWinners" class="flex mt-1"></div>
       </div>
-
+      <div class="card" id="homeCouncilCard">
+        <div class="flex" style="justify-content:space-between;margin-bottom:0.5rem">
+          <h2 style="margin:0">🏛️ Commander Council</h2>
+          <span class="muted" style="font-size:0.82rem">League Leadership &amp; Contacts</span>
+        </div>
+        <div id="homeCouncilGrid" class="deck-grid"></div>
+      </div>
       <!-- (rest of Home cards stay here down to Home's closing </section>) -->        
    
       <div class="card hidden" id="myPersonalStatsCard" style="border-color:var(--accent);background:linear-gradient(135deg, #221e14, #1a1a24)">
@@ -626,19 +652,7 @@
 
      
      
-	  <div class="card checkin-rainbow-glow">
-        <h2>✋ League Night Check-In</h2>
-
-        
-        <p class="muted" id="checkinSubtitle">Check in for tonight's games so you're included in the table randomizer and attendance chart.</p>
-        <div class="flex mt-1">
-          <input type="text" id="checkinNameInput" list="knownPlayersList" placeholder="Enter or select your name" maxlength="40" style="max-width:250px">
-          <datalist id="knownPlayersList"></datalist>
-          <button class="btn btn-primary" onclick="playerCheckIn()">Check In</button>
-        </div>
-        <p class="muted mt-1" id="checkinMsg"></p>
-        <div id="checkedInList" class="flex mt-1"></div>
-      </div>
+	  
 
       
       <div class="card" id="homeTablesCard">
@@ -658,23 +672,10 @@
         <div id="homeLeaders"></div>
       </div>
       
-      <div class="card" id="homeCouncilCard">
-        <div class="flex" style="justify-content:space-between;margin-bottom:0.5rem">
-          <h2 style="margin:0">🏛️ Commander Council</h2>
-          <span class="muted" style="font-size:0.82rem">League Leadership &amp; Contacts</span>
-        </div>
-        <div id="homeCouncilGrid" class="deck-grid"></div>
-      </div>
+     
 
       
-           <!-- DAILY MTG RULES & INTERACTIONS CARD -->
-      <div class="card" style="border-color:#5b9fd4;background:linear-gradient(135deg, #141c28, #1a1a24)">
-        <div class="flex" style="justify-content:space-between;margin-bottom:0.4rem">
-          <h2 style="margin:0;color:#7ec2f7">📖 Rule &amp; Interaction of the Day</h2>
-          <span class="badge" id="dailyRuleBadge">Daily Ruling</span>
-        </div>
-        <div id="homeDailyRuleBox"></div>
-      </div>
+         
 
 
       
@@ -2747,6 +2748,10 @@ function renderPodsHtml(pods, isAdminPreview = false) {
   }
 
   return pods.map(function(pod, podIdx) {
+    const sheetKey = makeScoreSheetKey(data.season, data.week, pod.tableNumber);
+    const existingSheet = data.podScoreSheets && data.podScoreSheets[sheetKey];
+    const isFinished = !!(existingSheet && existingSheet.status === 'submitted');
+
     const isMyPod = !isAdminPreview && myNormName && pod.players.some(function(pl) {
       return (pl || '').trim().toLowerCase() === myNormName;
     });
@@ -2774,7 +2779,7 @@ function renderPodsHtml(pods, isAdminPreview = false) {
         ? ' <span class="badge" style="color:var(--accent);font-weight:700">' + (parseInt(savedEntry.paperPoints) || 0) + ' pts' + (savedEntry.paperWin ? ' 🏆' : '') + '</span>'
         : '';
 
-	  const isMe = !isAdminPreview && myNormName && (player || '').trim().toLowerCase() === myNormName;
+      const isMe = !isAdminPreview && myNormName && (player || '').trim().toLowerCase() === myNormName;
       const pKey = (player || '').trim().toLowerCase();
       const chosenDeck = data.tonightDecks && data.tonightDecks[pKey];
       const deckTag = chosenDeck
@@ -2811,9 +2816,19 @@ function renderPodsHtml(pods, isAdminPreview = false) {
       ? '<span class="badge" style="background:var(--accent);color:#111">★ Your Table</span>'
       : '<span class="badge">' + pod.players.length + ' Players</span>';
 
+    const canFinish = !isAdminPreview && (isMyPod || adminUnlocked);
+    const finishBtnHtml = canFinish
+      ? '<button class="btn btn-sm ' + (isFinished ? '' : 'btn-primary') + '" style="width:100%" onclick="openFinishPodModal(' + pod.tableNumber + ')">' +
+          (isFinished ? '✅ Pod Points Submitted' : '🏁 Finish Game & Enter Pod Points') +
+        '</button>'
+      : (isFinished ? '<span class="badge" style="color:var(--success)">✅ Points Submitted</span>' : '');
 
-
-
+    const podFooterHtml = (finishBtnHtml || isAdminPreview)
+      ? '<div style="margin-top:0.6rem;padding-top:0.5rem;border-top:1px solid var(--border);display:flex;justify-content:space-between;align-items:center;gap:0.4rem">' +
+          finishBtnHtml +
+          (isAdminPreview ? '<button class="btn btn-sm" onclick="recordPodGameResult(' + podIdx + ')">🏆 Quick Win</button>' : '') +
+        '</div>'
+      : '';
 
     return (
       '<div class="table-pod' + (isMyPod ? ' my-table' : '') + '">' +
@@ -2827,8 +2842,6 @@ function renderPodsHtml(pods, isAdminPreview = false) {
     );
   }).join('');
 }
-
-
 
    
     function isPlayerPresentInWeek(playerName, w) {
