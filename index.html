@@ -3818,6 +3818,10 @@ function renderPodsHtml(pods, isAdminPreview = false) {
           pubBtn.textContent = '📢 Publish Tables to Home';
           pubBtn.classList.remove('btn-primary', 'btn-publish-urgent');
         }
+        if (infoEl) infoEl.textContent = 'No tables generated for Week ' + data.week + ' yet.';
+        if (previewEl) previewEl.innerHTML = '';
+      }
+
 
 
       const chartEl = document.getElementById('adminAttendanceChart');
