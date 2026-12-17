@@ -1185,23 +1185,34 @@
       </div>
 
       
+            <!-- 4-PLAYER POD WIN PROBABILITY ESTIMATOR -->
       <div class="card">
-        <h2>📊 Deck Win Rates &amp; Matchup Probability Estimator</h2>
-        <div style="background:rgba(201,162,39,0.12);border:1px solid rgba(201,162,39,0.35);border-radius:8px;padding:0.6rem 0.8rem;font-size:0.82rem;color:var(--text-muted);margin-bottom:0.85rem">
-          <strong>⚠️ Disclaimer:</strong> Win probabilities are rough statistical guesses based on recorded league games and deck power metrics. Nothing here is 100% factual, and these numbers should never be taken as an exact measure of a player's talent, skill, or experience.
+        <div class="flex" style="justify-content:space-between;margin-bottom:0.4rem">
+          <h2 style="margin:0">📊 4-Player Pod Win Probability Simulator</h2>
+          <span class="badge">4-Way Pod Odds (100% Total)</span>
         </div>
+        <p class="muted" style="font-size:0.86rem;margin-bottom:0.75rem">Select up to 4 decks for a Commander pod to compare each deck's estimated share of 100% win probability based on recorded league win rates and Power Level.</p>
         <div class="admin-grid">
           <div class="form-group">
-            <label>Select Deck to Inspect</label>
-            <select id="matchupDeckASelect" onchange="renderDeckMatchupExplorer()"></select>
+            <label style="color:#e8c34a">Seat 1 Deck</label>
+            <select id="matchupSeat1Select" onchange="renderDeckMatchupExplorer()"></select>
           </div>
           <div class="form-group">
-            <label>Compare Against Opponent's Deck (Optional)</label>
-            <select id="matchupDeckBSelect" onchange="renderDeckMatchupExplorer()"></select>
+            <label style="color:#5b9fd4">Seat 2 Deck</label>
+            <select id="matchupSeat2Select" onchange="renderDeckMatchupExplorer()"></select>
+          </div>
+          <div class="form-group">
+            <label style="color:#4ade80">Seat 3 Deck</label>
+            <select id="matchupSeat3Select" onchange="renderDeckMatchupExplorer()"></select>
+          </div>
+          <div class="form-group">
+            <label style="color:#c084fc">Seat 4 Deck</label>
+            <select id="matchupSeat4Select" onchange="renderDeckMatchupExplorer()"></select>
           </div>
         </div>
         <div id="deckMatchupResultBox" class="mt-1"></div>
       </div>
+
 
       
       <div class="card">
@@ -5963,6 +5974,7 @@ function renderPodsHtml(pods, isAdminPreview = false) {
       }
 
 
+
       Object.entries(data.playerProfiles || {}).forEach(function(entry) {
         const ownerKey = entry.at(0);
         const profile = entry.at(1);
@@ -7185,62 +7197,93 @@ function renderPodsHtml(pods, isAdminPreview = false) {
     }
 
     function renderDeckMatchupExplorer() {
-      const selA = document.getElementById('matchupDeckASelect');
-      const selB = document.getElementById('matchupDeckBSelect');
+      const selIds = ['matchupSeat1Select', 'matchupSeat2Select', 'matchupSeat3Select', 'matchupSeat4Select'];
+      const selects = selIds.map(function(id) { return document.getElementById(id); });
       const resBox = document.getElementById('deckMatchupResultBox');
-      if (!selA || !selB || !resBox) return;
+      if (!selects[0] || !resBox) return;
 
       const catalog = getAllLeagueDecksCatalog();
       if (!catalog.length) {
-        selA.innerHTML = '';
-        const optA = document.createElement('option');
-        optA.value = '';
-        optA.textContent = 'No registered decks yet';
-        selA.appendChild(optA);
-
-        selB.innerHTML = '';
-        const optB = document.createElement('option');
-        optB.value = '';
-        optB.textContent = 'No registered decks yet';
-        selB.appendChild(optB);
-
-        resBox.innerHTML = '';
-        const emptyP = document.createElement('p');
-        emptyP.className = 'muted';
-        emptyP.textContent = 'Register decks in your vault above to see win rates and matchup estimates.';
-        resBox.appendChild(emptyP);
+        selects.forEach(function(sel) {
+          if (sel) sel.innerHTML = '<option value="">No registered decks yet</option>';
+        });
+        resBox.innerHTML = '<p class="muted">Register decks in your vault above to run 4-player pod probability simulations.</p>';
         return;
       }
 
-      const prevA = selA.value || (catalog.at(0) ? catalog.at(0).uid : '');
-      const prevB = selB.value || '';
+      selects.forEach(function(sel, idx) {
+        if (!sel) return;
+        const defaultUid = catalog[idx] ? catalog[idx].uid : '';
+        const prev = sel.dataset.initialized ? sel.value : defaultUid;
+        sel.dataset.initialized = '1';
 
-      selA.innerHTML = '';
-      catalog.forEach(function(c) {
-        const opt = document.createElement('option');
-        opt.value = c.uid;
-        opt.textContent = c.ownerName + ' — ' + c.title + ' (' + c.commander + ')';
-        if (c.uid === prevA) opt.selected = true;
-        selA.appendChild(opt);
+        let optsHtml = idx > 0 ? '<option value="">-- Empty Seat --</option>' : '';
+        catalog.forEach(function(c) {
+          const selected = (c.uid === prev) ? ' selected' : '';
+          optsHtml += '<option value="' + esc(c.uid) + '"' + selected + '>' +
+            esc(c.ownerName + ' — ' + c.title + ' (' + c.commander + ')') + '</option>';
+        });
+        sel.innerHTML = optsHtml;
       });
 
-      selB.innerHTML = '';
-      const allOpt = document.createElement('option');
-      allOpt.value = '';
-      allOpt.textContent = '-- All Opponents (General Stats) --';
-      selB.appendChild(allOpt);
+      const seatColors = [
+        { seat: 'Seat 1', hex: '#e8c34a' },
+        { seat: 'Seat 2', hex: '#5b9fd4' },
+        { seat: 'Seat 3', hex: '#4ade80' },
+        { seat: 'Seat 4', hex: '#c084fc' }
+      ];
 
-      catalog.filter(function(c) { return c.uid !== selA.value; }).forEach(function(c) {
-        const opt = document.createElement('option');
-        opt.value = c.uid;
-        opt.textContent = c.ownerName + ' — ' + c.title + ' (' + c.commander + ')';
-        if (c.uid === prevB) opt.selected = true;
-        selB.appendChild(opt);
+      const activeSeats = [];
+      selects.forEach(function(sel, idx) {
+        if (!sel || !sel.value) return;
+        const st = computeDeckAndPilotStats(sel.value, null);
+        if (!st || !st.deckA) return;
+        const pwr = Number((st.deckA.stats && st.deckA.stats.power10) || 5);
+        const recRate = st.gamesPlayed > 0 ? (st.wins / st.gamesPlayed) : 0.25;
+        const weight = Math.max(0.08, (Math.pow(pwr / 5, 1.35) * 0.25) * 0.65 + (recRate * 0.35));
+        activeSeats.push({
+          seatLabel: seatColors[idx].seat,
+          hex: seatColors[idx].hex,
+          deck: st.deckA,
+          wins: st.wins || 0,
+          games: st.gamesPlayed || 0,
+          weight: weight
+        });
       });
 
-           const st = computeDeckAndPilotStats(selA.value, selB.value || null);
-      resBox.innerHTML = '';
-      if (!st.deckA) return;
+      if (!activeSeats.length) { resBox.innerHTML = ''; return; }
+
+      const totalWeight = activeSeats.reduce(function(acc, s) { return acc + s.weight; }, 0);
+      let pctSum = 0;
+      activeSeats.forEach(function(s, i) {
+        if (i === activeSeats.length - 1) {
+          s.pct = Math.max(1, 100 - pctSum);
+        } else {
+          s.pct = Math.max(1, Math.round((s.weight / totalWeight) * 100));
+          pctSum += s.pct;
+        }
+      });
+
+      const r = 36, w = (r + 8) * 2, h = r + 14, cx = w / 2, cy = r + 6, arcLen = Math.PI * r;
+      const dialsHtml = activeSeats.map(function(s) {
+        const dashOffset = arcLen * (1 - (s.pct / 100));
+        const pwr = (s.deck.stats && s.deck.stats.power10) || 5;
+        const brk = (s.deck.stats && s.deck.stats.bracketLabel) || 'Bracket 2';
+        return '<div style="flex:1;min-width:155px;background:var(--surface2);border:1px solid ' + s.hex + '66;border-radius:10px;padding:0.8rem 0.65rem;text-align:center">' +
+          '<div style="font-size:0.74rem;font-weight:800;text-transform:uppercase;letter-spacing:0.05em;color:' + s.hex + ';margin-bottom:0.2rem">' + s.seatLabel + '</div>' +
+          '<svg width="' + w + '" height="' + h + '" viewBox="0 0 ' + w + ' ' + h + '" style="overflow:visible">' +
+            '<path d="M ' + (cx - r) + ' ' + cy + ' A ' + r + ' ' + r + ' 0 0 1 ' + (cx + r) + ' ' + cy + '" fill="none" stroke="rgba(255,255,255,0.1)" stroke-width="7" stroke-linecap="round"/>' +
+            '<path d="M ' + (cx - r) + ' ' + cy + ' A ' + r + ' ' + r + ' 0 0 1 ' + (cx + r) + ' ' + cy + '" fill="none" stroke="' + s.hex + '" stroke-width="7" stroke-linecap="round" stroke-dasharray="' + arcLen.toFixed(1) + '" stroke-dashoffset="' + dashOffset.toFixed(1) + '"/>' +
+            '<text x="' + cx + '" y="' + (cy - 4) + '" text-anchor="middle" fill="' + s.hex + '" font-size="1.15rem" font-weight="800">' + s.pct + '%</text>' +
+          '</svg>' +
+          '<div style="font-size:0.86rem;font-weight:700;margin-top:-2px">' + esc(s.deck.title) + '</div>' +
+          '<div class="muted" style="font-size:0.75rem">' + esc(s.deck.ownerName + ' · ' + s.deck.commander) + '</div>' +
+          '<div class="muted" style="font-size:0.72rem;margin-top:0.25rem">' + esc(brk) + ' · ⚡ ' + pwr + '/10 · ' + s.wins + 'W-' + Math.max(0, s.games - s.wins) + 'L</div>' +
+        '</div>';
+      }).join('');
+
+      resBox.innerHTML = '<div class="flex" style="justify-content:space-between;gap:0.7rem">' + dialsHtml + '</div>';
+    }
 
       function buildOddsDial(label, pct, subText, hexColor) {
         const r = 34, w = (r + 8) * 2, h = r + 14, cx = w / 2, cy = r + 6, arcLen = Math.PI * r;
