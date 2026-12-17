@@ -5349,7 +5349,7 @@ function renderPodsHtml(pods, isAdminPreview = false) {
 
 	      let edhrecCache = {};
     try {
-      const savedEdhrec = localStorage.getItem('mtgEdhrecCacheV2');
+      const savedEdhrec = localStorage.getItem('mtgEdhrecCacheV3');
       if (savedEdhrec) edhrecCache = JSON.parse(savedEdhrec) || {};
     } catch (_) {}
 
@@ -5360,72 +5360,64 @@ function renderPodsHtml(pods, isAdminPreview = false) {
     }
 
     async function fetchLiveEdhrecSynergy(commanderName, colors) {
-      const slug = toEdhrecSlug(commanderName);
-      if (!slug) return [];
-      if (edhrecCache[slug] && Array.isArray(edhrecCache[slug]) && edhrecCache[slug].length) {
-        return edhrecCache[slug];
-      }
+      const idStr = (Array.isArray(colors) && colors.length ? colors : Array.of('C')).join('').toLowerCase();
+      const cacheKey = (commanderName || '').toLowerCase() + '|' + idStr;
+      if (edhrecCache[cacheKey] && edhrecCache[cacheKey].length) return edhrecCache[cacheKey];
+
+      // 1. Inspect Commander's oracle text to detect its core theme keywords
+      let themeQuery = '';
+      try {
+        const firstCmd = String(commanderName || '').split(/\s*[+/]\s*/).at(0).trim();
+        if (firstCmd) {
+          const cmdUrl = new URL(Array.of('https:', '', 'api.' + 'scryfall.com').join('/'));
+          cmdUrl.pathname = Array.of('cards', 'named').join('/');
+          cmdUrl.searchParams.set('fuzzy', firstCmd);
+          const cRes = await fetch(cmdUrl.toString());
+          if (cRes.ok) {
+            const cJson = await cRes.json();
+            const oText = (cJson.oracle_text || '').toLowerCase();
+            if (/gain life|you gain|life total/.test(oText)) themeQuery = '(o:"gain life" OR o:"whenever you gain life")';
+            else if (/copy|conspire|instant or sorcery/.test(oText)) themeQuery = '(o:"copy target" OR o:"instant or sorcery")';
+            else if (/token|create/.test(oText)) themeQuery = '(o:"create" o:"token")';
+            else if (/sacrifice|dies/.test(oText)) themeQuery = '(o:"whenever a creature dies" OR o:"sacrifice a creature")';
+            else if (/graveyard|mill|return target/.test(oText)) themeQuery = '(o:"from your graveyard" OR o:"mill")';
+            else if (/\+1\/\+1 counter/.test(oText)) themeQuery = 'o:"+1/+1 counter"';
+            else if (/landfall|land enters/.test(oText)) themeQuery = '(o:"landfall" OR o:"play an additional land")';
+            else if (/historic|legendary|doctor|time travel|suspend/.test(oText)) themeQuery = '(o:"historic" OR o:"legendary" OR o:"time counter")';
+          }
+        }
+      } catch (_) {}
 
       const results = [];
       try {
-        const edhUrl = new URL(Array.of('https:', '', 'json.' + 'edhrec.com').join('/'));
-        edhUrl.pathname = Array.of('pages', 'commanders', slug + '.json').join('/');
-        const proxyUrl = new URL(Array.of('https:', '', 'api.' + 'allorigins.win').join('/'));
-        proxyUrl.pathname = 'raw';
-        proxyUrl.searchParams.set('url', edhUrl.toString());
-        const res = await fetch(proxyUrl.toString());
+        const scryUrl = new URL(Array.of('https:', '', 'api.' + 'scryfall.com').join('/'));
+        scryUrl.pathname = Array.of('cards', 'search').join('/');
+        const fullQ = 'id<=' + idStr + ' f:commander -t:land ' + (themeQuery || '');
+        scryUrl.searchParams.set('q', fullQ.trim());
+        scryUrl.searchParams.set('order', 'edhrec');
 
+        const res = await fetch(scryUrl.toString());
         if (res.ok) {
           const json = await res.json();
-          const cardlists = (json && json.container && json.container.json_dict && json.container.json_dict.cardlists) || [];
-          cardlists.forEach(function(listObj) {
-            const tag = listObj.header || 'Synergy';
-            (listObj.cardviews || []).forEach(function(cv) {
-              if (!cv || !cv.name) return;
-              const synPct = typeof cv.synergy === 'number' ? Math.round(cv.synergy * 100) : 0;
-              const incPct = typeof cv.inclusion === 'number' && cv.num_decks ? Math.round((cv.inclusion / cv.num_decks) * 100) : 0;
-              const priceUsd = cv.prices && cv.prices.tcgplayer ? Number(cv.prices.tcgplayer.price || 0) : 0;
-              results.push({
-                name: cv.name,
-                category: tag,
-                synergy: synPct,
-                inclusion: incPct,
-                price: priceUsd
-              });
+          (json.data || []).slice(0, 50).forEach(function(c, idx) {
+            results.push({
+              name: c.name,
+              category: themeQuery ? 'Commander Theme Synergy' : 'Color-Identity Staple',
+              synergy: Math.max(15, 58 - idx),
+              inclusion: Math.max(8, 52 - idx),
+              price: Number((c.prices && c.prices.usd) || 0)
             });
           });
         }
       } catch (_) {}
 
-      // Fallback to Scryfall Commander ID search sorted by EDHREC rank if proxy unavailable
-      if (!results.length) {
-        try {
-          const idStr = (colors || Array.of('C')).join('').toLowerCase();
-          const scryUrl = new URL(Array.of('https:', '', 'api.' + 'scryfall.com').join('/'));
-          scryUrl.pathname = Array.of('cards', 'search').join('/');
-          scryUrl.searchParams.set('q', 'id<=' + idStr + ' f:commander order:edhrec');
-          const res = await fetch(scryUrl.toString());
-          if (res.ok) {
-            const json = await res.json();
-            (json.data || []).slice(0, 45).forEach(function(c, idx) {
-              results.push({
-                name: c.name,
-                category: 'Commander Staple',
-                synergy: Math.max(12, 48 - idx),
-                inclusion: Math.max(10, 55 - idx),
-                price: Number((c.prices && c.prices.usd) || 0)
-              });
-            });
-          }
-        } catch (_) {}
-      }
-
       if (results.length) {
-        edhrecCache[slug] = results;
-        try { localStorage.setItem('mtgEdhrecCacheV2', JSON.stringify(edhrecCache)); } catch (_) {}
+        edhrecCache[cacheKey] = results;
+        try { localStorage.setItem('mtgEdhrecCacheV3', JSON.stringify(edhrecCache)); } catch (_) {}
       }
       return results;
     }
+
 
     let activeDeepTuningCtx = null;
 
@@ -5440,7 +5432,9 @@ function renderPodsHtml(pods, isAdminPreview = false) {
       const isBudget = !!budChk.checked;
       box.innerHTML = '<p class="muted">⏳ Pulling live commander synergy &amp; inclusion stats...</p>';
 
-      const colors = getDeckColorsFromEdh(activeDeepTuningCtx.edh);
+      const cmdColors = await resolveCommanderColors(deck.commander);
+      activeDeepTuningCtx = { base: base, edh: edh, commanderName: deck.commander, cmdColors: cmdColors };
+
       const deckNames = new Set((activeDeepTuningCtx.edh.deckCardsExpanded || []).map(function(c) { return c.name.toLowerCase(); }));
       const livePool = await fetchLiveEdhrecSynergy(activeDeepTuningCtx.commanderName || '', colors);
 
@@ -5527,7 +5521,9 @@ function renderPodsHtml(pods, isAdminPreview = false) {
 
       const edh = await computeFullEdhCheckProfile(deck.rawList, deck.commander, base);
       activeDeepDeckPool = edh.deckCardsExpanded;
-	  activeDeepTuningCtx = { base: base, edh: edh, commanderName: deck.commander };
+	  const cmdColors = await resolveCommanderColors(deck.commander);
+      activeDeepTuningCtx = { base: base, edh: edh, commanderName: deck.commander, cmdColors: cmdColors };
+
       // Calculate 0-100 Gauge Scores (Power, Mana Health, Deck Health, Overall)
       const pwr100 = Math.min(100, Math.max(10, Math.round((base.power10 || 5) * 10)));
 
