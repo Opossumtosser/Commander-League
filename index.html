@@ -3812,11 +3812,7 @@ function renderPodsHtml(pods, isAdminPreview = false) {
             ' for Week ' + gt.week + ' (generated ' + gt.shuffleCount + 'x' + repeatNote + (timeStr ? ' · last at ' + timeStr : '') + ').';
         }
         if (previewEl) previewEl.innerHTML = renderPodsHtml(gt.pods, true);
-      } else {
-        if (pubBtn) {
-          pubBtn.textContent = '📢 Publish Tables to Home';
-          pubBtn.classList.remove('btn-primary');
-        }
+      
       } else {
         if (pubBtn) {
           pubBtn.textContent = '📢 Publish Tables to Home';
