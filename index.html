@@ -2277,7 +2277,6 @@
 	  renderCommanderCouncil();
       renderStandings();
 	  renderDecks();
-      renderNews();
       renderBoard();
       renderDocs();
       renderVote();
@@ -3431,10 +3430,7 @@ function renderPodsHtml(pods, isAdminPreview = false) {
         }
       }
 
-      const latest = [...data.news].sort((a, b) => b.date.localeCompare(a.date)).slice(0, 2);
-      document.getElementById('homeNews').innerHTML = latest.length
-        ? latest.map(n => `<div class="news-item"><h3>${esc(n.title)}</h3><div class="news-date">${n.date}</div><p>${esc(n.body)}</p></div>`).join('')
-        : '<p class="empty">No news yet.</p>';
+      renderDailyRuleOfTheDay();
     }
     function renderStandings() {
       const postNote = isWeekPostponed(data.week) ? ' · Week postponed' : '';
@@ -3537,12 +3533,7 @@ function renderPodsHtml(pods, isAdminPreview = false) {
       document.getElementById('fullStandings').innerHTML = html;
     }
 
-    function renderNews() {
-      const items = [...data.news].sort((a, b) => b.date.localeCompare(a.date));
-      document.getElementById('newsList').innerHTML = items.length
-        ? items.map(n => `<div class="news-item"><h3>${esc(n.title)}</h3><div class="news-date">${n.date}</div><p>${esc(n.body)}</p></div>`).join('')
-        : '<p class="empty">No news posts yet.</p>';
-    }
+   
 
     function renderDocs() {
       const list = document.getElementById('docList');
