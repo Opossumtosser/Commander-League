@@ -1309,7 +1309,23 @@
 
 
            <div id="adminPanel" class="hidden">
-        <details class="card admin-accordion">
+     <details class="card admin-accordion">
+       <summary>🏆 Players / Points &amp; Season Challenge</summary>
+       <div class="admin-acc-body">
+         <div class="flex mt-1" style="margin-bottom:0.75rem">
+           <button type="button" class="btn" id="modeWeeklyBtn" onclick="setPointsMode('weekly')">By week (W1–W6)</button>
+           <button type="button" class="btn" id="modeTotalBtn" onclick="setPointsMode('total')">Total only</button>
+         </div>
+         <p class="muted" id="pointsModeHelp">Enter points for each week and mark the week each player completed the Season Challenge.</p>
+         <div id="adminPlayers" style="overflow-x:auto"></div>
+         <div class="flex mt-2">
+           <input type="text" id="newPlayerName" placeholder="New player name" style="max-width:200px">
+           <button class="btn btn-primary" onclick="addPlayer()">Add Player</button>
+         </div>
+         <button class="btn mt-1" onclick="savePlayers()">Save All Players</button>
+       </div>
+     </details>
+
           <summary>📅 League Title, Season &amp; Week</summary>
           <div class="admin-acc-body">
             <div class="form-group">
@@ -1454,6 +1470,28 @@
             <button class="btn btn-primary" onclick="saveFullRules()">Save Rules</button>
           </div>
         </details>
+     <details class="card admin-accordion">
+       <summary>🗳️ Theme Vote Options &amp; Private Voter Log</summary>
+       <div class="admin-acc-body">
+         <div class="form-group">
+           <label>Vote Description</label>
+           <input type="text" id="voteDescription" placeholder="Vote for next season theme">
+         </div>
+         <div id="adminVoteOptions"></div>
+         <div class="flex mt-1">
+           <input type="text" id="newVoteOption" placeholder="New theme option" style="max-width:240px">
+           <button class="btn btn-primary" onclick="addVoteOption()">Add Option</button>
+         </div>
+         <div class="flex mt-1">
+           <button class="btn" onclick="saveVoteConfig()">Save Vote Config</button>
+           <button class="btn btn-danger" onclick="resetVotes()">Reset All Votes</button>
+           <button class="btn btn-danger" onclick="if(confirm('Reset ALL points, challenges, votes, attendance, and pod history for a new 6-week cycle?')) resetSeasonCycle(true)">Reset Season Cycle (new 6-wk cycle)</button>
+         </div>
+         <h3 class="mt-2">🔒 Private Voter Log (Admin Only)</h3>
+         <p class="muted">Visible only when Admin is unlocked. Shows who voted and which option they selected.</p>
+         <div id="adminVoterLog" class="mt-1"></div>
+       </div>
+     </details>
 
         <details class="card admin-accordion" open>
           <summary>🎲 Attendance &amp; Pod Table Randomizer</summary>
@@ -4147,33 +4185,34 @@ function renderPodsHtml(pods, isAdminPreview = false) {
     }
 
     function renderAdmin() {
-      document.getElementById('adminLeagueTitle').value = data.leagueTitle || '';
-      document.getElementById('adminSeason').value = data.season;
-      document.getElementById('adminWeek').value = data.week;
-      document.getElementById('adminStartDate').value = data.seasonStartDate || '';
+      const setVal = function(id, val) {
+        const el = document.getElementById(id);
+        if (el) el.value = val;
+      };
+      setVal('adminLeagueTitle', data.leagueTitle || '');
+      setVal('adminSeason', data.season || '');
+      setVal('adminWeek', data.week || 1);
+      setVal('adminStartDate', data.seasonStartDate || '');
+      setVal('adminEndDate', data.seasonEndDate || '');
+      setVal('adminFullRulesText', data.fullRules || '');
+      setVal('voteDescription', (data.vote && data.vote.description) || '');
+      setVal('adminNotifyWebhook', data.notifyWebhookUrl || '');
+      setVal('adminSeasonBadgeIcon', data.seasonBadgeIcon || '');
+      setVal('adminSeasonBadgeTitle', data.seasonBadgeTitle || '');
+
       const plChk = document.getElementById('adminUsePlacementPoints');
       if (plChk) plChk.checked = !!data.usePlacementPoints;
-      const endEl = document.getElementById('adminEndDate');
-      if (endEl) endEl.value = data.seasonEndDate || '';
-      const rulesBox = document.getElementById('adminFullRulesText');
-      if (rulesBox) rulesBox.value = data.fullRules || '';
       const lockEl = document.getElementById('adminAutoWeekLock');
       if (lockEl) lockEl.checked = !!data.autoWeekLock;
       const resetEl = document.getElementById('adminAutoResetEnabled');
       if (resetEl) resetEl.checked = !!data.autoResetEnabled;
-      document.getElementById('voteDescription').value = data.vote.description;
-      const hookInp = document.getElementById('adminNotifyWebhook');
-      if (hookInp) hookInp.value = data.notifyWebhookUrl || '';
+
       const cfg = getFirebaseConfig();
       const cfgInput = document.getElementById('firebaseConfigInput');
       if (cfgInput && cfg && !cfgInput.value) {
         cfgInput.value = JSON.stringify(cfg, null, 2);
       }
 
-      const sbIcon = document.getElementById('adminSeasonBadgeIcon');
-      const sbTitle = document.getElementById('adminSeasonBadgeTitle');
-      if (sbIcon) sbIcon.value = data.seasonBadgeIcon || '';
-      if (sbTitle) sbTitle.value = data.seasonBadgeTitle || '';
       renderAdminSeasonQueue();
 
       updateCloudStatus();
