@@ -5053,7 +5053,7 @@ function renderPodsHtml(pods, isAdminPreview = false) {
     // ========== SCRYFALL DEEP DECK ENRICHER (CURVE, TYPES, RAMP & DRAW) ==========
     async function enrichDeckStatsFromScryfall(rawText, baseStats) {
       const lines = (rawText || '').split(/\r?\n/).map(function(l) { return l.trim(); }).filter(Boolean);
-      const entries = [];
+      
       const entries = splitDecklistEntries(rawText);
       const totalCards = entries.reduce(function(sum, e) { return sum + e.qty; }, 0);
 
