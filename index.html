@@ -3363,29 +3363,52 @@ function renderPodsHtml(pods, isAdminPreview = false) {
 
       if (badge) badge.textContent = item.tag + ' · ' + today.toLocaleDateString(undefined, { month: 'short', day: 'numeric' });
 
-      const cardsHtml = (item.cards || []).map(function(cardName) {
-        const scryUrl = new URL(Array.of('https:', '', 'api.' + 'scryfall.com').join('/'));
-        scryUrl.pathname = Array.of('cards', 'named').join('/');
-        scryUrl.searchParams.set('fuzzy', cardName);
-        scryUrl.searchParams.set('format', 'image');
-        scryUrl.searchParams.set('version', 'normal');
-        const imgSrc = scryUrl.toString();
-        const safeName = esc(cardName).replace(/'/g, "\\'");
-        return '<img src="' + imgSrc + '" alt="' + esc(cardName) + '" title="' + esc(cardName) + ' (Click to enlarge)" ' +
-          'style="width:115px;height:auto;border-radius:8px;border:1px solid var(--border);cursor:pointer;flex-shrink:0;box-shadow:0 4px 12px rgba(0,0,0,0.45)" ' +
-          'onmouseenter="showCardHoverPreview(event,\'' + safeName + '\')" onmousemove="moveCardHoverPreview(event)" onmouseleave="hideCardHoverPreview()" ' +
-          'onclick="hideCardHoverPreview();openCardArtPreview(\'' + safeName + '\')">';
-      }).join('');
+      box.innerHTML = '';
+      const wrap = document.createElement('div');
+      wrap.style.cssText = 'display:flex;gap:0.9rem;align-items:flex-start;flex-wrap:wrap';
 
-      box.innerHTML =
-        '<div style="display:flex;gap:0.9rem;align-items:flex-start;flex-wrap:wrap">' +
-          (cardsHtml ? '<div style="display:flex;gap:0.5rem;flex-shrink:0">' + cardsHtml + '</div>' : '') +
-          '<div style="flex:1;min-width:220px">' +
-            '<h3 style="margin:0 0 0.35rem;color:var(--accent)">' + esc(item.title) + '</h3>' +
-            '<p style="margin:0;font-size:0.92rem;line-height:1.55;color:var(--text)">' + esc(item.summary) + '</p>' +
-          '</div>' +
-        '</div>';
+      if (Array.isArray(item.cards) && item.cards.length) {
+        const imgRow = document.createElement('div');
+        imgRow.style.cssText = 'display:flex;gap:0.5rem;flex-shrink:0';
+
+        item.cards.forEach(function(cardName) {
+          const img = document.createElement('img');
+          img.alt = cardName;
+          img.title = cardName + ' (Click to enlarge)';
+          img.src = 'data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7';
+          img.style.cssText = 'width:115px;min-height:160px;object-fit:cover;border-radius:8px;border:1px solid var(--border);background:#0a0a10;cursor:pointer;flex-shrink:0;box-shadow:0 4px 12px rgba(0,0,0,0.45)';
+          img.onmouseenter = function(ev) { showCardHoverPreview(ev, cardName); };
+          img.onmousemove = moveCardHoverPreview;
+          img.onmouseleave = hideCardHoverPreview;
+          img.onclick = function() { hideCardHoverPreview(); openCardArtPreview(cardName); };
+          imgRow.appendChild(img);
+
+          const scryUrl = new URL(Array.of('https:', '', 'api.' + 'scryfall.com').join('/'));
+          scryUrl.pathname = Array.of('cards', 'named').join('/');
+          scryUrl.searchParams.set('fuzzy', cardName);
+          fetch(scryUrl.toString())
+            .then(function(r) { return r.ok ? r.json() : null; })
+            .then(function(c) {
+              if (!c) return;
+              const artUrl = (c.image_uris && c.image_uris.normal) ||
+                (c.card_faces && c.card_faces[0] && c.card_faces[0].image_uris && c.card_faces[0].image_uris.normal);
+              if (artUrl) img.src = artUrl;
+            })
+            .catch(function() {});
+        });
+        wrap.appendChild(imgRow);
+      }
+
+      const textCol = document.createElement('div');
+      textCol.style.cssText = 'flex:1;min-width:220px';
+      textCol.innerHTML =
+        '<h3 style="margin:0 0 0.35rem;color:var(--accent)">' + esc(item.title) + '</h3>' +
+        '<p style="margin:0;font-size:0.92rem;line-height:1.55;color:var(--text)">' + esc(item.summary) + '</p>';
+
+      wrap.appendChild(textCol);
+      box.appendChild(wrap);
     }
+
 
 
 
