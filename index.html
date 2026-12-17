@@ -538,6 +538,30 @@
       cursor: pointer;
       animation: slowGoldBlink 2.8s ease-in-out infinite;
     }
+        /* SUBTLE DISTINCT COLOR ACCENTS FOR NAV TABS */
+    nav button[data-section="home"]      { border-color: rgba(201, 162, 39, 0.45); background: rgba(201, 162, 39, 0.10); }
+    nav button[data-section="standings"] { border-color: rgba(234, 179, 8, 0.45);  background: rgba(234, 179, 8, 0.10); }
+    nav button[data-section="rules"]     { border-color: rgba(91, 159, 212, 0.45); background: rgba(91, 159, 212, 0.10); }
+    nav button[data-section="decks"]     { border-color: rgba(168, 85, 247, 0.45); background: rgba(168, 85, 247, 0.10); }
+    nav button[data-section="board"]     { border-color: rgba(20, 184, 166, 0.45); background: rgba(20, 184, 166, 0.10); }
+    nav button[data-section="vote"]      { border-color: rgba(236, 72, 153, 0.45); background: rgba(236, 72, 153, 0.10); }
+    nav button[data-section="qr"]        { border-color: rgba(148, 163, 184, 0.45);background: rgba(148, 163, 184, 0.10); }
+    nav button[data-section="profile"]   { border-color: rgba(56, 189, 248, 0.50); background: rgba(56, 189, 248, 0.12); }
+    nav button[data-section="treasury"]  { border-color: rgba(74, 222, 128, 0.45); background: rgba(74, 222, 128, 0.10); }
+    nav button[data-section="vp"]        { border-color: rgba(96, 165, 250, 0.45); background: rgba(96, 165, 250, 0.10); }
+    nav button[data-section="admin"]     { border-color: rgba(248, 113, 113, 0.45);background: rgba(248, 113, 113, 0.10); }
+
+    nav button[data-section="home"].active      { background: #c9a227; color: #111; border-color: #c9a227; }
+    nav button[data-section="standings"].active { background: #eab308; color: #111; border-color: #eab308; }
+    nav button[data-section="rules"].active     { background: #5b9fd4; color: #111; border-color: #5b9fd4; }
+    nav button[data-section="decks"].active     { background: #a855f7; color: #fff; border-color: #a855f7; }
+    nav button[data-section="board"].active     { background: #14b8a6; color: #111; border-color: #14b8a6; }
+    nav button[data-section="vote"].active      { background: #ec4899; color: #fff; border-color: #ec4899; }
+    nav button[data-section="qr"].active        { background: #94a3b8; color: #111; border-color: #94a3b8; }
+    nav button[data-section="profile"].active   { background: #38bdf8; color: #111; border-color: #38bdf8; }
+    nav button[data-section="treasury"].active  { background: #4ade80; color: #111; border-color: #4ade80; }
+    nav button[data-section="vp"].active        { background: #60a5fa; color: #111; border-color: #60a5fa; }
+    nav button[data-section="admin"].active     { background: #f87171; color: #111; border-color: #f87171; }
 
 		
     }
@@ -556,7 +580,7 @@
 		<button data-section="rules" onclick="showSection('rules')">Rules</button>
         <button data-section="decks" onclick="showSection('decks')">Decks</button>
         <button data-section="board" onclick="showSection('board')">Message Board</button>
-        <button data-section="docs" onclick="showSection('docs')">Documents</button>
+        
         <button data-section="vote" onclick="showSection('vote')">Vote</button>
         <button data-section="qr" onclick="showSection('qr')">QR Code</button>
         <button id="headerAccountBtn" class="btn-sm" style="border-color:var(--accent);color:var(--accent)" onclick="openWelcomeGate()">Sign In</button>
@@ -1176,13 +1200,7 @@
     </section>
 
     
-    <section id="docs" class="section">
-      <h1>League Documents</h1>
-      <p class="muted">Rules, schedules, and other important files.</p>
-      <div class="card">
-        <ul class="doc-list" id="docList"></ul>
-      </div>
-    </section>
+   
     <!-- PLAYER PROFILE PAGE (SIBLING SECTION, NOT INSIDE HOME) -->
     <section id="profile" class="section">
       <div class="card" style="border-color:var(--accent)">
@@ -2299,7 +2317,6 @@
       renderStandings();
 	  renderDecks();
       renderBoard();
-      renderDocs();
       renderVote();
 	  renderRules();
 	  renderTreasury();
