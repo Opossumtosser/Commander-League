@@ -1069,6 +1069,16 @@
       <p class="muted">Register your decks, check Bracket &amp; Power stats, or shuffle balanced casual pods.</p>
 
       <div class="card" id="deckAccountCard">
+   <div class="card">
+     <div class="flex" style="justify-content:space-between;margin-bottom:0.5rem">
+       <div>
+         <h2 style="margin:0">⚔️ Opponent Decks</h2>
+         <p class="muted" style="margin:0.15rem 0 0;font-size:0.84rem">Scout other players' decks across the league (your own decks live on your <strong>My Profile</strong> tab).</p>
+       </div>
+       <button type="button" class="btn btn-sm" onclick="showSection('profile')">👤 View My Decks →</button>
+     </div>
+     <div id="leagueDecksShowcase" class="deck-grid mt-1"></div>
+   </div>
 
       
         <div id="deckLoggedOutView">
@@ -1119,10 +1129,13 @@
           </div>
           <div id="deckPreviewBox" class="mt-2"></div>
 
-          <h3 class="mt-2">My Saved Decks</h3>
-          <div id="mySavedDecksGrid" class="deck-grid mt-1"></div>
-        </div>
-      </div>
+       <div style="margin-top:0.85rem;padding-top:0.65rem;border-top:1px solid var(--border);display:flex;justify-content:space-between;align-items:center">
+         <span class="muted" style="font-size:0.84rem">Your saved decks &amp; active pilot selector are on your Profile page.</span>
+         <button type="button" class="btn btn-sm" onclick="showSection('profile')">👤 Go to My Profile →</button>
+       </div>
+     </div>
+   </div>
+
 		              <!-- OFFICIAL COMMANDER BRACKETS REFERENCE (DEC 14 UPDATE) -->
       <div class="card">
         <div class="flex" style="justify-content:space-between;margin-bottom:0.65rem">
@@ -5175,10 +5188,19 @@ function renderPodsHtml(pods, isAdminPreview = false) {
       document.getElementById('deepDeckSub').textContent = deck.commander + ' · Piloted by ' + prof.displayName;
       modal.classList.remove('hidden');
 
+      if (!deck.rawList && deck.url) {
+        body.innerHTML = '<p class="muted">⏳ Fetching full decklist from ' + esc(deck.url) + '...</p>';
+        const pulled = await fetchDecklistFromUrl(deck.url);
+        if (pulled) {
+          deck.rawList = pulled.slice(0, 4500);
+          saveData();
+        }
+      }
       if (!deck.rawList) {
-        body.innerHTML = '<p class="muted">Paste the deck\'s .txt or .csv card list in your Deck Vault to unlock full Scryfall mana base simulation, pip demand, and sample hands.</p>';
+        body.innerHTML = '<p class="muted">Could not auto-pull this link (it may be set to Private on Moxfield/Archidekt). Make the deck Public or paste its .txt list in your Deck Vault to unlock full Deep Analysis.</p>';
         return;
       }
+
 	 
 
 	  body.innerHTML = '<p class="muted">⏳ Analyzing card data &amp; simulating mana base via Scryfall...</p>';
@@ -5567,6 +5589,63 @@ function renderPodsHtml(pods, isAdminPreview = false) {
       const full = await enrichDeckStatsFromScryfall(raw, base);
       box.innerHTML = renderPowerWidgetHtml(full);
     }
+    async function fetchDecklistFromUrl(deckUrl) {
+      const cleanUrl = (deckUrl || '').trim();
+      if (!cleanUrl) return '';
+
+      async function fetchJsonViaProxy(targetUrl) {
+        const proxies = [
+          'https://allorigins.win' + encodeURIComponent(targetUrl),
+          'https://corsproxy.io?' + encodeURIComponent(targetUrl)
+        ];
+        for (const pUrl of proxies) {
+          try {
+            const res = await fetch(pUrl);
+            if (res.ok) return await res.json();
+          } catch (_) {}
+        }
+        return null;
+      }
+
+      try {
+        // 1. Moxfield Deck URL
+        const moxMatch = cleanUrl.match(/moxfield\.com\/decks\/([A-Za-z0-9_-]+)/i);
+        if (moxMatch && moxMatch[1]) {
+          const json = await fetchJsonViaProxy('https://moxfield.com' + moxMatch[1]);
+          if (json) {
+            const lines = [];
+            const addBoard = function(boardObj) {
+              if (!boardObj || typeof boardObj !== 'object') return;
+              Object.values(boardObj).forEach(function(entry) {
+                if (entry && entry.card && entry.card.name) {
+                  lines.push((entry.quantity || 1) + ' ' + entry.card.name);
+                }
+              });
+            };
+            addBoard(json.commanders);
+            addBoard(json.mainboard);
+            if (lines.length >= 10) return lines.join('\n');
+          }
+        }
+
+        // 2. Archidekt Deck URL
+        const archMatch = cleanUrl.match(/archidekt\.com\/decks\/(\d+)/i);
+        if (archMatch && archMatch[1]) {
+          const json = await fetchJsonViaProxy('https://archidekt.com' + archMatch[1] + '/');
+          if (json && Array.isArray(json.cards)) {
+            const lines = [];
+            json.cards.forEach(function(entry) {
+              const cats = (entry.categories || []).map(function(c) { return String(c).toLowerCase(); });
+              if (cats.includes('sideboard') || cats.includes('maybeboard')) return;
+              const cName = entry.card && entry.card.oracleCard && entry.card.oracleCard.name;
+              if (cName) lines.push((entry.quantity || 1) + ' ' + cName);
+            });
+            if (lines.length >= 10) return lines.join('\n');
+          }
+        }
+      } catch (_) {}
+      return '';
+    }
 
     async function savePlayerDeck() {
       if (!currentDeckUser || !data.playerProfiles[currentDeckUser]) return;
@@ -5577,6 +5656,11 @@ function renderPodsHtml(pods, isAdminPreview = false) {
 
       if (!title || !commander) return alert('Enter both a Deck Name and Commander.');
       if (!url && !rawText) return alert('Provide either a decklist link OR paste your .txt/.csv decklist.');
+	  let resolvedList = rawText;
+      if (!resolvedList && url) {
+        resolvedList = await fetchDecklistFromUrl(url);
+      }
+
 
       const baseStats = analyzeDecklistText(rawText, commander);
       const stats = rawText ? await enrichDeckStatsFromScryfall(rawText, baseStats) : baseStats;
@@ -5860,9 +5944,24 @@ function renderPodsHtml(pods, isAdminPreview = false) {
       }
 
       const publicGrid = document.getElementById('publicDecksGrid');
-      const showAll = !!(document.getElementById('showAllVaultDecksToggle') && document.getElementById('showAllVaultDecksToggle').checked);
-      publicGrid.innerHTML = '';
-      let count = 0;
+      const showcase = document.getElementById('leagueDecksShowcase');
+      if (showcase) {
+        showcase.innerHTML = '';
+        let count = 0;
+        Object.entries(data.playerProfiles || {}).forEach(function(entry) {
+          const ownerKey = entry.at(0);
+          const prof = entry.at(1);
+          if (currentDeckUser && ownerKey === currentDeckUser) return;
+          (prof.decks || []).forEach(function(d) {
+            showcase.appendChild(buildDeckCardHtml(ownerKey, prof.displayName, d, false));
+            count++;
+          });
+        });
+        if (!count) {
+          showcase.innerHTML = '<p class="muted">No opponent decks registered yet.</p>';
+        }
+      }
+
 
       Object.entries(data.playerProfiles || {}).forEach(function(entry) {
         const ownerKey = entry.at(0);
