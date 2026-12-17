@@ -4877,7 +4877,7 @@ function renderPodsHtml(pods, isAdminPreview = false) {
     function analyzeDecklistText(rawText, commanderName) {
       const lines = (rawText || '').split(/\r?\n/).map(function(l) { return l.trim(); }).filter(Boolean);
       const cards = [];
-      let totalCards = 0;
+     
 
       const entries = splitDecklistEntries(rawText);
       const totalCards = entries.reduce(function(sum, e) { return sum + e.qty; }, 0);
