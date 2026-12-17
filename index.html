@@ -3895,13 +3895,15 @@ function renderPodsHtml(pods, isAdminPreview = false) {
 
     function unlockAdmin() {
       const val = (document.getElementById('adminPass').value || '').trim();
-      if (val !== ADMIN_PASS) return alert('Incorrect admin password.');
+      const expected = (data && data.adminPassword) ? String(data.adminPassword).trim() : 'commander';
+      if (val !== expected) return alert('Incorrect admin password.');
       adminUnlocked = true;
       document.getElementById('adminPass').value = '';
       document.getElementById('adminGate').classList.add('hidden');
       document.getElementById('adminPanel').classList.remove('hidden');
       renderAdmin();
     }
+
 
     function lockAdmin() {
       adminUnlocked = false;
