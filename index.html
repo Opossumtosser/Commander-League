@@ -5974,21 +5974,24 @@ function renderPodsHtml(pods, isAdminPreview = false) {
       }
 
 
-
-      Object.entries(data.playerProfiles || {}).forEach(function(entry) {
-        const ownerKey = entry.at(0);
-        const profile = entry.at(1);
-        (profile.decks || []).forEach(function(d) {
-          if (showAll || d.active) {
-            publicGrid.appendChild(buildDeckCardHtml(ownerKey, profile.displayName, d, false));
+      const showcase = document.getElementById('leagueDecksShowcase');
+      if (showcase) {
+        showcase.innerHTML = '';
+        let count = 0;
+        Object.entries(data.playerProfiles || {}).forEach(function(entry) {
+          const ownerKey = entry.at(0);
+          const prof = entry.at(1);
+          if (currentDeckUser && ownerKey === currentDeckUser) return;
+          (prof.decks || []).forEach(function(d) {
+            showcase.appendChild(buildDeckCardHtml(ownerKey, prof.displayName, d, false));
             count++;
-          }
+          });
         });
-      });
-
-      if (!count) {
-        publicGrid.innerHTML = '<p class="empty" style="grid-column:1/-1">No decks registered yet. Sign in above to add yours!</p>';
+        if (!count) {
+          showcase.innerHTML = '<p class="muted">No opponent decks registered yet.</p>';
+        }
       }
+
 	  renderGameChangersReferenceGrid();	
 	  renderDeckMatchupExplorer();
 	  renderLeagueColorMeta();
