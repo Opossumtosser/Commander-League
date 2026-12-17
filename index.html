@@ -518,6 +518,26 @@
       }
       nav::-webkit-scrollbar { display: none; }
       nav button { flex: 0 0 auto; padding: 0.38rem 0.7rem; font-size: 0.82rem; }
+		    /* SLOW PULSE / BLINK FOR VOTE REMINDER */
+    @keyframes slowGoldBlink {
+      0%, 100% { opacity: 1; box-shadow: 0 0 12px rgba(201, 162, 39, 0.45); }
+      50%      { opacity: 0.35; box-shadow: 0 0 2px rgba(201, 162, 39, 0.1); }
+    }
+    .vote-reminder-blink {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.45rem;
+      padding: 0.35rem 0.75rem;
+      border-radius: 999px;
+      background: rgba(201, 162, 39, 0.22);
+      border: 1.5px solid var(--accent);
+      color: var(--accent-hover);
+      font-weight: 700;
+      font-size: 0.85rem;
+      cursor: pointer;
+      animation: slowGoldBlink 2.8s ease-in-out infinite;
+    }
+
 		
     }
   </style>
@@ -589,12 +609,18 @@
           <div class="label">Current Week</div>
           <div class="value" id="homeWeek">Week 1</div>
         </div>
+        <div id="weekBannerVoteReminder" class="hidden">
+          <button type="button" class="vote-reminder-blink" onclick="showSection('vote')">
+            🗳️ Don't forget to vote for next season's theme! →
+          </button>
+        </div>
         <div>
           <div class="label">Season</div>
           <div class="value" id="homeSeason" style="font-size:1.1rem">Season 1</div>
           <div id="homeSeasonBadgePreview" style="font-size:0.85rem;color:var(--accent);margin-top:0.2rem"></div>
         </div>
       </div>
+
       <div class="card checkin-rainbow-glow">
         <h2>✋ League Night Check-In</h2>
 
@@ -3335,6 +3361,7 @@ function renderPodsHtml(pods, isAdminPreview = false) {
 
     function renderHome() {
 	  renderVpNightChallenge();
+	  renderHomeVoteReminder();
 	  renderMyPersonalStats();	
 	  const postNote = isWeekPostponed(data.week) ? ' (Postponed)' : '';
       document.getElementById('homeWeek').textContent = `Week ${data.week}${postNote}`;
@@ -3616,12 +3643,13 @@ function renderPodsHtml(pods, isAdminPreview = false) {
 
       const voter = getSignedInVoterInfo();
       const already = hasAlreadyVoted();
+	  const isCouncil = !!(voter && isCouncilMember(voter.displayName));
       const total = data.vote.options.reduce(function(s, o) { return s + o.votes; }, 0) || 1;
       const opts = document.getElementById('voteOptions');
 
       opts.innerHTML = data.vote.options.map(function(o) {
         const pct = Math.round((o.votes / total) * 100);
-        const canClick = voter && !already;
+        const canClick = voter && !already && !isCouncil;
         const cursor = canClick ? 'pointer' : 'default';
         return '<div class="vote-option" data-id="' + o.id + '" onclick="selectVote(' + o.id + ')" style="cursor:' + cursor + '">' +
           '<span>' + esc(o.label) + '</span>' +
@@ -3647,6 +3675,19 @@ function renderPodsHtml(pods, isAdminPreview = false) {
           voteBtn.onclick = function() { openWelcomeGate(); };
         }
         if (msgEl) msgEl.textContent = 'Sign in with your player profile to cast your vote (one vote per account).';
+	  } else if (isCouncil) {
+        if (nameInput) {
+          nameInput.classList.remove('hidden');
+          nameInput.disabled = true;
+          nameInput.value = voter.displayName;
+        }
+        if (voteBtn) {
+          voteBtn.disabled = true;
+          voteBtn.textContent = '🏛️ Council Members Ineligible';
+          voteBtn.onclick = null;
+        }
+        if (msgEl) msgEl.textContent = 'Commander Council members (' + getPlayerCouncilRoles(voter.displayName).map(r => r.short).join(', ') + ') are not eligible to vote on season themes.';
+
       } else if (already) {
         if (nameInput) {
           nameInput.classList.remove('hidden');
@@ -3687,6 +3728,11 @@ function renderPodsHtml(pods, isAdminPreview = false) {
         openWelcomeGate();
         return;
       }
+	  if (isCouncilMember(voter.displayName)) {
+        if (msgEl) msgEl.textContent = 'Commander Council members are not allowed to vote.';
+        return;
+      }
+
       if (hasAlreadyVoted()) {
         if (msgEl) msgEl.textContent = 'You have already voted on this account.';
         return;
@@ -7225,6 +7271,20 @@ function renderPodsHtml(pods, isAdminPreview = false) {
      grid.appendChild(card);
    });
  }
+ function isCouncilMember(displayName) {
+      return getPlayerCouncilRoles(displayName).length > 0;
+    }
+ function renderHomeVoteReminder() {
+      const wrap = document.getElementById('weekBannerVoteReminder');
+      if (!wrap) return;
+      const voter = getSignedInVoterInfo();
+      if (!voter || isCouncilMember(voter.displayName) || hasAlreadyVoted() || (data.vote && data.vote.closed)) {
+        wrap.classList.add('hidden');
+        return;
+      }
+      wrap.classList.remove('hidden');
+    }
+
 
  function renderAdminCouncilSelects() {
    const ids = [
