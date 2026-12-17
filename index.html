@@ -4875,22 +4875,11 @@ function renderPodsHtml(pods, isAdminPreview = false) {
     }
 
     function analyzeDecklistText(rawText, commanderName) {
-      const lines = (rawText || '').split(/\r?\n/).map(function(l) { return l.trim(); }).filter(Boolean);
-      const cards = [];
-     
-
-      const entries = splitDecklistEntries(rawText);
-      const totalCards = entries.reduce(function(sum, e) { return sum + e.qty; }, 0);
-
-        const m = cleanedLine.match(/^(\d+)x?\s+([^(#\n\r]+)/i);
-        const qty = m ? parseInt(m.at(1)) : 1;
-        const name = (m ? m.at(2) : cleanedLine).replace(/\*[A-Z]+\*/g, '').replace(/\s*\([^)]+\)\s*\d*.*$/, '').trim();
-        if (!name) return;
-        cards.push({ qty: qty, name: name });
-        totalCards += qty;
-      
+      const cards = splitDecklistEntries(rawText);
+      const totalCards = cards.reduce(function(sum, c) { return sum + c.qty; }, 0);
 
       let cmdBonus = 0;
+
       const cmdStr = String(commanderName || '');
       (HIGH_POWER_COMMANDERS || []).forEach(function(tier) {
         if (tier.re.test(cmdStr)) cmdBonus = Math.max(cmdBonus, tier.bonus);
