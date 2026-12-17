@@ -5432,11 +5432,10 @@ function renderPodsHtml(pods, isAdminPreview = false) {
       const isBudget = !!budChk.checked;
       box.innerHTML = '<p class="muted">⏳ Pulling live commander synergy &amp; inclusion stats...</p>';
 
-      const cmdColors = await resolveCommanderColors(deck.commander);
-      activeDeepTuningCtx = { base: base, edh: edh, commanderName: deck.commander, cmdColors: cmdColors };
-
+      const colors = activeDeepTuningCtx.cmdColors || getDeckColorsFromEdh(activeDeepTuningCtx.edh);
       const deckNames = new Set((activeDeepTuningCtx.edh.deckCardsExpanded || []).map(function(c) { return c.name.toLowerCase(); }));
       const livePool = await fetchLiveEdhrecSynergy(activeDeepTuningCtx.commanderName || '', colors);
+
 
       const fallbackAdvice = buildDeckTuningAdvice(activeDeepTuningCtx.base, activeDeepTuningCtx.edh, mode, isBudget);
       let adds = livePool
