@@ -3393,12 +3393,12 @@ function renderPodsHtml(pods, isAdminPreview = false) {
     }
 
         // ========== DAILY ROTATING MTG RULE & INTERACTION OF THE DAY ==========
-        const DAILY_MTG_RULINGS = [
+           const DAILY_MTG_RULINGS = [
       {
-        title: "Copy Spells & Conspire (CR 707.10)",
+        title: "Copy Spells & Wort's Conspire (CR 707.10)",
         tag: "Stack & Copying",
         cards: ["Wort, the Raidmother"],
-        summary: "When you copy a spell (such as with Wort, the Raidmother's Conspire), the copy is created directly on the stack—it is NOT cast. That means 'whenever you cast' triggers won't fire again, you don't pay additional costs like sacrificing a creature, and you still choose new targets for the copy!"
+        summary: "When you copy a spell (such as with Wort, the Raidmother's Conspire), the copy is created directly on the stack—it is NOT cast. 'Whenever you cast' triggers won't fire again, you don't pay additional costs like sacrificing a creature, and you still choose new targets for the copy!"
       },
       {
         title: "Commander Tax & Alternate Casting Costs (CR 903.8)",
@@ -3410,7 +3410,7 @@ function renderPodsHtml(pods, isAdminPreview = false) {
         title: "Layers: Blood Moon vs. Urborg, Tomb of Yawgmoth (CR 613.1d)",
         tag: "Layers & Lands",
         cards: ["Blood Moon", "Urborg, Tomb of Yawgmoth"],
-        summary: "Both Blood Moon and Urborg apply in Layer 4 (type-changing effects). Because Blood Moon removes all land types and subtypes from nonbasic lands, Urborg loses its ability before it can make other lands Swamps—leaving all nonbasics as plain Mountains."
+        summary: "Both Blood Moon and Urborg apply in Layer 4 (type-changing effects). Because Blood Moon removes all land types and abilities from nonbasic lands, Urborg loses its ability before it can make other lands Swamps—leaving all nonbasics as plain Mountains."
       },
       {
         title: "Replacement Effects vs. Triggers: Rest in Peace & Death Triggers (CR 614.6)",
@@ -3443,7 +3443,7 @@ function renderPodsHtml(pods, isAdminPreview = false) {
         summary: "When a permanent is exiled and returned to the battlefield, the game treats it as a brand-new object with no memory of its previous existence. Also, an Aura returning from exile without being cast enters attached to any legal permanent—even one with Hexproof or Shroud!"
       },
       {
-        title: "Triggered Abilities When Two Commanders Die Together (CR 903.9a)",
+        title: "Triggered Abilities When Commanders Die (CR 903.9a)",
         tag: "Commander Rules",
         cards: ["Elenda, the Dusk Rose"],
         summary: "Moving a commander from the graveyard or exile back to the command zone is a state-based action checked right after a spell or ability finishes resolving. That means your commander briefly hits the graveyard—triggering 'dies' abilities—before you move it to the command zone."
@@ -3452,9 +3452,160 @@ function renderPodsHtml(pods, isAdminPreview = false) {
         title: "X Spells on the Stack & Mana Value (CR 202.3e)",
         tag: "Mana Value",
         cards: ["Crackle with Power", "Chalice of the Void"],
-        summary: "Everywhere except the stack, X in a mana cost is treated as 0. While a spell with X in its cost is on the stack, its mana value includes whatever number you chose for X—so a fireball with X=6 has mana value 7 and dodges spells like Disdainful Stroke or avoids Chalice on 1."
+        summary: "Everywhere except the stack, X in a mana cost is treated as 0. While a spell with X in its cost is on the stack, its mana value includes whatever number you chose for X—so a spell with X=6 has mana value 7 and dodges spells like Disdainful Stroke."
+      },
+      {
+        title: "Phasing Out Keeps Auras, Equipment & Counters Attached (CR 702.26)",
+        tag: "Phasing",
+        cards: ["Teferi's Protection", "Robe of Stars"],
+        summary: "Phased-out permanents are treated as though they don't exist, yet they never leave the battlefield. Unlike blinking, phasing out keeps all Auras, Equipment, +1/+1 counters, and commander damage history intact when they phase back in!"
+      },
+      {
+        title: "Dress Down vs. Urza's Saga (CR 714.4)",
+        tag: "Layers & Sagas",
+        cards: ["Dress Down", "Urza's Saga"],
+        summary: "If Dress Down enters while Urza's Saga is on the battlefield, Urza's Saga loses all chapter abilities—meaning it now has 0 chapters, so state-based actions immediately force its controller to sacrifice it!"
+      },
+      {
+        title: "Dryad of the Ilysian Grove + Blood Moon Timestamp Rule (CR 613.7)",
+        tag: "Timestamps & Layers",
+        cards: ["Dryad of the Ilysian Grove", "Blood Moon"],
+        summary: "Both cards apply in Layer 4, so timestamps decide the winner! If Blood Moon enters after Dryad, nonbasics are only Mountains. If Dryad enters after Blood Moon, nonbasics become Mountains first and then gain all other basic land types!"
+      },
+      {
+        title: "Deflecting Swat vs. Counterspell (CR 115.7a)",
+        tag: "Stack Tricks",
+        cards: ["Deflecting Swat", "Counterspell"],
+        summary: "A spell can never target itself on the stack. However, you CAN use Deflecting Swat to change the target of an opponent's Counterspell so it targets Deflecting Swat instead—causing Counterspell to fizzle once Deflecting Swat finishes resolving!"
+      },
+      {
+        title: "Fighting & Biting Use Power, Not Combat Damage (CR 701.12)",
+        tag: "Combat & Damage",
+        cards: ["Neyith of the Dire Hunt", "Blightsteel Colossus"],
+        summary: "When two creatures 'fight', they deal damage equal to their power to each other—this is noncombat damage. Keywords like Deathtouch, Lifelink, and Infect still apply during a fight, but First Strike, Double Strike, and Trample do nothing!"
+      },
+      {
+        title: "Double Strike & First Strike Still Deal Regular Damage (CR 702.4)",
+        tag: "Combat & Keywords",
+        cards: ["Aurelia, the Warleader", "Kwende, Pride of Femeref"],
+        summary: "If a creature has First Strike, it deals combat damage in the first combat damage step and skips the second. If a creature gains Double Strike *after* the first strike step, it still deals damage in the regular combat damage step!"
+      },
+      {
+        title: "Commander Damage Only Counts Combat Damage (CR 903.10a)",
+        tag: "Commander Rules",
+        cards: ["Nekusar, the Mindrazer", "Syr Konrad, the Grim"],
+        summary: "21 points of combat damage from a single commander eliminates a player. Noncombat damage dealt by a commander (like Nekusar's draw triggers, Syr Konrad's pings, or fighting) does NOT count toward the 21 commander damage total."
+      },
+      {
+        title: "Goading in a 1v1 Endgame (CR 701.38b)",
+        tag: "Multiplayer Rules",
+        cards: ["Kardur, Doomscourge", "Disrupt Decorum"],
+        summary: "Goad forces a creature to attack each combat if able, and attack a player *other* than you if able. Once the game is down to 1v1, goaded creatures still must attack—and since you are the only legal opponent left, they are forced to attack you!"
+      },
+      {
+        title: "APNAP Order: Simultaneous Triggers on the Stack (CR 603.3b)",
+        tag: "Priority & Triggers",
+        cards: ["Rhystic Study", "Smothering Tithe"],
+        summary: "When multiple players' abilities trigger at the same time (such as a Wheel effect), they go onto the stack in Active Player, Non-Active Player (APNAP) turn order—meaning the last player in turn order has their triggers resolve FIRST!"
+      },
+      {
+        title: "Myriad & Legend Rule Interaction (CR 702.116)",
+        tag: "Tokens & Legend Rule",
+        cards: ["Blade of Selves", "Kokusho, the Evening Star"],
+        summary: "When a legendary creature like Kokusho attacks with Myriad, token copies enter attacking each other opponent. State-based actions immediately force you to put all but one into the graveyard—triggering every copy's 'dies' trigger!"
+      },
+      {
+        title: "Humility vs. Opalescence / Magus of the Moon (CR 613.1f)",
+        tag: "Layers",
+        cards: ["Humility", "Opalescence"],
+        summary: "Abilities are removed in Layer 6, while base power/toughness is set in Layer 7b. Even if Opalescence turns Humility into a creature and Humility removes its own text, Layer 6 already happened—so all creatures remain 1/1s with no abilities!"
+      },
+      {
+        title: "The Stack Resolves One Object at a Time (CR 117.4)",
+        tag: "Stack & Priority",
+        cards: ["Krosan Grip", "Seedborn Muse"],
+        summary: "Players never have to let the entire stack resolve all at once. After the top spell or ability on the stack resolves, every player gets a fresh round of priority before the next item underneath resolves!"
+      },
+      {
+        title: "Cascade & Split Cards / Adventure Cards (CR 702.85)",
+        tag: "Cascade & Mana Value",
+        cards: ["Maelstrom Wanderer", "Bonecrusher Giant"],
+        summary: "While in your library, an Adventure card (like Bonecrusher Giant) only has the mana value of its main creature half (3), NOT its instant Adventure half (2)—so cascading into it lets you cast either half!"
+      },
+      {
+        title: "Clone Effects Copy Only the Printed Card (CR 707.2)",
+        tag: "Copy Effects",
+        cards: ["Sakashima of a Thousand Faces", "Spark Double"],
+        summary: "When a Clone copies a creature, it copies the base printed card (and any other copy effects on it)—it does NOT copy +1/+1 counters, Auras, Equipment, damage marked on it, or temporary buffs like Giant Growth."
+      },
+      {
+        title: "Static Cost Reductions Reduce Commander Tax Too (CR 601.2f)",
+        tag: "Casting Spells",
+        cards: ["Ruby Medallion", "Urza, Lord High Artificer"],
+        summary: "When casting a spell, add all cost increases (like Commander tax or Thalia) FIRST, then apply cost reductions (like Medallions or Affinity) SECOND—meaning cost reducers can pay for your Commander tax!"
+      },
+      {
+        title: "Indestructible Creatures Still Die to 0 Toughness (CR 704.5f)",
+        tag: "State-Based Actions",
+        cards: ["Toxic Deluge", "Blightsteel Colossus"],
+        summary: "Indestructible prevents destruction from lethal damage and 'destroy' effects. However, having 0 or less toughness (from Toxic Deluge or -1/-1 counters) puts any creature straight into the graveyard as a state-based action."
+      },
+      {
+        title: "Hexproof vs. Shroud on Your Own Permanents (CR 702.11 / 702.18)",
+        tag: "Keywords",
+        cards: ["Lightning Greaves", "Swiftfoot Boots"],
+        summary: "Hexproof (Swiftfoot Boots) stops opponents from targeting your creature while letting YOU target it freely. Shroud (Lightning Greaves) stops EVERYONE—including you—from targeting it with Equip abilities or beneficial spells!"
+      },
+      {
+        title: "Exiling a Commander & 'Leaves the Battlefield' Triggers (CR 903.9a)",
+        tag: "Commander Rules",
+        cards: ["Swords to Plowshares", "Ranar the Ever-Watchful"],
+        summary: "When your commander is hit by Swords to Plowshares, it goes to exile first, then you move it to the command zone as a state-based action—so 'whenever a card is put into exile' triggers (like Ranar) still see it happen!"
+      },
+      {
+        title: "Stifle / Torpor Orb vs. 'As This Enters' (CR 614.12)",
+        tag: "ETB vs. Replacement",
+        cards: ["Torpor Orb", "Clone"],
+        summary: "'When' or 'whenever' indicates a triggered ability (stopped by Torpor Orb). Words like 'As [this] enters' or 'enters with' (like Clone or Dockside's counters) are replacement effects—Torpor Orb does NOT stop them!"
+      },
+      {
+        title: "Ward Is a Triggered Ability—Not Hexproof (CR 702.21)",
+        tag: "Keywords & Stack",
+        cards: ["Void Rend", "Voja, Jaws of the Conclave"],
+        summary: "Ward triggers when an opponent targets the permanent and counters the spell unless they pay the Ward cost. Spells that 'can't be countered' (like Void Rend or Abrupt Decay) ignore Ward completely without paying!"
+      },
+      {
+        title: "Lethal Damage Marked Before Removing Indestructible (CR 704.5g)",
+        tag: "Damage & Keywords",
+        cards: ["Shadowspear", "Blasphemous Act"],
+        summary: "Damage stays marked on creatures until the Cleanup step at the end of turn. If an Indestructible creature takes 13 damage from Blasphemous Act and then loses Indestructible via Shadowspear later that turn, it immediately dies!"
+      },
+      {
+        title: "Tapping Summoning-Sick Creatures for Non-Tap Costs (CR 302.6)",
+        tag: "Summoning Sickness",
+        cards: ["Urza, Lord High Artificer", "Earthcraft"],
+        summary: "Summoning sickness only prevents a creature from attacking or activating abilities with the {T} (tap) symbol. You CAN tap a creature you just cast this turn to pay for Convoke, Crew, Saddle, or abilities worded 'Tap an untapped creature you control'!"
+      },
+      {
+        title: "Player Elimination Removes Everything They Own (CR 800.4a)",
+        tag: "Multiplayer Rules",
+        cards: ["Bribery", "Gonti, Lord of Luxury"],
+        summary: "When a player loses the game, all cards they own leave the game immediately. Any permanents another player stole from them (via Bribery or Gonti) vanish—while temporary control effects (like Act of Treason) simply end, returning the card to its owner."
+      },
+      {
+        title: "Mana Abilities Don't Use the Stack (CR 605.3b)",
+        tag: "Mana Abilities",
+        cards: ["Ashnod's Altar", "Chromatic Sphere"],
+        summary: "Activated abilities that produce mana, don't target, and aren't loyalty abilities resolve immediately without using the stack—meaning opponents cannot respond to you sacrificing a creature to Ashnod's Altar or drawing off Chromatic Sphere!"
+      },
+      {
+        title: "Deathtouch Works on Noncombat Damage Too (CR 702.2b)",
+        tag: "Keywords",
+        cards: ["Goblin Sharpshooter", "Basilisk Collar"],
+        summary: "Any amount of damage dealt by a source with Deathtouch is considered lethal—even 1 point of noncombat ping damage from a creature equipped with Basilisk Collar!"
       }
     ];
+
 
 
     function renderDailyRuleOfTheDay() {
