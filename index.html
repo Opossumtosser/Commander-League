@@ -1,5 +1,7 @@
 <!DOCTYPE html>
 <html lang="en">
+<script src="https://unpkg.com"></script>
+
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
@@ -857,7 +859,113 @@
 
       
       <div id="treasuryPanel" class="hidden">
-        
+                <!-- TREASURY BARCODE SCANNER & PRIZE/CONCESSION PRICE CATALOG -->
+        <div class="card" style="border-color:#4ade80">
+          <div class="flex" style="justify-content:space-between;margin-bottom:0.4rem">
+            <h2 style="margin:0;color:#6cd484">📷 Product Barcode Scanner &amp; Price List</h2>
+            <span class="badge" id="treasuryCatalogCount">0 Items</span>
+          </div>
+          <p class="muted" style="font-size:0.84rem;margin-bottom:0.65rem">Scan a product barcode with your camera (or type/scan with a USB scanner) to assign its name and price.</p>
+
+          <div class="flex" style="margin-bottom:0.65rem">
+            <button type="button" class="btn btn-primary" id="startBarcodeScanBtn" onclick="startTreasuryBarcodeScanner()">📷 Start Camera Scanner</button>
+            <button type="button" class="btn btn-danger hidden" id="stopBarcodeScanBtn" onclick="stopTreasuryBarcodeScanner()">⏹ Stop Camera</button>
+          </div>
+
+          <div id="treasuryBarcodeReader" class="hidden" style="max-width:360px;margin-bottom:0.75rem;border-radius:10px;overflow:hidden;border:2px solid #4ade80"></div>
+
+          <div class="admin-grid">
+            <div class="form-group">
+              <label>Barcode (UPC / EAN)</label>
+              <input type="text" id="treasuryScanCode" placeholder="Scan or type barcode..." oninput="onTreasuryBarcodeLookup(this.value)">
+            </div>
+            <div class="form-group">
+              <label>Product Name</label>
+              <input type="text" id="treasuryScanName" placeholder="e.g., Play Booster Pack / Dragon Shield Sleeves">
+            </div>
+          </div>
+          <div class="admin-grid">
+            <div class="form-group">
+              <label>Price ($)</label>
+              <input type="number" id="treasuryScanPrice" step="0.01" min="0" placeholder="0.00">
+            </div>
+            <div class="form-group">
+              <label>Stock Qty (optional)</label>
+              <input type="number" id="treasuryScanQty" min="0" placeholder="e.g., 12">
+            </div>
+          </div>
+          <button type="button" class="btn btn-primary" onclick="saveTreasuryScannedProduct()">💾 Save Product &amp; Price</button>
+
+          <h3 class="mt-2">Saved Product Price Catalog</h3>
+          <div id="treasuryProductCatalogList" class="mt-1" style="overflow-x:auto"></div>
+        </div>
+        <!-- 1. QUICK SALE LOGGER -->
+        <div class="card" style="border-color:var(--accent)">
+          <h2 style="margin:0 0 0.35rem;color:var(--accent)">⚡ Log a Quick Sale</h2>
+          <p class="muted" style="font-size:0.84rem;margin-bottom:0.65rem">Scan a product barcode or pick from your catalog to log a sale into the Treasury and update stock.</p>
+          <div class="admin-grid">
+            <div class="form-group">
+              <label>Select Product (or scan barcode above)</label>
+              <select id="treasuryQuickSaleSelect" onchange="onQuickSaleProductChange(this.value)">
+                <option value="">-- Choose Saved Product --</option>
+              </select>
+            </div>
+            <div class="form-group">
+              <label>Quantity Sold</label>
+              <input type="number" id="treasuryQuickSaleQty" min="1" value="1" oninput="updateQuickSaleTotalPreview()">
+            </div>
+          </div>
+          <div class="admin-grid">
+            <div class="form-group">
+              <label>Buyer / Note (optional)</label>
+              <input type="text" id="treasuryQuickSaleBuyer" placeholder="e.g., Alex · Cash / Venmo" maxlength="60">
+            </div>
+            <div class="form-group" style="display:flex;flex-direction:column;justify-content:flex-end">
+              <button type="button" class="btn btn-primary" id="treasuryQuickSaleBtn" onclick="logTreasuryQuickSale()">💵 Log Sale ($0.00)</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- 2. LEAGUE PURCHASES ARCHIVE BY SEASON -->
+        <div class="card" style="border-color:#5b9fd4">
+          <div class="flex" style="justify-content:space-between;margin-bottom:0.4rem">
+            <h2 style="margin:0;color:#7ec2f7">📦 League Purchases &amp; Season Archive</h2>
+            <span class="badge" id="treasuryPurchaseSeasonTag">Season Archive</span>
+          </div>
+          <p class="muted" style="font-size:0.84rem;margin-bottom:0.65rem">Permanent record of prize support, supplies, and league purchases organized by season (preserved across season resets).</p>
+          <div class="admin-grid">
+            <div class="form-group">
+              <label>Item / Supply Purchased</label>
+              <input type="text" id="treasuryPurchaseItem" placeholder="e.g., Foundations Booster Box / Top-4 Playmats" maxlength="80">
+            </div>
+            <div class="form-group">
+              <label>Total Cost ($)</label>
+              <input type="number" id="treasuryPurchaseCost" step="0.01" min="0" placeholder="0.00">
+            </div>
+          </div>
+          <div class="admin-grid">
+            <div class="form-group">
+              <label>Vendor / Receipt Note (optional)</label>
+              <input type="text" id="treasuryPurchaseNote" placeholder="e.g., Local Game Store / Amazon" maxlength="80">
+            </div>
+            <div class="form-group" style="display:flex;flex-direction:column;justify-content:flex-end">
+              <label style="display:flex;align-items:center;gap:0.45rem;color:var(--text);cursor:pointer;margin-bottom:0.45rem">
+                <input type="checkbox" id="treasuryPurchaseDeductLedger" checked style="width:auto">
+                Also deduct from current Treasury balance
+              </label>
+            </div>
+          </div>
+          <button type="button" class="btn btn-primary" onclick="recordTreasuryLeaguePurchase()">🧾 Record League Purchase</button>
+
+          <div class="flex mt-2" style="justify-content:space-between">
+            <h3 style="margin:0">Archived Purchases by Season</h3>
+            <select id="treasuryPurchaseSeasonFilter" onchange="renderTreasuryPurchasesArchive()" style="width:auto;padding:0.25rem 0.55rem;font-size:0.84rem">
+              <option value="ALL">All Seasons</option>
+            </select>
+          </div>
+          <div id="treasuryPurchasesArchiveList" class="mt-1" style="overflow-x:auto"></div>
+        </div>
+
         <div class="card">
           <h2>📊 Dynamic Budget &amp; Total Controls</h2>
           <p class="muted">Use quick +/- buttons to adjust totals directly (e.g., when spending prize budget or correcting totals).</p>
@@ -7167,6 +7275,312 @@ function renderPodsHtml(pods, isAdminPreview = false) {
 	  }
       
 	}
+    let treasuryScannerInstance = null;
+
+    function startTreasuryBarcodeScanner() {
+      const readerEl = document.getElementById('treasuryBarcodeReader');
+      const startBtn = document.getElementById('startBarcodeScanBtn');
+      const stopBtn = document.getElementById('stopBarcodeScanBtn');
+      if (!readerEl || typeof Html5Qrcode === 'undefined') {
+        return alert('Barcode scanner library is still loading—please try again in a second.');
+      }
+
+      readerEl.classList.remove('hidden');
+      if (startBtn) startBtn.classList.add('hidden');
+      if (stopBtn) stopBtn.classList.remove('hidden');
+
+      treasuryScannerInstance = new Html5Qrcode('treasuryBarcodeReader');
+      treasuryScannerInstance.start(
+        { facingMode: 'environment' },
+        { fps: 10, qrbox: { width: 250, height: 130 } },
+        function(decodedText) {
+          const codeInp = document.getElementById('treasuryScanCode');
+          if (codeInp) codeInp.value = decodedText;
+          onTreasuryBarcodeLookup(decodedText);
+          stopTreasuryBarcodeScanner();
+        },
+        function() {}
+      ).catch(function(err) {
+        alert('Could not access camera: ' + err);
+        stopTreasuryBarcodeScanner();
+      });
+    }
+
+    function stopTreasuryBarcodeScanner() {
+      const readerEl = document.getElementById('treasuryBarcodeReader');
+      const startBtn = document.getElementById('startBarcodeScanBtn');
+      const stopBtn = document.getElementById('stopBarcodeScanBtn');
+      if (readerEl) readerEl.classList.add('hidden');
+      if (startBtn) startBtn.classList.remove('hidden');
+      if (stopBtn) stopBtn.classList.add('hidden');
+
+      if (treasuryScannerInstance) {
+        treasuryScannerInstance.stop().then(function() {
+          treasuryScannerInstance.clear();
+          treasuryScannerInstance = null;
+        }).catch(function() { treasuryScannerInstance = null; });
+      }
+    }
+
+    function onTreasuryBarcodeLookup(rawCode) {
+      const code = String(rawCode || '').trim();
+      const catalog = data.treasuryProducts || {};
+      if (code && catalog[code]) {
+        document.getElementById('treasuryScanName').value = catalog[code].name || '';
+        document.getElementById('treasuryScanPrice').value = Number(catalog[code].price || 0).toFixed(2);
+        document.getElementById('treasuryScanQty').value = catalog[code].qty != null ? catalog[code].qty : '';
+      }
+    }
+
+    function saveTreasuryScannedProduct() {
+      const code = (document.getElementById('treasuryScanCode').value || '').trim();
+      const name = (document.getElementById('treasuryScanName').value || '').trim();
+      const price = parseFloat(document.getElementById('treasuryScanPrice').value);
+      const qtyRaw = document.getElementById('treasuryScanQty').value;
+
+      if (!code) return alert('Scan or enter a barcode first.');
+      if (!name) return alert('Enter a product name.');
+      if (isNaN(price) || price < 0) return alert('Enter a valid price.');
+
+      if (!data.treasuryProducts) data.treasuryProducts = {};
+      data.treasuryProducts[code] = {
+        code: code,
+        name: name.slice(0, 80),
+        price: Math.round(price * 100) / 100,
+        qty: qtyRaw !== '' ? Math.max(0, parseInt(qtyRaw) || 0) : null,
+        updatedAt: new Date().toISOString()
+      };
+
+      document.getElementById('treasuryScanCode').value = '';
+      document.getElementById('treasuryScanName').value = '';
+      document.getElementById('treasuryScanPrice').value = '';
+      document.getElementById('treasuryScanQty').value = '';
+
+      saveData();
+      renderTreasuryProductCatalog();
+    }
+
+    function deleteTreasuryProduct(code) {
+      if (!confirm('Remove this product from the price catalog?')) return;
+      if (data.treasuryProducts) delete data.treasuryProducts[code];
+      saveData();
+      renderTreasuryProductCatalog();
+    }
+
+    function renderTreasuryProductCatalog() {
+      const listEl = document.getElementById('treasuryProductCatalogList');
+      const cntEl = document.getElementById('treasuryCatalogCount');
+      if (!listEl) return;
+
+      const items = Object.values(data.treasuryProducts || {}).sort(function(a, b) {
+        return String(a.name || '').localeCompare(String(b.name || ''));
+      });
+      if (cntEl) cntEl.textContent = items.length + ' Item' + (items.length === 1 ? '' : 's');
+
+      if (!items.length) {
+        listEl.innerHTML = '<p class="muted">No products scanned yet. Tap <strong>Start Camera Scanner</strong> above to add your first item!</p>';
+        return;
+      }
+
+      let html = '<table style="font-size:0.86rem"><thead><tr><th>Product</th><th>Barcode</th><th>Price</th><th>Stock</th><th></th></tr></thead><tbody>';
+      items.forEach(function(it) {
+        const safeCode = esc(it.code).replace(/'/g, "\\'");
+        html += '<tr>' +
+          '<td><strong>' + esc(it.name) + '</strong></td>' +
+          '<td class="muted">' + esc(it.code) + '</td>' +
+          '<td style="color:#4ade80;font-weight:700">$' + Number(it.price || 0).toFixed(2) + '</td>' +
+          '<td>' + (it.qty != null ? it.qty : '—') + '</td>' +
+          '<td style="text-align:right">' +
+            '<button type="button" class="btn btn-sm" onclick="document.getElementById(\'treasuryScanCode\').value=\'' + safeCode + '\';onTreasuryBarcodeLookup(\'' + safeCode + '\')">Edit</button> ' +
+            '<button type="button" class="btn btn-sm btn-danger" onclick="deleteTreasuryProduct(\'' + safeCode + '\')">✕</button>' +
+          '</td>' +
+        '</tr>';
+      });
+      html += '</tbody></table>';
+      listEl.innerHTML = html;
+    }
+    function refreshQuickSaleDropdown() {
+      const sel = document.getElementById('treasuryQuickSaleSelect');
+      if (!sel) return;
+      const prev = sel.value;
+      const items = Object.values(data.treasuryProducts || {}).sort(function(a, b) {
+        return String(a.name || '').localeCompare(String(b.name || ''));
+      });
+      sel.innerHTML = '<option value="">-- Choose Saved Product --</option>' +
+        items.map(function(it) {
+          const stockTxt = it.qty != null ? ' (' + it.qty + ' in stock)' : '';
+          return '<option value="' + esc(it.code) + '">' +
+            esc(it.name) + ' — $' + Number(it.price || 0).toFixed(2) + stockTxt +
+          '</option>';
+        }).join('');
+      if (prev && data.treasuryProducts && data.treasuryProducts[prev]) sel.value = prev;
+      updateQuickSaleTotalPreview();
+    }
+
+    function onQuickSaleProductChange(code) {
+      updateQuickSaleTotalPreview();
+    }
+
+    function updateQuickSaleTotalPreview() {
+      const sel = document.getElementById('treasuryQuickSaleSelect');
+      const qtyInp = document.getElementById('treasuryQuickSaleQty');
+      const btn = document.getElementById('treasuryQuickSaleBtn');
+      if (!sel || !qtyInp || !btn) return;
+      const item = (data.treasuryProducts || {})[sel.value];
+      const qty = Math.max(1, parseInt(qtyInp.value) || 1);
+      const total = item ? (Number(item.price || 0) * qty) : 0;
+      btn.textContent = '💵 Log Sale ($' + total.toFixed(2) + ')';
+    }
+
+    function logTreasuryQuickSale() {
+      const sel = document.getElementById('treasuryQuickSaleSelect');
+      const qtyInp = document.getElementById('treasuryQuickSaleQty');
+      const buyerInp = document.getElementById('treasuryQuickSaleBuyer');
+      if (!sel || !sel.value) return alert('Select or scan a product to sell first.');
+
+      const item = (data.treasuryProducts || {})[sel.value];
+      if (!item) return alert('Selected product was not found.');
+      const qty = Math.max(1, parseInt(qtyInp && qtyInp.value) || 1);
+      const total = Math.round(Number(item.price || 0) * qty * 100) / 100;
+      const buyer = (buyerInp && buyerInp.value || '').trim();
+
+      // Decrement tracked stock if stock is tracked
+      if (item.qty != null) {
+        item.qty = Math.max(0, (parseInt(item.qty) || 0) - qty);
+      }
+
+      // Record income transaction in Treasury ledger
+      if (!Array.isArray(data.treasury)) data.treasury = [];
+      data.treasury.unshift({
+        id: Date.now(),
+        type: 'in',
+        amount: total,
+        desc: 'Quick Sale: ' + qty + 'x ' + item.name + (buyer ? ' (' + buyer + ')' : ''),
+        season: data.season || 'Current Season',
+        date: new Date().toISOString().slice(0, 10)
+      });
+
+      if (qtyInp) qtyInp.value = '1';
+      if (buyerInp) buyerInp.value = '';
+      saveData();
+      renderTreasury();
+      renderTreasuryProductCatalog();
+    }
+
+    function recordTreasuryLeaguePurchase() {
+      const itemInp = document.getElementById('treasuryPurchaseItem');
+      const costInp = document.getElementById('treasuryPurchaseCost');
+      const noteInp = document.getElementById('treasuryPurchaseNote');
+      const deductChk = document.getElementById('treasuryPurchaseDeductLedger');
+
+      const item = (itemInp && itemInp.value || '').trim();
+      const cost = parseFloat(costInp && costInp.value);
+      const note = (noteInp && noteInp.value || '').trim();
+      if (!item) return alert('Enter the item or supply purchased.');
+      if (isNaN(cost) || cost <= 0) return alert('Enter a valid cost greater than $0.00.');
+
+      const roundedCost = Math.round(cost * 100) / 100;
+      const seasonName = (data.season || 'Season 1').trim();
+      const todayStr = new Date().toISOString().slice(0, 10);
+
+      if (!Array.isArray(data.treasuryPurchases)) data.treasuryPurchases = [];
+      data.treasuryPurchases.unshift({
+        id: Date.now(),
+        season: seasonName,
+        item: item.slice(0, 80),
+        cost: roundedCost,
+        note: note.slice(0, 80),
+        date: todayStr
+      });
+
+      if (deductChk && deductChk.checked) {
+        if (!Array.isArray(data.treasury)) data.treasury = [];
+        data.treasury.unshift({
+          id: Date.now() + 1,
+          type: 'out',
+          amount: roundedCost,
+          desc: 'League Purchase [' + seasonName + ']: ' + item + (note ? ' (' + note + ')' : ''),
+          season: seasonName,
+          date: todayStr
+        });
+      }
+
+      if (itemInp) itemInp.value = '';
+      if (costInp) costInp.value = '';
+      if (noteInp) noteInp.value = '';
+      saveData();
+      renderTreasury();
+      renderTreasuryPurchasesArchive();
+    }
+
+    function deleteArchivedPurchase(id) {
+      if (!confirm('Delete this archived league purchase record?')) return;
+      data.treasuryPurchases = (data.treasuryPurchases || []).filter(function(p) { return p.id !== id; });
+      saveData();
+      renderTreasuryPurchasesArchive();
+    }
+
+    function renderTreasuryPurchasesArchive() {
+      const listEl = document.getElementById('treasuryPurchasesArchiveList');
+      const filterEl = document.getElementById('treasuryPurchaseSeasonFilter');
+      const tagEl = document.getElementById('treasuryPurchaseSeasonTag');
+      if (!listEl) return;
+
+      const allPurchases = Array.isArray(data.treasuryPurchases) ? data.treasuryPurchases : [];
+      const seasons = Array.from(new Set(allPurchases.map(function(p) { return p.season || 'Unassigned'; })));
+
+      if (filterEl) {
+        const prev = filterEl.value || 'ALL';
+        filterEl.innerHTML = '<option value="ALL">All Seasons (' + seasons.length + ')</option>' +
+          seasons.map(function(s) {
+            return '<option value="' + esc(s) + '">' + esc(s) + '</option>';
+          }).join('');
+        if (prev === 'ALL' || seasons.includes(prev)) filterEl.value = prev;
+      }
+
+      const activeFilter = filterEl ? filterEl.value : 'ALL';
+      const filtered = activeFilter === 'ALL'
+        ? allPurchases
+        : allPurchases.filter(function(p) { return (p.season || 'Unassigned') === activeFilter; });
+
+      const grandTotal = filtered.reduce(function(sum, p) { return sum + (Number(p.cost) || 0); }, 0);
+      if (tagEl) tagEl.textContent = filtered.length + ' Purchases · $' + grandTotal.toFixed(2) + ' Total';
+
+      if (!filtered.length) {
+        listEl.innerHTML = '<p class="muted">No archived league purchases recorded yet for this filter.</p>';
+        return;
+      }
+
+      // Group purchases by Season
+      const bySeason = {};
+      filtered.forEach(function(p) {
+        const sKey = p.season || 'Unassigned';
+        if (!bySeason[sKey]) bySeason[sKey] = [];
+        bySeason[sKey].push(p);
+      });
+
+      listEl.innerHTML = Object.entries(bySeason).map(function(entry) {
+        const sName = entry.at(0);
+        const rows = entry.at(1);
+        const sTotal = rows.reduce(function(sum, r) { return sum + (Number(r.cost) || 0); }, 0);
+        const rowsHtml = rows.map(function(r) {
+          return '<tr>' +
+            '<td class="muted">' + esc(r.date || '') + '</td>' +
+            '<td><strong>' + esc(r.item) + '</strong>' + (r.note ? ' <span class="muted">(' + esc(r.note) + ')</span>' : '') + '</td>' +
+            '<td style="color:#f87171;font-weight:700">$' + Number(r.cost || 0).toFixed(2) + '</td>' +
+            '<td style="text-align:right"><button type="button" class="btn btn-sm btn-danger" onclick="deleteArchivedPurchase(' + r.id + ')">✕</button></td>' +
+          '</tr>';
+        }).join('');
+
+        return '<div style="background:var(--surface2);border:1px solid var(--border);border-radius:8px;padding:0.7rem;margin-bottom:0.65rem">' +
+          '<div class="flex" style="justify-content:space-between;margin-bottom:0.4rem">' +
+            '<strong style="color:#7ec2f7">🏆 ' + esc(sName) + '</strong>' +
+            '<span class="badge" style="color:var(--accent)">Season Spend: $' + sTotal.toFixed(2) + '</span>' +
+          '</div>' +
+          '<table style="font-size:0.84rem"><thead><tr><th>Date</th><th>Item / Vendor</th><th>Cost</th><th></th></tr></thead><tbody>' + rowsHtml + '</tbody></table>' +
+        '</div>';
+      }).join('');
+    }
 
     
 	    // ========== STEP 3: WEEK 6 LIVE PRIZE DRAFT BOARD ==========
