@@ -1077,7 +1077,8 @@
        </div>
        <button type="button" class="btn btn-sm" onclick="showSection('profile')">👤 View My Decks →</button>
      </div>
-     <div id="leagueDecksShowcase" class="deck-grid mt-1"></div>
+    <div id="leagueDecksShowcase" class="mt-1"></div>
+
    </div>
 
       
@@ -6278,20 +6279,62 @@ function renderPodsHtml(pods, isAdminPreview = false) {
       const showcase = document.getElementById('leagueDecksShowcase');
       if (showcase) {
         showcase.innerHTML = '';
-        let count = 0;
-        Object.entries(data.playerProfiles || {}).forEach(function(entry) {
-          const ownerKey = entry.at(0);
-          const prof = entry.at(1);
-          if (currentDeckUser && ownerKey === currentDeckUser) return;
-          (prof.decks || []).forEach(function(d) {
-            showcase.appendChild(buildDeckCardHtml(ownerKey, prof.displayName, d, false));
-            count++;
+        const playerPalette = [
+          { hex: '#4ade80', bg: 'rgba(74, 222, 128, 0.06)', border: 'rgba(74, 222, 128, 0.35)' },
+          { hex: '#5b9fd4', bg: 'rgba(91, 159, 212, 0.06)', border: 'rgba(91, 159, 212, 0.35)' },
+          { hex: '#e8c34a', bg: 'rgba(232, 195, 74, 0.06)', border: 'rgba(232, 195, 74, 0.35)' },
+          { hex: '#c084fc', bg: 'rgba(192, 132, 252, 0.06)', border: 'rgba(192, 132, 252, 0.35)' },
+          { hex: '#f87171', bg: 'rgba(248, 113, 113, 0.06)', border: 'rgba(248, 113, 113, 0.35)' },
+          { hex: '#2dd4bf', bg: 'rgba(45, 212, 191, 0.06)', border: 'rgba(45, 212, 191, 0.35)' }
+        ];
+
+        const groups = Object.entries(data.playerProfiles || {})
+          .filter(function(entry) {
+            const ownerKey = entry.at(0);
+            const prof = entry.at(1);
+            if (currentDeckUser && ownerKey === currentDeckUser) return false;
+            return Array.isArray(prof.decks) && prof.decks.length > 0;
+          })
+          .sort(function(a, b) {
+            return String(a.at(1).displayName || '').localeCompare(String(b.at(1).displayName || ''));
           });
-        });
-        if (!count) {
+
+        if (!groups.length) {
           showcase.innerHTML = '<p class="muted">No opponent decks registered yet.</p>';
+        } else {
+          groups.forEach(function(entry, idx) {
+            const ownerKey = entry.at(0);
+            const prof = entry.at(1);
+            const theme = playerPalette[idx % playerPalette.length];
+
+            const groupBox = document.createElement('div');
+            groupBox.style.cssText = 'background:' + theme.bg + ';border:1px solid ' + theme.border +
+              ';border-left:4px solid ' + theme.hex + ';border-radius:10px;padding:0.85rem;margin-bottom:0.95rem';
+
+            const header = document.createElement('div');
+            header.className = 'flex';
+            header.style.cssText = 'justify-content:space-between;margin-bottom:0.65rem';
+            header.innerHTML =
+              '<div style="display:flex;align-items:center;gap:0.5rem">' +
+                '<span style="display:inline-block;width:10px;height:10px;border-radius:50%;background:' + theme.hex + '"></span>' +
+                '<strong style="font-size:1.02rem;color:' + theme.hex + '">' + esc(prof.displayName) + '</strong>' +
+              '</div>' +
+              '<span class="badge" style="border-color:' + theme.border + ';color:' + theme.hex + '">' +
+                prof.decks.length + ' Deck' + (prof.decks.length === 1 ? '' : 's') +
+              '</span>';
+            groupBox.appendChild(header);
+
+            const grid = document.createElement('div');
+            grid.className = 'deck-grid';
+            prof.decks.forEach(function(d) {
+              grid.appendChild(buildDeckCardHtml(ownerKey, prof.displayName, d, false));
+            });
+            groupBox.appendChild(grid);
+            showcase.appendChild(groupBox);
+          });
         }
       }
+
 
       renderGameChangersReferenceGrid();
       renderDeckMatchupExplorer();
