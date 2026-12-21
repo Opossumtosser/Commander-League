@@ -4808,6 +4808,13 @@ function renderPodsHtml(pods, isAdminPreview = false) {
 	function renderGameChangersReferenceGrid() {
       const grid = document.getElementById('decksGcCategoryGrid');
       if (!grid) return;
+      const catWeights = {
+        'Disruption': '+0.72 pts/card',
+        'Tutors': '+1.06 pts/card (GC + Tutor)',
+        'Resource Advantage': '+0.72 pts/card',
+        'Permanent Fast Mana': '+1.08 pts/card (GC + Fast Mana)',
+        'Combo Pieces': '+0.72 pts/card (+0.85 pair)'
+      };
 
       const meta = [
         { key: 'Disruption', color: '#f27b6b', desc: 'Blocks opponents or shields your board.' },
@@ -4831,7 +4838,14 @@ function renderPodsHtml(pods, isAdminPreview = false) {
       meta.forEach(m => {
         const box = document.createElement('div');
         box.style.cssText = 'background:var(--surface2);border:1px solid ' + m.color + '55;border-radius:8px;padding:0.7rem';
-        box.innerHTML = '<div style="font-weight:800;color:' + m.color + '">' + m.key + ' (' + buckets[m.key].length + ')</div>' +
+        const wBadge = catWeights[m.key]
+          ? '<span class="badge" style="color:var(--accent);font-size:0.72rem">' + esc(catWeights[m.key]) + '</span>'
+          : '';
+        box.innerHTML =
+          '<div class="flex" style="justify-content:space-between;margin-bottom:0.2rem">' +
+            '<span style="font-weight:800;color:' + m.color + '">' + m.key + ' (' + buckets[m.key].length + ')</span>' +
+            wBadge +
+          '</div>' +
           '<div class="muted" style="font-size:0.76rem;margin-bottom:0.45rem">' + m.desc + '</div>';
 
         const wrap = document.createElement('div');
@@ -4849,6 +4863,7 @@ function renderPodsHtml(pods, isAdminPreview = false) {
         grid.appendChild(box);
       });
     }
+
     function splitDecklistEntries(rawText) {
       let text = String(rawText || '')
         .replace(/\/\/\s*(COMMANDER|MAINBOARD|MAINDECK|DECK|SIDEBOARD|MAYBEBOARD|CREATURES|INSTANTS|SORCERIES|ARTIFACTS|ENCHANTMENTS|LANDS|PLANESWALKERS)\b/gi, '\n')
