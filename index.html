@@ -5586,26 +5586,27 @@ function renderPodsHtml(pods, isAdminPreview = false) {
 		'</div>'
       const scoreMethodologyHtml =
         '<div style="background:var(--surface2);border:1px solid var(--border);border-radius:10px;padding:0.85rem;margin-bottom:0.85rem">' +
-          '<strong style="display:block;margin-bottom:0.45rem;color:var(--accent)">📐 How Your Deep Analysis Scores Are Calculated</strong>' +
-          '<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:0.55rem;font-size:0.8rem;line-height:1.45">' +
-            '<div style="background:var(--surface);border:1px solid var(--border);border-radius:8px;padding:0.55rem">' +
+          '<strong style="display:block;margin-bottom:0.45rem;color:var(--accent)">📐 What Your Scores Mean</strong>' +
+          '<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:0.55rem;font-size:0.82rem;line-height:1.45">' +
+            '<div style="background:var(--surface);border:1px solid var(--border);border-radius:8px;padding:0.6rem">' +
               '<strong style="color:#5b9fd4">🔵 Overall (' + overall100 + '/100)</strong>' +
-              '<div class="muted">Weighted blend: <strong>40% Power</strong> (' + pwr100 + '), <strong>30% Mana Health</strong> (' + manaHealth100 + '), and <strong>30% Deck Health</strong> (' + deckHealth100 + ').</div>' +
+              '<div class="muted">Your deck’s big-picture report card—combining raw table strength (Power), smooth color/land consistency (Mana Health), and Commander essentials (Deck Health).</div>' +
             '</div>' +
-            '<div style="background:var(--surface);border:1px solid var(--border);border-radius:8px;padding:0.55rem">' +
+            '<div style="background:var(--surface);border:1px solid var(--border);border-radius:8px;padding:0.6rem">' +
               '<strong style="color:#e89b6c">🟠 Power (' + pwr100 + '/100 · ' + base.power10 + '/10)</strong>' +
-              '<div class="muted">Starts at 3.1 base + Commander ceiling (+' + (base.cmdBonus || 0) + ') + Synergy engines (+' + (base.synergyBonus || 0) + ') + Game Changers (' + base.gcCount + '), Combos (' + (base.foundCombos ? base.foundCombos.length : 0) + '), Tutors (' + base.tutorCount + '), Fast Mana (' + base.fastManaCount + '), &amp; Interaction (' + base.interactionCount + ').</div>' +
+              '<div class="muted">How explosive and competitive your deck is—driven by your Commander’s ceiling, synergy packages, Game Changers, combos, tutors, and fast mana.</div>' +
             '</div>' +
-            '<div style="background:var(--surface);border:1px solid var(--border);border-radius:8px;padding:0.55rem">' +
+            '<div style="background:var(--surface);border:1px solid var(--border);border-radius:8px;padding:0.6rem">' +
               '<strong style="color:#4ade80">🟢 Mana Health (' + manaHealth100 + '/100)</strong>' +
-              '<div class="muted">Evaluates land count (<strong>' + (base.landCount || 0) + ' lands</strong> vs. 36 ideal; −' + landPenalty + ' pts variance) and WUBRG color pip balance vs. colored land sources (−' + pipMismatchPenalty + ' pts mismatch penalty).</div>' +
+              '<div class="muted">How reliably you cast spells on curve—checking whether your <strong>' + (base.landCount || 0) + ' lands</strong> (around 36 is the sweet spot) and color sources match your deck’s color symbols.</div>' +
             '</div>' +
-            '<div style="background:var(--surface);border:1px solid var(--border);border-radius:8px;padding:0.55rem">' +
+            '<div style="background:var(--surface);border:1px solid var(--border);border-radius:8px;padding:0.6rem">' +
               '<strong style="color:#a78bfa">🟣 Deck Health (' + deckHealth100 + '/100)</strong>' +
-              '<div class="muted">Measures Commander fundamentals: <strong>Ramp</strong> (' + Math.round(rampPts) + '/30 pts), <strong>Card Draw</strong> (' + Math.round(drawPts) + '/30 pts), <strong>Spot Interaction</strong> (' + Math.round(intPts) + '/25 pts), and <strong>Board Wipes</strong> (' + Math.round(wipePts) + '/15 pts).</div>' +
+              '<div class="muted">How well your deck keeps up in a 4-player game—measuring whether you have enough <strong>ramp</strong>, <strong>card draw</strong>, <strong>single-target removal</strong>, and <strong>board wipes</strong>.</div>' +
             '</div>' +
           '</div>' +
         '</div>';
+
        
 
      
@@ -5659,11 +5660,7 @@ function renderPodsHtml(pods, isAdminPreview = false) {
       body.innerHTML =
         gaugesBannerHtml +
 		scoreMethodologyHtml +  
-          '<div style="background:var(--surface2);border:1px solid var(--accent);border-radius:10px;padding:0.9rem;text-align:center">' +
-            '<div class="muted" style="font-size:0.78rem">POWER LEVEL · ' + tierLbl.toUpperCase() + '</div>' +
-            '<div style="font-size:2.6rem;font-weight:900;color:var(--accent);line-height:1.1">' + base.power10 + ' <span style="font-size:1rem;color:var(--text-muted)">/ 10</span></div>' +
-            '<div style="margin-top:0.35rem"><span class="bracket-pill bracket-' + base.bracket + '">' + base.bracketLabel + '</span></div>' +
-          '</div>' +
+         
           '<div style="background:var(--surface2);border:1px solid var(--border);border-radius:10px;padding:0.9rem">' +
             '<div class="mini-stat-row"><span>⚡ Speed</span><strong>' + edh.speedScore + '/10</strong></div>' +
             '<div class="mini-stat-row"><span>🎯 Consistency</span><strong>' + edh.consistencyScore + '/10</strong></div>' +
