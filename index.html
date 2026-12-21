@@ -5593,11 +5593,29 @@ function renderPodsHtml(pods, isAdminPreview = false) {
               '<div class="muted">Your deck’s big-picture report card combining raw table strength, smooth mana, and Commander essentials.</div>' +
               '<div style="margin-top:0.35rem;font-size:0.76rem;color:#7ec2f7"><strong>Math:</strong> (Power ' + pwr100 + ' × 40%) + (Mana ' + manaHealth100 + ' × 30%) + (Health ' + deckHealth100 + ' × 30%) = <strong>' + overall100 + '</strong></div>' +
             '</div>' +
-            '<div style="background:var(--surface);border:1px solid var(--border);border-radius:8px;padding:0.6rem">' +
-              '<strong style="color:#e89b6c">🟠 Power (' + pwr100 + '/100 · ' + base.power10 + '/10)</strong>' +
-              '<div class="muted">How explosive and competitive your deck is based on commander ceiling, synergy packages, Game Changers, combos, tutors, and fast mana.</div>' +
-              '<div style="margin-top:0.35rem;font-size:0.76rem;color:#f4b183"><strong>Math:</strong> 3.1 base + ' + ((base.cmdBonus || 0) + (base.synergyBonus || 0)).toFixed(1) + ' commander/synergy + spike &amp; interaction bonuses = <strong>' + base.power10 + '/10</strong></div>' +
-            '</div>' +
+            (function() {
+              const pParts = ['3.1 base'];
+              if (base.cmdBonus) pParts.push(Number(base.cmdBonus).toFixed(2) + ' commander');
+              if (base.synergyBonus) pParts.push(Number(base.synergyBonus).toFixed(2) + ' synergy');
+              if (base.gcCount) pParts.push((base.gcCount * 0.72).toFixed(2) + ' (' + base.gcCount + ' GC)');
+              const cmbCnt = base.foundCombos ? base.foundCombos.length : 0;
+              if (cmbCnt) pParts.push((cmbCnt * 0.85).toFixed(2) + ' (' + cmbCnt + ' combo)');
+              const xtCnt = base.foundExtraTurns ? base.foundExtraTurns.length : 0;
+              if (xtCnt) pParts.push((xtCnt * 0.45).toFixed(2) + ' (' + xtCnt + ' extra turn)');
+              if (base.tutorCount) pParts.push((base.tutorCount * 0.34).toFixed(2) + ' (' + base.tutorCount + ' tutor)');
+              if (base.fastManaCount) pParts.push((base.fastManaCount * 0.36).toFixed(2) + ' (' + base.fastManaCount + ' fast mana)');
+              const mldCnt = base.foundMLD ? base.foundMLD.length : 0;
+              if (mldCnt) pParts.push((mldCnt * 0.95).toFixed(2) + ' (' + mldCnt + ' MLD)');
+              const intBonus = Math.min((base.interactionCount || 0) * 0.12, 1.35);
+              if (intBonus > 0) pParts.push(intBonus.toFixed(2) + ' (' + base.interactionCount + ' interaction)');
+
+              return '<div style="background:var(--surface);border:1px solid var(--border);border-radius:8px;padding:0.6rem">' +
+                '<strong style="color:#e89b6c">🟠 Power (' + pwr100 + '/100 · ' + base.power10 + '/10)</strong>' +
+                '<div class="muted">How explosive and competitive your deck is based on commander ceiling, synergy packages, Game Changers, combos, tutors, and fast mana.</div>' +
+                '<div style="margin-top:0.35rem;font-size:0.76rem;color:#f4b183"><strong>Math:</strong> ' + pParts.join(' + ') + ' = <strong>' + base.power10 + '/10</strong></div>' +
+              '</div>';
+            })() +
+
             '<div style="background:var(--surface);border:1px solid var(--border);border-radius:8px;padding:0.6rem">' +
               '<strong style="color:#4ade80">🟢 Mana Health (' + manaHealth100 + '/100)</strong>' +
               '<div class="muted">How reliably you cast spells on curve—checking your land count (36 ideal) and whether your colored lands match your color symbols.</div>' +
@@ -5677,11 +5695,24 @@ function renderPodsHtml(pods, isAdminPreview = false) {
           '<div class="flex" style="justify-content:space-between;margin-bottom:0.4rem"><strong>📊 Mana Curve (0–8+)</strong><span class="muted" style="font-size:0.78rem">🟩 Permanents &nbsp; 🟦 Spells</span></div>' +
           '<div style="display:flex;align-items:flex-end;gap:4px;height:95px">' + curveHtml + '</div>' +
         '</div>' +
-        '<div style="margin-bottom:0.85rem"><strong style="display:block;margin-bottom:0.4rem">🎨 Mana Pip Demand vs. Colored Land Sources</strong><div class="flex">' + manaRows + '</div></div>' +
         '<div style="background:var(--surface2);border:1px solid var(--border);border-radius:10px;padding:0.85rem;margin-bottom:0.85rem">' +
-          '<strong>⚡ Game Changers by Category (' + (base.gcCount || 0) + ')</strong>' +
-          '<div class="muted" style="font-size:0.82rem;margin-top:0.35rem;line-height:1.5">' + gcCatHtml + '</div>' +
+          '<div class="flex" style="justify-content:space-between;margin-bottom:0.35rem">' +
+            '<strong>⚡ Game Changers &amp; Power Weights (' + (base.gcCount || 0) + ' GC)</strong>' +
+            '<span class="badge" style="color:var(--accent)">+0.72 pts per Game Changer</span>' +
+          '</div>' +
+          '<div class="muted" style="font-size:0.82rem;line-height:1.5;margin-bottom:0.55rem">' + gcCatHtml + '</div>' +
+          '<div style="padding-top:0.5rem;border-top:1px solid var(--border);display:flex;flex-wrap:wrap;gap:0.35rem;font-size:0.74rem">' +
+            '<span class="badge">🔥 Game Changer: +0.72/ea</span>' +
+            '<span class="badge">♾️ 2-Card Combo: +0.85/ea</span>' +
+            '<span class="badge">💥 Mass Land Denial: +0.95/ea</span>' +
+            '<span class="badge">⏳ Extra Turn: +0.45/ea</span>' +
+            '<span class="badge">⚡ Fast Mana: +0.36/ea</span>' +
+            '<span class="badge">🔍 Tutor: +0.34/ea</span>' +
+            '<span class="badge">⚙️ Synergy Package: +0.20–0.22/card (max +1.8)</span>' +
+            '<span class="badge">🛡️ Interaction: +0.12/ea (max +1.35)</span>' +
+          '</div>' +
         '</div>' +
+
         '<div style="background:var(--surface2);border:1px solid var(--border);border-radius:10px;padding:0.85rem;margin-bottom:0.85rem">' +
           '<strong>🚀 Ramp Package Breakdown</strong><div class="muted" style="font-size:0.82rem;margin-top:0.35rem;line-height:1.5">' + rampSummary + '</div>' +
         '</div>' +
