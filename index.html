@@ -1057,6 +1057,20 @@
           <h2>📜 Recent Treasury Log</h2>
           <div id="treasuryLogsList"></div>
         </div>
+			     <!-- COUNCIL-ONLY FUTURE THEME DRAFTS -->
+	   <div class="card council-drafts-panel hidden" style="border-color:#a855f7;background:linear-gradient(135deg, #1f162b, #1a1a24)">
+	     <div class="flex" style="justify-content:space-between;margin-bottom:0.4rem">
+	       <h2 style="margin:0;color:#d8b4fe">🏛️ Council-Only Future Theme Drafts</h2>
+	       <span class="badge" style="border-color:#a855f7;color:#d8b4fe">Council Eyes Only</span>
+	     </div>
+	     <div class="doc-gallery council-drafts-gallery"></div>
+	   </div>
+
+        <div class="card mt-2">
+          <h2>⚖️ Rule 9 Infractions &amp; Penalty Tracker</h2>
+          <p class="muted" style="font-size:0.84rem;margin-bottom:0.65rem">View or log Section 9 infractions and toggle whether notices appear on a player's Profile.</p>
+          <div data-infractions-ui="treasury"></div>
+        </div>
 
         
         <div class="card">
@@ -1073,8 +1087,27 @@
     <section id="vp" class="section">
       <h1>🛡️ VP of Community &amp; Challenges</h1>
       <p class="muted">Season challenges, new player onboarding, and player engagement.</p>
+   <!-- PRIVATE MESSAGES SENT TO VP -->
+        <div class="card" style="border-color:#5b9fd4">
+          <div class="flex" style="justify-content:space-between;margin-bottom:0.4rem">
+            <h2 style="margin:0;color:#7ec2f7">📩 Private Player Messages to VP</h2>
+            <span class="badge" id="vpPrivateInboxCount">0 Messages</span>
+          </div>
+          <p class="muted" style="font-size:0.84rem">Messages marked private on the Message Board appear here instead of the public feed.</p>
+          <div id="vpPrivateInboxList" class="mt-1"></div>
+        </div>
 
       
+      <div id="vpPanel" class="hidden">
+         <!-- COUNCIL-ONLY FUTURE THEME DRAFTS -->
+   <div class="card council-drafts-panel hidden" style="border-color:#a855f7;background:linear-gradient(135deg, #1f162b, #1a1a24)">
+     <div class="flex" style="justify-content:space-between;margin-bottom:0.4rem">
+       <h2 style="margin:0;color:#d8b4fe">🏛️ Council-Only Future Theme Drafts</h2>
+       <span class="badge" style="border-color:#a855f7;color:#d8b4fe">Council Eyes Only</span>
+     </div>
+     <div class="doc-gallery council-drafts-gallery"></div>
+   </div>
+
       <div class="card" style="border-color:var(--accent)">
         <div class="flex" style="justify-content:space-between;margin-bottom:0.4rem">
           <h2 style="margin:0;color:var(--accent)">★ Active Season Challenge</h2>
@@ -1092,18 +1125,7 @@
         </div>
         <button class="btn btn-primary" onclick="unlockVp()">Unlock VP Panel</button>
       </div>
-        <!-- PRIVATE MESSAGES SENT TO VP -->
-        <div class="card" style="border-color:#5b9fd4">
-          <div class="flex" style="justify-content:space-between;margin-bottom:0.4rem">
-            <h2 style="margin:0;color:#7ec2f7">📩 Private Player Messages to VP</h2>
-            <span class="badge" id="vpPrivateInboxCount">0 Messages</span>
-          </div>
-          <p class="muted" style="font-size:0.84rem">Messages marked private on the Message Board appear here instead of the public feed.</p>
-          <div id="vpPrivateInboxList" class="mt-1"></div>
-        </div>
-
-      
-      <div id="vpPanel" class="hidden">
+     
 		          <!-- VP TONIGHT'S BONUS CHALLENGE SETUP & AWARDER -->
         <div class="card" style="border-color:#5b9fd4">
           <h2>⚡ Tonight's Bonus Challenge &amp; Point Awarder</h2>
@@ -1172,6 +1194,11 @@
           <h2>💬 Message Board &amp; Player Feedback</h2>
           <p class="muted">Review recent player posts or remove inappropriate messages.</p>
           <div id="vpBoardModerationList" class="mt-1"></div>
+        </div>
+        <div class="card mt-2">
+          <h2>⚖️ Rule 9 Infractions &amp; Penalty Tracker</h2>
+          <p class="muted" style="font-size:0.84rem;margin-bottom:0.65rem">View or log Section 9 infractions and toggle whether notices appear on a player's Profile.</p>
+          <div data-infractions-ui="vp"></div>
         </div>
 
         
@@ -4835,12 +4862,17 @@ function renderPodsHtml(pods, isAdminPreview = false) {
       4: { code: 'Rule 9d (Multiple Across Season(s))', penalty: 'Banned from league for remainder of calendar year or further per Commander Council.', color: '#dc2626' }
     };
 
-    function addPlayerInfraction() {
-      if (!adminUnlocked) return;
-      const playerSel = document.getElementById('adminInfractionPlayer');
-      const tierSel = document.getElementById('adminInfractionTier');
-      const noteEl = document.getElementById('adminInfractionNote');
-      const pubChk = document.getElementById('adminInfractionPublish');
+       function canManageInfractions() {
+      return !!(adminUnlocked || treasuryUnlocked || vpUnlocked);
+    }
+
+    function addPlayerInfraction(prefix) {
+      if (!canManageInfractions()) return;
+      const pfx = prefix || 'admin';
+      const playerSel = document.getElementById(pfx + 'InfractionPlayer');
+      const tierSel = document.getElementById(pfx + 'InfractionTier');
+      const noteEl = document.getElementById(pfx + 'InfractionNote');
+      const pubChk = document.getElementById(pfx + 'InfractionPublish');
 
       const playerName = (playerSel && playerSel.value || '').trim();
       const tier = parseInt(tierSel && tierSel.value) || 1;
@@ -4860,34 +4892,103 @@ function renderPodsHtml(pods, isAdminPreview = false) {
         week: data.week || 1,
         note: note.slice(0, 400),
         published: published,
+        loggedBy: pfx.toUpperCase(),
         date: new Date().toISOString()
       });
 
-      if (noteEl) noteEl.value = '';
-      if (pubChk) pubChk.checked = false;
       saveData();
-      renderAdminInfractionsPanel();
+      renderAllInfractionsPanels();
       renderPlayerProfilePage();
     }
 
     function toggleInfractionPublish(id) {
-      if (!adminUnlocked) return;
+      if (!canManageInfractions()) return;
       const item = (data.infractions || []).find(function(x) { return x.id === id; });
       if (!item) return;
       item.published = !item.published;
       saveData();
-      renderAdminInfractionsPanel();
+      renderAllInfractionsPanels();
       renderPlayerProfilePage();
     }
 
     function deletePlayerInfraction(id) {
-      if (!adminUnlocked) return;
+      if (!canManageInfractions()) return;
       if (!confirm('Permanently delete this infraction record?')) return;
       data.infractions = (data.infractions || []).filter(function(x) { return x.id !== id; });
       saveData();
-      renderAdminInfractionsPanel();
+      renderAllInfractionsPanels();
       renderPlayerProfilePage();
     }
+
+    function buildInfractionsTrackerHtml(prefix) {
+      const nameSet = new Set();
+      (data.players || []).forEach(function(p) { if (p.name) nameSet.add(p.name.trim()); });
+      Object.values(data.playerProfiles || {}).forEach(function(prof) {
+        if (prof && prof.displayName) nameSet.add(prof.displayName.trim());
+      });
+
+      const playerOpts = '<option value="">-- Select Player --</option>' +
+        [...nameSet].sort(function(a, b) { return a.localeCompare(b); }).map(function(n) {
+          return '<option value="' + esc(n) + '">' + esc(n) + '</option>';
+        }).join('');
+
+      const list = Array.isArray(data.infractions) ? data.infractions : [];
+      const rowsHtml = !list.length
+        ? '<p class="muted">No infractions recorded.</p>'
+        : list.map(function(inf) {
+            const meta = INFRACTION_TIERS[inf.tier] || INFRACTION_TIERS[1];
+            const statusBadge = inf.published
+              ? '<span class="badge" style="border-color:#ef4444;color:#f87171">📢 Published to Player</span>'
+              : '<span class="badge">🔒 Private (Council Only)</span>';
+            return '<div style="background:var(--surface2);border:1px solid var(--border);border-left:4px solid ' + meta.color + ';border-radius:8px;padding:0.7rem;margin-bottom:0.55rem">' +
+              '<div class="flex" style="justify-content:space-between;margin-bottom:0.3rem">' +
+                '<span><strong>' + esc(inf.playerName) + '</strong> · <span style="color:' + meta.color + ';font-weight:700">' + esc(meta.code) + '</span></span>' +
+                '<div class="flex">' + statusBadge +
+                  '<button type="button" class="btn btn-sm" onclick="toggleInfractionPublish(' + inf.id + ')">' + (inf.published ? 'Unpublish' : 'Publish to Account') + '</button>' +
+                  '<button type="button" class="btn btn-sm btn-danger" onclick="deletePlayerInfraction(' + inf.id + ')">✕</button>' +
+                '</div>' +
+              '</div>' +
+              '<div class="muted" style="font-size:0.78rem;margin-bottom:0.25rem">' + esc(inf.season) + ' · Week ' + inf.week + ' · ' + esc(meta.penalty) + '</div>' +
+              '<div style="font-size:0.86rem">' + esc(inf.note) + '</div>' +
+            '</div>';
+          }).join('');
+
+      return (
+        '<div class="admin-grid">' +
+          '<div class="form-group"><label>Player</label><select id="' + prefix + 'InfractionPlayer">' + playerOpts + '</select></div>' +
+          '<div class="form-group"><label>Section 9 Offense Tier</label>' +
+            '<select id="' + prefix + 'InfractionTier">' +
+              '<option value="1">9a · 1st Offense — Verbal warning / replace suspect card(s) with basic land</option>' +
+              '<option value="2">9b · 2nd Offense — Forfeit night\'s points &amp; immediate game elimination</option>' +
+              '<option value="3">9c · 3rd Offense — Forfeit season points &amp; banned remainder of season</option>' +
+              '<option value="4">9d · Multiple Across Season(s) — Banned remainder of calendar year / Council review</option>' +
+            '</select>' +
+          '</div>' +
+        '</div>' +
+        '<div class="form-group"><label>Incident Details / Judge Notes</label>' +
+          '<textarea id="' + prefix + 'InfractionNote" rows="2" placeholder="e.g., Week 3 Table 2 — Unowned proxy discovered; replaced with Island per Rule 9a."></textarea>' +
+        '</div>' +
+        '<label style="display:flex;align-items:center;gap:0.5rem;color:var(--text);cursor:pointer;margin-bottom:0.75rem">' +
+          '<input type="checkbox" id="' + prefix + 'InfractionPublish" style="width:auto"> Publish notice immediately to this player\'s Profile page' +
+        '</label>' +
+        '<button type="button" class="btn btn-primary" onclick="addPlayerInfraction(\'' + prefix + '\')">+ Record Infraction</button>' +
+        '<h3 class="mt-2">Logged Infractions</h3>' +
+        '<div class="mt-1">' + rowsHtml + '</div>'
+      );
+    }
+
+    function renderAllInfractionsPanels() {
+      // Admin panel
+      if (adminUnlocked) renderAdminInfractionsPanel();
+      // Treasury & VP panels
+      document.querySelectorAll('[data-infractions-ui]').forEach(function(slot) {
+        const pfx = slot.getAttribute('data-infractions-ui');
+        if ((pfx === 'treasury' && treasuryUnlocked) || (pfx === 'vp' && vpUnlocked)) {
+          slot.innerHTML = buildInfractionsTrackerHtml(pfx);
+        }
+      });
+    }
+
 
     function renderAdminInfractionsPanel() {
       const sel = document.getElementById('adminInfractionPlayer');
@@ -5477,39 +5578,31 @@ function renderPodsHtml(pods, isAdminPreview = false) {
     }
 
     function renderCouncilThemeDrafts() {
-      const signedInProfile = (currentDeckUser && data.playerProfiles && data.playerProfiles[currentDeckUser])
-        ? data.playerProfiles[currentDeckUser]
-        : null;
-      const isSignedInCouncil = !!(signedInProfile && isCouncilMember(signedInProfile.displayName));
       const isOfficerGateOpen = !!(adminUnlocked || treasuryUnlocked || vpUnlocked);
-      const canSeeCouncil = isOfficerGateOpen || isSignedInCouncil;
+      document.querySelectorAll('#voteCouncilDraftsCard, .council-drafts-panel').forEach(function(card) {
+        card.classList.toggle('hidden', !isOfficerGateOpen);
+        card.style.display = isOfficerGateOpen ? '' : 'none';
+      });
+	  if (!isOfficerGateOpen) return;
+	
+	  const drafts = Array.isArray(data.councilDrafts) ? data.councilDrafts : [];
+      const cardsHtml = !drafts.length
+	    ? '<div class="doc-gallery-empty" style="padding:1rem">No Council-only theme drafts uploaded yet.</div>'
+	    : drafts.map(function(d) {
+	        const media = getDocPreviewVisualHtml(d);
+	        const caption = d.dataUrl
+	          ? '<a href="' + d.dataUrl + '" download="' + esc(d.title) + '">' + esc(d.title) + '</a>'
+	          : (d.url && d.url !== '#' && /^https?:\/\//i.test(d.url))
+	            ? '<a href="' + esc(d.url) + '" target="_blank" rel="noopener">' + esc(d.title) + '</a>'
+	            : '<strong>' + esc(d.title) + '</strong>' + (d.url && d.url !== '#' ? '<div class="muted" style="font-size:0.78rem;margin-top:0.2rem">' + esc(d.url) + '</div>' : '');
+	        return '<div class="doc-gallery-item">' + media + '<div class="doc-caption">' + caption + '</div></div>';
+	      }).join('');
+	
+	  document.querySelectorAll('#voteCouncilDraftsGallery, .council-drafts-gallery').forEach(function(gal) {
+	    gal.innerHTML = cardsHtml;
+	  });
+   }
 
-      const card = document.getElementById('voteCouncilDraftsCard');
-      const gallery = document.getElementById('voteCouncilDraftsGallery');
-      if (card && gallery) {
-        if (!canSeeCouncil) {
-          card.classList.add('hidden');
-          card.style.display = 'none';
-          gallery.innerHTML = '';
-        } else {
-          card.classList.remove('hidden');
-          card.style.display = '';
-          const drafts = Array.isArray(data.councilDrafts) ? data.councilDrafts : [];
-          if (!drafts.length) {
-            gallery.innerHTML = '<div class="doc-gallery-empty" style="padding:1rem">No Council-only theme drafts uploaded yet.</div>';
-          } else {
-            gallery.innerHTML = drafts.map(function(d) {
-              const media = getDocPreviewVisualHtml(d);
-              const caption = d.dataUrl
-                ? '<a href="' + d.dataUrl + '" download="' + esc(d.title) + '">' + esc(d.title) + '</a>'
-                : (d.url && d.url !== '#' && /^https?:\/\//i.test(d.url))
-                  ? '<a href="' + esc(d.url) + '" target="_blank" rel="noopener">' + esc(d.title) + '</a>'
-                  : '<strong>' + esc(d.title) + '</strong>' + (d.url && d.url !== '#' ? '<div class="muted" style="font-size:0.78rem;margin-top:0.2rem">' + esc(d.url) + '</div>' : '');
-              return '<div class="doc-gallery-item">' + media + '<div class="doc-caption">' + caption + '</div></div>';
-            }).join('');
-          }
-        }
-      }
 
       const adminList = document.getElementById('adminCouncilDraftsList');
       if (adminList) {
@@ -8036,6 +8129,9 @@ function renderPodsHtml(pods, isAdminPreview = false) {
       if (pubTotal) pubTotal.textContent = formatMoney(data.treasury.totalRaised);
 	  renderPrizeDraftBoard();
       if (!treasuryUnlocked) return;
+	  renderCouncilThemeDrafts();
+      renderAllInfractionsPanels();
+
 
       const totDisp = document.getElementById('treasuryTotalDisplay');
       const budDisp = document.getElementById('treasuryBudgetDisplay');
@@ -9181,6 +9277,10 @@ function renderPodsHtml(pods, isAdminPreview = false) {
 
       if (!vpUnlocked) return;
       renderVPNightChallenge();
+	  renderVpPrivateInbox();
+      renderCouncilThemeDrafts();
+      renderAllInfractionsPanels();
+
       const descInput = document.getElementById('vpChallengeDescInput');
       if (descInput && document.activeElement !== descInput) {
         descInput.value = data.vp.challengeDescription || '';
