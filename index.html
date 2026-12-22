@@ -1502,64 +1502,38 @@
             </div>
             <div class="admin-grid">
               <div class="form-group">
-                <label>Document Title</label>
-                <input type="text" id="docTitle" placeholder="e.g., Season 2 – Tribal Warfare Rules" maxlength="80">
-              </div>
-              <div class="form-group">
-                <label>Preview Icon / Emoji (optional)</label>
-                <div class="flex" style="flex-wrap:nowrap">
-                  <input type="text" id="docPreviewIcon" placeholder="🐉" maxlength="6" style="width:68px;text-align:center">
-                  <select onchange="if(this.value) document.getElementById('docPreviewIcon').value = this.value">
-                    <option value="">-- Quick Icon --</option>
-                    <option value="🎅">🎅 Holiday / Santa</option>
-                    <option value="❄️">❄️ Winter / Snow</option>
-                    <option value="🎃">🎃 Spooky / Halloween</option>
-                    <option value="💘">💘 Valentine's</option>
-                    <option value="🍀">🍀 St. Patrick's / Luck</option>
-                    <option value="🌸">🌸 Spring Bloom</option>
-                    <option value="☀️">☀️ Summer Showdown</option>
-                    <option value="🦃">🦃 Harvest / Fall</option>
-                    <option value="🐉">🐉 Dragons / Tribal</option>
-                    <option value="🧛">🧛 Vampires / Innistrad</option>
-                    <option value="🏴‍☠️">🏴‍☠️ Pirates / Treasure</option>
-                    <option value="🤖">🤖 Phyrexian / Artifact</option>
-                    <option value="🧙‍♂️">🧙‍♂️ Wizards / Spellslinger</option>
-                    <option value="⚔️">⚔️ Knights / Combat</option>
-                    <option value="👑">👑 Monarch / Royalty</option>
-                    <option value="🎯">🎯 Bounty Hunter</option>
-                    <option value="⛈️">⛈️ Forecast / Weather</option>
-                    <option value="💰">💰 Budget / Pauper</option>
-                    <option value="🔥">🔥 Planeswalkers</option>
-                    <option value="🎲">🎲 Chaos / Planechase</option>
-                    <option value="📜">📜 Rules / Info</option>
-                  </select>
-                </div>
-              </div>
-            </div>
-            <div class="admin-grid">
-              <div class="form-group">
-                <label>Card Background Gradient</label>
-                <select id="docGradientPreset">
-                  <option value="">Auto-Match from Title (Default Gold)</option>
-                  <option value="crimson|linear-gradient(135deg, #3b161e, #16241d)|#f27b6b">🎅 Crimson &amp; Pine (Holiday / Rakdos)</option>
-                  <option value="storm|linear-gradient(135deg, #162a3d, #181a28)|#7ec2f7">⛈️ Storm Blue (Forecast / Azorius)</option>
-                  <option value="bounty|linear-gradient(135deg, #332212, #1c1622)|#e8c34a">🎯 Gold &amp; Shadow (Bounty / Orzhov)</option>
-                  <option value="ember|linear-gradient(135deg, #2d1b16, #181a24)|#e89b6c">🐉 Ember &amp; Obsidian (Tribal / Gruul)</option>
-                  <option value="emerald|linear-gradient(135deg, #162e22, #151822)|#6cd484">💰 Emerald Forest (Budget / Golgari)</option>
-                  <option value="arcane|linear-gradient(135deg, #241d36, #14141e)|#d8b4fe">🧙‍♂️ Arcane Violet (Spellslinger / Dimir)</option>
-                  <option value="frost|linear-gradient(135deg, #17303d, #1a2234)|#93c5fd">❄️ Glacial Ice (Winter / Simic)</option>
-                  <option value="sunset|linear-gradient(135deg, #3a1d28, #2b1d14)|#fda4af">🌸 Rose &amp; Amber (Spring / Boros)</option>
+                <label>Current Season Champion Badge Preset</label>
+                <select id="adminSeasonBadgePreset" onchange="applySeasonBadgePreset(this.value)">
+                  <option value="">-- Choose Theme Badge or Custom --</option>
+                  <option value="🎅|Santa Season Champion">🎅 Santa Season Champion</option>
+                  <option value="❄️|Winter Wonderland Champion">❄️ Winter Wonderland Champion</option>
+                  <option value="💘|Valentine's Brawl Champion">💘 Valentine's Brawl Champion</option>
+                  <option value="🍀|Luck of the Draw Champion">🍀 Luck of the Draw Champion</option>
+                  <option value="🌸|Spring Bloom Champion">🌸 Spring Bloom Champion</option>
+                  <option value="☀️|Summer Showdown Champion">☀️ Summer Showdown Champion</option>
+                  <option value="🎃|Spooky Season Champion">🎃 Spooky Season Champion</option>
+                  <option value="🦃|Harvest Feast Champion">🦃 Harvest Feast Champion</option>
+                  <option value="🐉|Tribal Warfare Champion">🐉 Tribal Warfare Champion</option>
+                  <option value="⚙️|Artifact Mastery Champion">⚙️ Artifact Mastery Champion</option>
+                  <option value="🔥|Planeswalkers Unite Champion">🔥 Planeswalkers Unite Champion</option>
+                  <option value="💰|Budget Brews Champion">💰 Budget Brews Champion</option>
+                  <option value="🧙‍♂️|Archmage Champion">🧙‍♂️ Archmage Champion</option>
+                  <option value="🧛|Innistrad Night Champion">🧛 Innistrad Night Champion</option>
+                  <option value="🏴‍☠️|Pirate Plunder Champion">🏴‍☠️ Pirate Plunder Champion</option>
+                  <option value="🤖|Phyrexian Compleat Champion">🤖 Phyrexian Compleat Champion</option>
+                  <option value="🎲|Chaos Draft Champion">🎲 Chaos Draft Champion</option>
                 </select>
               </div>
               <div class="form-group">
-                <label>Link URL or Note (optional if uploading file)</label>
-                <input type="text" id="docUrl" placeholder="https://... or short note">
+                <label>Active Season Champion Badge (Icon + Title)</label>
+                <div class="flex" style="flex-wrap:nowrap">
+                  <input type="text" id="adminSeasonBadgeIcon" placeholder="🎅" maxlength="6" style="width:68px;text-align:center">
+                  <input type="text" id="adminSeasonBadgeTitle" placeholder="e.g., Santa Season Champion" maxlength="55">
+                </div>
               </div>
             </div>
-            <div class="form-group">
-              <label>Upload File (Image or PDF, keep under ~600KB)</label>
-              <input type="file" id="docFile" accept="image/*,.pdf">
-            </div>
+
+
 
               <div class="form-group">
                 <label>Active Season Champion Badge (Icon + Title)</label>
@@ -1655,29 +1629,80 @@
            <button class="btn btn-danger" onclick="resetVotes()">Reset All Votes</button>
            <button class="btn btn-danger" onclick="if(confirm('Reset ALL points, challenges, votes, attendance, and pod history for a new 6-week cycle?')) resetSeasonCycle(true)">Reset Season Cycle (new 6-wk cycle)</button>
          </div>
-		 <div style="margin-top:1.1rem;padding-top:1rem;border-top:1px solid var(--border)">
-            <h3 style="margin-bottom:0.25rem">📄 Future Season Theme Documents (Shown on Vote Tab)</h3>
-            <p class="muted" style="font-size:0.84rem;margin-bottom:0.65rem">Upload PDFs, images, or links describing upcoming season themes so players can review them before voting.</p>
-		 </div>      
-            <div class="admin-grid">
-              <div class="form-group">
-                <label>Link URL or Note (optional if uploading a file)</label>
-                <input type="text" id="docUrl" placeholder="https://... or short note">
-              </div>
-              <div class="form-group">
-                <label>Upload File (Image or PDF, keep under ~600KB)</label>
-                <input type="file" id="docFile" accept="image/*,.pdf">
-              </div>
-            </div>
-            <button type="button" class="btn btn-primary" onclick="addDoc()">+ Add Theme Document</button>
-            <div id="adminDocList" class="mt-2"></div>
-          </div>
+
+         <div style="margin-top:1.1rem;padding-top:1rem;border-top:1px solid var(--border)">
+           <h3 style="margin-bottom:0.25rem">📄 Future Season Theme Documents (Shown on Vote Tab)</h3>
+           <p class="muted" style="font-size:0.84rem;margin-bottom:0.65rem">Upload PDFs, images, or links describing upcoming season themes so players can review them before voting.</p>
+           <div class="admin-grid">
+             <div class="form-group">
+               <label>Document Title</label>
+               <input type="text" id="docTitle" placeholder="e.g., Season 2 – Bounty Hunter Rules" maxlength="80">
+             </div>
+             <div class="form-group">
+               <label>Preview Icon / Emoji (optional)</label>
+               <div class="flex" style="flex-wrap:nowrap">
+                 <input type="text" id="docPreviewIcon" placeholder="🎯" maxlength="6" style="width:68px;text-align:center">
+                 <select onchange="if(this.value) document.getElementById('docPreviewIcon').value = this.value">
+                   <option value="">-- Quick Icon --</option>
+                   <option value="🎯">🎯 Bounty Hunter</option>
+                   <option value="🎅">🎅 Holiday / Santa</option>
+                   <option value="❄️">❄️ Winter / Snow</option>
+                   <option value="🎃">🎃 Spooky / Halloween</option>
+                   <option value="💘">💘 Valentine's</option>
+                   <option value="🍀">🍀 St. Patrick's / Luck</option>
+                   <option value="🌸">🌸 Spring Bloom</option>
+                   <option value="☀️">☀️ Summer Showdown</option>
+                   <option value="🦃">🦃 Harvest / Fall</option>
+                   <option value="🐉">🐉 Dragons / Tribal</option>
+                   <option value="🧛">🧛 Vampires / Innistrad</option>
+                   <option value="🏴‍☠️">🏴‍☠️ Pirates / Treasure</option>
+                   <option value="🤖">🤖 Phyrexian / Artifact</option>
+                   <option value="🧙‍♂️">🧙‍♂️ Wizards / Spellslinger</option>
+                   <option value="⚔️">⚔️ Knights / Combat</option>
+                   <option value="👑">👑 Monarch / Royalty</option>
+                   <option value="⛈️">⛈️ Forecast / Weather</option>
+                   <option value="💰">💰 Budget / Pauper</option>
+                   <option value="🔥">🔥 Planeswalkers</option>
+                   <option value="🎲">🎲 Chaos / Planechase</option>
+                   <option value="📜">📜 Rules / Info</option>
+                 </select>
+               </div>
+             </div>
+           </div>
+           <div class="admin-grid">
+             <div class="form-group">
+               <label>Card Background Gradient</label>
+               <select id="docGradientPreset">
+                 <option value="">Auto-Match from Title (Default Gold)</option>
+                 <option value="crimson|linear-gradient(135deg, #3b161e, #16241d)|#f27b6b">🎅 Crimson &amp; Pine (Holiday / Rakdos)</option>
+                 <option value="storm|linear-gradient(135deg, #162a3d, #181a28)|#7ec2f7">⛈️ Storm Blue (Forecast / Azorius)</option>
+                 <option value="bounty|linear-gradient(135deg, #332212, #1c1622)|#e8c34a">🎯 Gold &amp; Shadow (Bounty / Orzhov)</option>
+                 <option value="ember|linear-gradient(135deg, #2d1b16, #181a24)|#e89b6c">🐉 Ember &amp; Obsidian (Tribal / Gruul)</option>
+                 <option value="emerald|linear-gradient(135deg, #162e22, #151822)|#6cd484">💰 Emerald Forest (Budget / Golgari)</option>
+                 <option value="arcane|linear-gradient(135deg, #241d36, #14141e)|#d8b4fe">🧙‍♂️ Arcane Violet (Spellslinger / Dimir)</option>
+                 <option value="frost|linear-gradient(135deg, #17303d, #1a2234)|#93c5fd">❄️ Glacial Ice (Winter / Simic)</option>
+                 <option value="sunset|linear-gradient(135deg, #3a1d28, #2b1d14)|#fda4af">🌸 Rose &amp; Amber (Spring / Boros)</option>
+               </select>
+             </div>
+             <div class="form-group">
+               <label>Link URL or Note (optional if uploading a file)</label>
+               <input type="text" id="docUrl" placeholder="https://... or short note">
+             </div>
+           </div>
+           <div class="form-group">
+             <label>Upload File (Image or PDF, keep under ~600KB)</label>
+             <input type="file" id="docFile" accept="image/*,.pdf">
+           </div>
+           <button type="button" class="btn btn-primary" onclick="addDoc()">+ Add Theme Document</button>
+           <div id="adminDocList" class="mt-2"></div>
+         </div>
 
          <h3 class="mt-2">🔒 Private Voter Log (Admin Only)</h3>
          <p class="muted">Visible only when Admin is unlocked. Shows who voted and which option they selected.</p>
          <div id="adminVoterLog" class="mt-1"></div>
        </div>
      </details>
+
 
         <details class="card admin-accordion" open>
           <summary>🎲 Attendance &amp; Pod Table Randomizer</summary>
