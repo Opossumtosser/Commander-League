@@ -1411,6 +1411,24 @@
         <p class="muted mt-1" id="voteMsg"></p>
       </div>
     </section>
+      <!-- COUNCIL-ONLY PRIVATE THEME DRAFTS (HIDDEN FROM REGULAR PLAYERS) -->
+      <div id="voteCouncilDraftsCard" class="card hidden" style="border-color:#a855f7;background:linear-gradient(135deg, #1f162b, #1a1a24)">
+        <div class="flex" style="justify-content:space-between;margin-bottom:0.4rem">
+          <h2 style="margin:0;color:#d8b4fe">🏛️ Council-Only Future Theme Drafts</h2>
+          <span class="badge" style="border-color:#a855f7;color:#d8b4fe">Council Eyes Only</span>
+        </div>
+        <p class="muted" style="font-size:0.84rem;margin-bottom:0.65rem">Private theme concepts, rule sheets, and links shared exclusively among the President, Treasurer, and VP of Community.</p>
+        <div id="voteCouncilDraftsGallery" class="doc-gallery"></div>
+      </div>
+
+      <!-- PAST SEASON THEME VOTE ARCHIVE -->
+      <div class="card">
+        <div class="flex" style="justify-content:space-between;margin-bottom:0.4rem">
+          <h2 style="margin:0">📜 Previous Season Vote Archive</h2>
+          <span class="badge" id="voteArchiveCountBadge">0 Past Polls</span>
+        </div>
+        <div id="voteArchiveList"></div>
+      </div>
 
    
     <section id="qr" class="section">
@@ -1620,6 +1638,8 @@
          <div class="flex mt-1">
            <button class="btn" onclick="saveVoteConfig()">Save Vote Config</button>
            <button class="btn btn-danger" onclick="resetVotes()">Reset All Votes</button>
+		   <button class="btn" onclick="archiveCurrentSeasonVote(true)">📦 Archive Current Vote</button>
+
            <button class="btn btn-danger" onclick="if(confirm('Reset ALL points, challenges, votes, attendance, and pod history for a new 6-week cycle?')) resetSeasonCycle(true)">Reset Season Cycle (new 6-wk cycle)</button>
          </div>
 
@@ -1688,6 +1708,32 @@
            </div>
            <button type="button" class="btn btn-primary" onclick="addDoc()">+ Add Theme Document</button>
            <div id="adminDocList" class="mt-2"></div>
+         </div>
+         <div style="margin-top:1.1rem;padding-top:1rem;border-top:1px solid var(--border)">
+           <h3 style="margin-bottom:0.25rem;color:#d8b4fe">🏛️ Council-Only Theme Drafts (Hidden from Players)</h3>
+           <p class="muted" style="font-size:0.84rem;margin-bottom:0.65rem">Upload draft rules, PDFs, or links for the Commander Council to review privately before adding them to a public season vote.</p>
+           <div class="admin-grid">
+             <div class="form-group">
+               <label>Draft Theme Title</label>
+               <input type="text" id="councilDraftTitle" placeholder="e.g., Season 3 Concept – Planechase Chaos" maxlength="80">
+             </div>
+             <div class="form-group">
+               <label>Preview Icon / Emoji</label>
+               <input type="text" id="councilDraftIcon" placeholder="🎲" maxlength="6" style="max-width:90px;text-align:center">
+             </div>
+           </div>
+           <div class="admin-grid">
+             <div class="form-group">
+               <label>Link URL or Private Council Notes</label>
+               <input type="text" id="councilDraftUrl" placeholder="https://... or private design notes">
+             </div>
+             <div class="form-group">
+               <label>Upload Draft File (Image or PDF, under ~600KB)</label>
+               <input type="file" id="councilDraftFile" accept="image/*,.pdf">
+             </div>
+           </div>
+           <button type="button" class="btn btn-primary" onclick="addCouncilThemeDraft()">🔒 Save Council-Only Draft</button>
+           <div id="adminCouncilDraftsList" class="mt-2"></div>
          </div>
 
          <h3 class="mt-2">🔒 Private Voter Log (Admin Only)</h3>
@@ -2199,6 +2245,9 @@
       if (!d.vote) d.vote = structuredClone(DEFAULT_DATA.vote);
       if (!Array.isArray(d.vote.voters)) d.vote.voters = [];
       if (!Array.isArray(d.vote.voterLog)) d.vote.voterLog = [];
+	  if (!Array.isArray(d.voteArchive)) d.voteArchive = [];
+	  if (!Array.isArray(d.councilDrafts)) d.councilDrafts = [];
+
       if (!Array.isArray(d.messages)) d.messages = [];
 	  if (!d.tonightDecks || typeof d.tonightDecks !== 'object') {
         d.tonightDecks = {};
@@ -4138,6 +4187,9 @@ function renderPodsHtml(pods, isAdminPreview = false) {
           voteBtn.onclick = function() { castVote(); };
         }
         if (msgEl) msgEl.textContent = 'Select a theme above and click Submit Vote.';
+		
+		renderCouncilThemeDrafts(); 
+		renderVoteArchive();
       }
     }
 
@@ -4673,6 +4725,7 @@ function renderPodsHtml(pods, isAdminPreview = false) {
       renderAdminVoterLog();
       renderAdminProfiles();
       renderAdminCouncilSelects();
+	  renderCouncilThemeDrafts();	
 
       const postWrap = document.getElementById('adminPostponeWeeks');
       if (postWrap) {
@@ -4973,6 +5026,174 @@ function renderPodsHtml(pods, isAdminPreview = false) {
       renderAdmin();
       renderAll();
     }
+    function archiveCurrentSeasonVote(showAlert) {
+      if (!adminUnlocked) return;
+      const opts = (data.vote && Array.isArray(data.vote.options)) ? data.vote.options : [];
+      const totalVotes = opts.reduce(function(s, o) { return s + (parseInt(o.votes) || 0); }, 0);
+      if (!opts.length || totalVotes === 0) {
+        if (showAlert) alert('No votes cast in the current poll yet to archive.');
+        return;
+      }
+
+      const sorted = [...opts].sort(function(a, b) { return (b.votes || 0) - (a.votes || 0); });
+      const topVotes = sorted.at(0).votes || 0;
+      const winners = sorted.filter(function(o) { return (o.votes || 0) === topVotes; }).map(function(o) { return o.label; });
+
+      if (!Array.isArray(data.voteArchive)) data.voteArchive = [];
+      data.voteArchive.unshift({
+        id: Date.now(),
+        season: data.season || 'Past Season',
+        description: (data.vote && data.vote.description) || 'Next Season Theme Vote',
+        winnerLabel: winners.join(' / '),
+        totalVotes: totalVotes,
+        options: sorted.map(function(o) { return { label: o.label, votes: o.votes || 0 }; }),
+        archivedAt: new Date().toISOString()
+      });
+
+      if (showAlert) {
+        saveData();
+        renderVote();
+        alert('Archived "' + data.season + '" theme vote results!');
+      }
+    }
+
+    function deleteVoteArchiveEntry(id) {
+      if (!adminUnlocked) return;
+      if (!confirm('Remove this archived vote record?')) return;
+      data.voteArchive = (data.voteArchive || []).filter(function(a) { return a.id !== id; });
+      saveData();
+      renderVote();
+    }
+
+    function renderVoteArchive() {
+      const listEl = document.getElementById('voteArchiveList');
+      const badgeEl = document.getElementById('voteArchiveCountBadge');
+      if (!listEl) return;
+
+      const archive = Array.isArray(data.voteArchive) ? data.voteArchive : [];
+      if (badgeEl) badgeEl.textContent = archive.length + ' Past Poll' + (archive.length === 1 ? '' : 's');
+
+      if (!archive.length) {
+        listEl.innerHTML = '<p class="muted">No past season theme polls archived yet.</p>';
+        return;
+      }
+
+      listEl.innerHTML = archive.map(function(entry) {
+        const tot = entry.totalVotes || 1;
+        const barsHtml = (entry.options || []).map(function(o) {
+          const pct = Math.round(((o.votes || 0) / tot) * 100);
+          return '<div style="display:flex;justify-content:space-between;font-size:0.82rem;margin-top:0.25rem">' +
+            '<span>' + esc(o.label) + '</span>' +
+            '<span class="muted">' + (o.votes || 0) + ' votes (' + pct + '%)</span>' +
+          '</div>';
+        }).join('');
+
+        return '<div style="background:var(--surface2);border:1px solid var(--border);border-radius:8px;padding:0.75rem;margin-bottom:0.65rem">' +
+          '<div class="flex" style="justify-content:space-between;margin-bottom:0.25rem">' +
+            '<strong style="color:var(--accent)">' + esc(entry.season) + '</strong>' +
+            '<span class="badge" style="color:#6cd484">🏆 Winner: ' + esc(entry.winnerLabel) + '</span>' +
+          '</div>' +
+          '<div class="muted" style="font-size:0.8rem;margin-bottom:0.35rem">' + esc(entry.description) + ' · ' + entry.totalVotes + ' total votes</div>' +
+          barsHtml +
+          (adminUnlocked ? '<button type="button" class="btn btn-sm btn-danger mt-1" onclick="deleteVoteArchiveEntry(' + entry.id + ')">Delete Archive</button>' : '') +
+        '</div>';
+      }).join('');
+    }
+
+    function addCouncilThemeDraft() {
+      if (!adminUnlocked) return;
+      const titleEl = document.getElementById('councilDraftTitle');
+      const iconEl = document.getElementById('councilDraftIcon');
+      const urlEl = document.getElementById('councilDraftUrl');
+      const fileEl = document.getElementById('councilDraftFile');
+
+      const title = (titleEl && titleEl.value || '').trim();
+      const icon = (iconEl && iconEl.value || '🏛️').trim();
+      const url = (urlEl && urlEl.value || '').trim();
+      const file = fileEl && fileEl.files && fileEl.files[0];
+
+      if (!title) return alert('Enter a Draft Theme Title.');
+      if (!url && !file) return alert('Enter a link/note or choose a file to upload.');
+
+      const finish = function(dataUrl, fileName) {
+        if (!Array.isArray(data.councilDrafts)) data.councilDrafts = [];
+        data.councilDrafts.unshift({
+          id: Date.now(),
+          title: title.slice(0, 80),
+          icon: icon.slice(0, 6),
+          url: url || '#',
+          dataUrl: dataUrl || '',
+          fileName: fileName || '',
+          date: new Date().toISOString().slice(0, 10)
+        });
+        if (titleEl) titleEl.value = '';
+        if (iconEl) iconEl.value = '';
+        if (urlEl) urlEl.value = '';
+        if (fileEl) fileEl.value = '';
+        saveData();
+        renderAdmin();
+        renderVote();
+      };
+
+      if (file) {
+        if (file.size > 750000) return alert('Keep uploaded draft files under 750KB for cloud sync.');
+        const reader = new FileReader();
+        reader.onload = function(ev) { finish(ev.target.result, file.name); };
+        reader.readAsDataURL(file);
+      } else {
+        finish('', '');
+      }
+    }
+
+    function removeCouncilThemeDraft(id) {
+      if (!adminUnlocked) return;
+      if (!confirm('Delete this Council-only theme draft?')) return;
+      data.councilDrafts = (data.councilDrafts || []).filter(function(d) { return d.id !== id; });
+      saveData();
+      renderAdmin();
+      renderVote();
+    }
+
+    function renderCouncilThemeDrafts() {
+      const voter = getSignedInVoterInfo();
+      const canSeeCouncil = adminUnlocked || !!(voter && isCouncilMember(voter.displayName));
+
+      const card = document.getElementById('voteCouncilDraftsCard');
+      const gallery = document.getElementById('voteCouncilDraftsGallery');
+      if (card && gallery) {
+        if (!canSeeCouncil) {
+          card.classList.add('hidden');
+          gallery.innerHTML = '';
+        } else {
+          card.classList.remove('hidden');
+          const drafts = Array.isArray(data.councilDrafts) ? data.councilDrafts : [];
+          if (!drafts.length) {
+            gallery.innerHTML = '<div class="doc-gallery-empty" style="padding:1rem">No Council-only theme drafts uploaded yet.</div>';
+          } else {
+            gallery.innerHTML = drafts.map(function(d) {
+              const media = getDocPreviewVisualHtml(d);
+              const caption = d.dataUrl
+                ? '<a href="' + d.dataUrl + '" download="' + esc(d.title) + '">' + esc(d.title) + '</a>'
+                : (d.url && d.url !== '#' && /^https?:\/\//i.test(d.url))
+                  ? '<a href="' + esc(d.url) + '" target="_blank" rel="noopener">' + esc(d.title) + '</a>'
+                  : '<strong>' + esc(d.title) + '</strong>' + (d.url && d.url !== '#' ? '<div class="muted" style="font-size:0.78rem;margin-top:0.2rem">' + esc(d.url) + '</div>' : '');
+              return '<div class="doc-gallery-item">' + media + '<div class="doc-caption">' + caption + '</div></div>';
+            }).join('');
+          }
+        }
+      }
+
+      const adminList = document.getElementById('adminCouncilDraftsList');
+      if (adminList) {
+        const drafts = Array.isArray(data.councilDrafts) ? data.councilDrafts : [];
+        adminList.innerHTML = drafts.map(function(d) {
+          return '<div class="flex mt-1" style="justify-content:space-between">' +
+            '<span>' + esc(d.icon || '🏛️') + ' <strong>' + esc(d.title) + '</strong></span>' +
+            '<button type="button" class="btn btn-sm btn-danger" onclick="removeCouncilThemeDraft(' + d.id + ')">Delete</button>' +
+          '</div>';
+        }).join('') || '<p class="muted">No Council-only theme drafts yet.</p>';
+      }
+    }
 
     function addVoteOption() {
       const label = document.getElementById('newVoteOption').value.trim();
@@ -5006,6 +5227,7 @@ function renderPodsHtml(pods, isAdminPreview = false) {
 
     function resetVotes() {
       if (!confirm('Reset all vote counts and voter log?')) return;
+	  archiveCurrentSeasonVote(false);
       data.vote.options.forEach(o => o.votes = 0);
       data.vote.voters = [];
       data.vote.voterLog = [];
