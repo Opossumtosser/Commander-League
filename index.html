@@ -521,6 +521,58 @@
       nav::-webkit-scrollbar { display: none; }
       nav button { flex: 0 0 auto; padding: 0.38rem 0.7rem; font-size: 0.82rem; }
 	}	
+	      /* ========== MOBILE CONTENT, TABLES & TOUCH POLISH (<= 640px) ========== */
+    @media (max-width: 640px) {
+      html, body { overflow-x: hidden; }
+      .container { padding: 0.65rem; }
+      main { padding: 1rem 0 2.5rem; }
+
+      /* Compact Titles & Cards */
+      .logo { font-size: 1.15rem; }
+      .logo span { font-size: 1.35rem; }
+      h1 { font-size: 1.4rem; }
+      h2 { font-size: 1.12rem; }
+      .card { padding: 0.9rem; margin-bottom: 0.8rem; }
+
+      /* Week Banner Stacks Cleanly */
+      .week-banner { padding: 0.8rem 0.95rem; gap: 0.65rem; }
+      .week-banner .value { font-size: 1.25rem; }
+
+      /* Single-Column Grids & 16px Inputs (Stops iOS Auto-Zoom) */
+      .admin-grid,
+      .tables-grid,
+      .deck-grid,
+      .doc-gallery {
+        grid-template-columns: 1fr !important;
+      }
+
+      input, textarea, select {
+        font-size: 16px !important;
+        max-width: 100% !important;
+      }
+
+      /* Comfortable Tap Targets (Excludes Top Nav Buttons) */
+      .btn { min-height: 40px; padding: 0.5rem 0.85rem; }
+      .btn-sm { min-height: 34px; padding: 0.35rem 0.65rem; }
+
+      /* Horizontal Scroll for Wide Standings & Admin Tables */
+      table { display: block; overflow-x: auto; -webkit-overflow-scrolling: touch; }
+      th, td { padding: 0.5rem 0.6rem; font-size: 0.84rem; }
+
+      /* Log Rows Stack Cleanly on Narrow Screens */
+      .voter-log-row { flex-direction: column; align-items: flex-start; gap: 0.45rem; }
+
+      /* Accordions & Modals Fit Phone Viewports */
+      details.admin-accordion > summary { padding: 0.85rem 0.95rem; font-size: 1rem; }
+      .admin-acc-body { padding: 0.85rem 0.95rem; }
+      #deepDeckModal > .card,
+      #decklistViewerModal > .card,
+      #finishPodGameModal > .card {
+        padding: 0.85rem;
+        max-height: 92vh;
+      }
+    }
+
 		    /* SLOW PULSE / BLINK FOR VOTE REMINDER */
     @keyframes slowGoldBlink {
       0%, 100% { opacity: 1; box-shadow: 0 0 12px rgba(201, 162, 39, 0.45); }
