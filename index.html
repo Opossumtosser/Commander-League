@@ -7988,30 +7988,7 @@ function renderPodsHtml(pods, isAdminPreview = false) {
       return '$' + num.toFixed(2);
     }
 
-    function unlockTreasury() {
-      const inp = document.getElementById('treasuryPassInput');
-      const pass = inp ? inp.value : '';
-      const expected = (data.treasury && data.treasury.password) ? data.treasury.password : 'treasury';
-	  sessionStorage.setItem('mtgTreasuryUnlocked', '1');
-      if (pass === expected) {
-        treasuryUnlocked = true;
-        document.getElementById('treasuryGate').classList.add('hidden');
-        document.getElementById('treasuryPanel').classList.remove('hidden');
-        if (inp) inp.value = '';
-        renderTreasury();
-		renderCouncilThemeDrafts();
-      } else {
-        alert('Incorrect Treasury password.');
-      }
-    }
-
-    function lockTreasury() {
-      treasuryUnlocked = false;
-	  sessionStorage.removeItem('mtgTreasuryUnlocked');
-      document.getElementById('treasuryGate').classList.remove('hidden');
-      document.getElementById('treasuryPanel').classList.add('hidden');
-	  renderCouncilThemeDrafts();
-    }
+  
 
     function changeTreasuryPassword() {
       if (!treasuryUnlocked) return;
@@ -8118,6 +8095,7 @@ function renderPodsHtml(pods, isAdminPreview = false) {
 
     function renderTreasury() {
       if (!data.treasury) return;
+	  syncOfficerGate('treasuryGate', 'treasuryPanel', !!treasuryUnlocked);
       const pubBudget = document.getElementById('publicSeasonBudget');
       const pubTotal = document.getElementById('publicTotalRaised');
       if (pubBudget) pubBudget.textContent = formatMoney(data.treasury.seasonBudget);
@@ -9148,31 +9126,57 @@ function renderPodsHtml(pods, isAdminPreview = false) {
  }
     
  let vpUnlocked = false;
-
- function unlockVp() {
-   const inp = document.getElementById('vpPassInput');
-   const pass = inp ? inp.value : '';
-   const expected = (data.vp && data.vp.password) ? data.vp.password : 'community';
-   sessionStorage.setItem('mtgVpUnlocked', '1'); 
-   if (pass === expected) {
-     vpUnlocked = true;
-     document.getElementById('vpGate').classList.add('hidden');
-     document.getElementById('vpPanel').classList.remove('hidden');
-     if (inp) inp.value = '';
-     renderVp();
-	 renderCouncilThemeDrafts();
-     } else {
-        alert('Incorrect VP password.');
+    function syncOfficerGate(gateId, panelId, isUnlocked) {
+      const gate = document.getElementById(gateId);
+      const panel = document.getElementById(panelId);
+      if (gate) {
+        gate.classList.toggle('hidden', !!isUnlocked);
+        gate.style.display = isUnlocked ? 'none' : '';
+      }
+      if (panel) {
+        panel.classList.toggle('hidden', !isUnlocked);
+        panel.style.display = isUnlocked ? '' : 'none';
       }
     }
 
- function lockVp() {
-      vpUnlocked = false;
-      document.getElementById('vpGate').classList.remove('hidden');
-      document.getElementById('vpPanel').classList.add('hidden');
-	  sessionStorage.removeItem('mtgVpUnlocked');
-	  renderCouncilThemeDrafts();
+    function unlockTreasury() {
+      const inp = document.getElementById('treasuryPassInput');
+      const pass = (inp ? inp.value : '').trim();
+      const expected = (data && data.treasury && data.treasury.password) ? String(data.treasury.password).trim() : 'treasury';
+      if (pass !== expected) return alert('Incorrect Treasury password.');
+      treasuryUnlocked = true;
+      try { sessionStorage.setItem('mtgTreasuryUnlocked', '1'); } catch (_) {}
+      if (inp) inp.value = '';
+      syncOfficerGate('treasuryGate', 'treasuryPanel', true);
+      renderTreasury();
     }
+
+    function lockTreasury() {
+      treasuryUnlocked = false;
+      try { sessionStorage.removeItem('mtgTreasuryUnlocked'); } catch (_) {}
+      syncOfficerGate('treasuryGate', 'treasuryPanel', false);
+      renderCouncilThemeDrafts();
+    }
+
+    function unlockVp() {
+      const inp = document.getElementById('vpPassInput');
+      const pass = (inp ? inp.value : '').trim();
+      const expected = (data && data.vp && data.vp.password) ? String(data.vp.password).trim() : 'community';
+      if (pass !== expected) return alert('Incorrect VP password.');
+      vpUnlocked = true;
+      try { sessionStorage.setItem('mtgVpUnlocked', '1'); } catch (_) {}
+      if (inp) inp.value = '';
+      syncOfficerGate('vpGate', 'vpPanel', true);
+      renderVp();
+    }
+
+    function lockVp() {
+      vpUnlocked = false;
+      try { sessionStorage.removeItem('mtgVpUnlocked'); } catch (_) {}
+      syncOfficerGate('vpGate', 'vpPanel', false);
+      renderCouncilThemeDrafts();
+    }
+
 
  function changeVpPassword() {
       if (!vpUnlocked) return;
@@ -9262,6 +9266,7 @@ function renderPodsHtml(pods, isAdminPreview = false) {
 
     function renderVp() {
       if (!data.vp) return;
+	  syncOfficerGate('vpGate', 'vpPanel', !!vpUnlocked);
 
       const pubDesc = document.getElementById('publicSeasonChallengeText');
       if (pubDesc) {
