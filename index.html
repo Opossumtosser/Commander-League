@@ -4726,7 +4726,16 @@ function renderPodsHtml(pods, isAdminPreview = false) {
           });
         }
       }
-
+	  const adminDocEl = document.getElementById('adminDocList');
+	      if (adminDocEl) {
+	        adminDocEl.innerHTML = (data.documents || []).map(function(d) {
+	          const badgeIcon = d.icon ? esc(d.icon) + ' ' : '📄 ';
+	          return '<div class="flex mt-1" style="justify-content:space-between">' +
+	            '<span>' + badgeIcon + '<strong>' + esc(d.title) + '</strong></span>' +
+	            '<button type="button" class="btn btn-sm btn-danger" onclick="removeDoc(' + d.id + ')">Delete</button>' +
+	          '</div>';
+	        }).join('') || '<p class="muted">No theme documents uploaded yet.</p>';
+	      }
       const voteOptEl = document.getElementById('adminVoteOptions');
       if (voteOptEl) {
         voteOptEl.innerHTML = data.vote.options.map(o => `
@@ -4738,16 +4747,7 @@ function renderPodsHtml(pods, isAdminPreview = false) {
         `).join('');
       }
     }
-      const adminDocEl = document.getElementById('adminDocList');
-      if (adminDocEl) {
-        adminDocEl.innerHTML = (data.documents || []).map(function(d) {
-          const badgeIcon = d.icon ? esc(d.icon) + ' ' : '📄 ';
-          return '<div class="flex mt-1" style="justify-content:space-between">' +
-            '<span>' + badgeIcon + '<strong>' + esc(d.title) + '</strong></span>' +
-            '<button type="button" class="btn btn-sm btn-danger" onclick="removeDoc(' + d.id + ')">Delete</button>' +
-          '</div>';
-        }).join('') || '<p class="muted">No theme documents uploaded yet.</p>';
-      }
+    
 
 
     function saveMeta() {
@@ -6744,7 +6744,8 @@ function renderPodsHtml(pods, isAdminPreview = false) {
    
 
     function welcomeSignInSubmit() {
-      const rawName = (document.getElementById('welcomeLoginName').value || '').trim();
+	  if (!data) data = loadData();
+	  const rawName = (document.getElementById('welcomeLoginName').value || '').trim();
       const pin = (document.getElementById('welcomeLoginPin').value || '').trim();
       const alsoCheckIn = !!(document.getElementById('welcomeAlsoCheckIn') && document.getElementById('welcomeAlsoCheckIn').checked);
       const msgEl = document.getElementById('welcomeAuthMsg');
