@@ -2397,6 +2397,12 @@
 	  if (!d.reminderConfig || typeof d.reminderConfig !== 'object') {
         d.reminderConfig = { day: 'WE', time: '19:00', leadMins: 60, durationHours: 3 };
       }
+	  (d.players || []).forEach(function(p) {
+        ensureWeekly(p);
+        if (p.challengeWeek === undefined) p.challengeWeek = null;
+        if (typeof p.promoPoint !== 'boolean') p.promoPoint = false;
+        if (typeof p.careerWins !== 'number') p.careerWins = 0;
+     });
 
       if (!d.vp || typeof d.vp !== 'object') {
         d.vp = {
@@ -2496,6 +2502,11 @@
 	  return p.weeklyWins.reduce(function(sum, won) {
 	    return sum + (won ? 1 : 0);
 	  }, 0);
+	}
+	function playerCareerTotalWins(p) {
+	  if (!p) return 0;
+	  const banked = parseInt(p.careerWins) || 0;
+	  return banked + playerTotalWins(p);
 	}
 
     function ensureWeekly(p) {
@@ -2643,12 +2654,14 @@
 
     
     function resetSeasonCycle(showAlert = true) {
-      data.players.forEach(function(p) {
-        ensureWeekly(p);
-        p.weeklyPoints = Array(NUM_WEEKS).fill(0);
-        p.weeklyWins = Array(NUM_WEEKS).fill(false);
-        p.challengeWeek = null;
-     });
+	  data.players.forEach(function(p) {
+	    ensureWeekly(p);
+	    p.careerWins = (parseInt(p.careerWins) || 0) + playerTotalWins(p);
+	    p.weeklyPoints = Array(NUM_WEEKS).fill(0);
+	    p.weeklyWins = Array(NUM_WEEKS).fill(false);
+	    p.challengeWeek = null;
+	  });
+
 
       data.vote.options.forEach(o => { o.votes = 0; });
       data.vote.voters = [];
@@ -3514,6 +3527,10 @@ function renderPodsHtml(pods, isAdminPreview = false) {
       const heading = document.getElementById('myStatsHeading');
       const rankBadge = document.getElementById('myStatsRankBadge');
       const body = document.getElementById('myStatsBody');
+	  const totalPts = playerTotal(playerObj);
+      const totalWins = playerTotalWins(playerObj);
+      const allTimeWins = playerCareerTotalWins(playerObj);
+
       if (!card || !body) return;
 
       if (!currentDeckUser || !data.playerProfiles || !data.playerProfiles[currentDeckUser]) {
@@ -3557,8 +3574,9 @@ function renderPodsHtml(pods, isAdminPreview = false) {
           '<p class="muted" style="margin-bottom:0.4rem">No points logged on the standings board yet for <strong>' + esc(displayName) + '</strong>.</p>' +
           '<div class="flex">' +
             '<span class="badge">Season Points: 0</span>' +
-            '<span class="badge">Season Wins: 0</span>' +
-            '<span class="badge">Attendance: ' + weeksAttended + '/' + NUM_WEEKS + ' wks</span>' +
+            '<div><span class="muted">Season Wins:</span> <strong style="color:var(--accent)">🏆 ' + totalWins + '</strong></div>' +
+            '<div><span class="muted">All-Time Wins:</span> <strong style="color:#6cd484">👑 ' + allTimeWins + '</strong></div>' +
+		    '<span class="badge">Attendance: ' + weeksAttended + '/' + NUM_WEEKS + ' wks</span>' +
             '<span class="badge">Season Prize Budget: ' + seasonBudgetStr + '</span>' +
             '<span class="badge">My LGS Spend: ' + mySpentStr + '</span>' +
           '</div>';
