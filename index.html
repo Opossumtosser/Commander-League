@@ -1083,11 +1083,33 @@
         </div>
       </div>
     </section>
-    <!-- VP OF COMMUNITY & CHALLENGES TAB -->
+       <!-- VP OF COMMUNITY & CHALLENGES TAB -->
     <section id="vp" class="section">
       <h1>🛡️ VP of Community &amp; Challenges</h1>
       <p class="muted">Season challenges, new player onboarding, and player engagement.</p>
-   <!-- PRIVATE MESSAGES SENT TO VP -->
+
+      <!-- PUBLIC ACTIVE SEASON CHALLENGE -->
+      <div class="card" style="border-color:var(--accent)">
+        <div class="flex" style="justify-content:space-between;margin-bottom:0.4rem">
+          <h2 style="margin:0;color:var(--accent)">★ Active Season Challenge</h2>
+          <span class="badge" id="vpChallengeProgressBadge">0 Completed</span>
+        </div>
+        <div id="publicSeasonChallengeText" style="white-space:pre-wrap;line-height:1.55"></div>
+      </div>
+
+      <!-- VP PASSWORD GATE -->
+      <div id="vpGate" class="card" style="max-width:380px;margin:1.25rem auto">
+        <h2>🔐 VP Access</h2>
+        <p class="muted">Enter the VP password to manage Season Challenges, onboard new players, and review player feedback.</p>
+        <div class="form-group mt-1">
+          <input type="password" id="vpPassInput" placeholder="VP password" onkeydown="if(event.key==='Enter')unlockVp()">
+        </div>
+        <button class="btn btn-primary" onclick="unlockVp()">Unlock VP Panel</button>
+      </div>
+
+      <!-- LOCKED VP PANEL (HIDDEN UNTIL UNLOCKED) -->
+      <div id="vpPanel" class="hidden">
+        <!-- PRIVATE MESSAGES SENT TO VP -->
         <div class="card" style="border-color:#5b9fd4">
           <div class="flex" style="justify-content:space-between;margin-bottom:0.4rem">
             <h2 style="margin:0;color:#7ec2f7">📩 Private Player Messages to VP</h2>
@@ -1097,36 +1119,16 @@
           <div id="vpPrivateInboxList" class="mt-1"></div>
         </div>
 
-      
-      <div id="vpPanel" class="hidden">
-         <!-- COUNCIL-ONLY FUTURE THEME DRAFTS -->
-   <div class="card council-drafts-panel hidden" style="border-color:#a855f7;background:linear-gradient(135deg, #1f162b, #1a1a24)">
-     <div class="flex" style="justify-content:space-between;margin-bottom:0.4rem">
-       <h2 style="margin:0;color:#d8b4fe">🏛️ Council-Only Future Theme Drafts</h2>
-       <span class="badge" style="border-color:#a855f7;color:#d8b4fe">Council Eyes Only</span>
-     </div>
-     <div class="doc-gallery council-drafts-gallery"></div>
-   </div>
-
-      <div class="card" style="border-color:var(--accent)">
-        <div class="flex" style="justify-content:space-between;margin-bottom:0.4rem">
-          <h2 style="margin:0;color:var(--accent)">★ Active Season Challenge</h2>
-          <span class="badge" id="vpChallengeProgressBadge">0 Completed</span>
+        <!-- COUNCIL-ONLY FUTURE THEME DRAFTS -->
+        <div class="card council-drafts-panel hidden" style="border-color:#a855f7;background:linear-gradient(135deg, #1f162b, #1a1a24)">
+          <div class="flex" style="justify-content:space-between;margin-bottom:0.4rem">
+            <h2 style="margin:0;color:#d8b4fe">🏛️ Council-Only Future Theme Drafts</h2>
+            <span class="badge" style="border-color:#a855f7;color:#d8b4fe">Council Eyes Only</span>
+          </div>
+          <div class="doc-gallery council-drafts-gallery"></div>
         </div>
-        <div id="publicSeasonChallengeText" style="white-space:pre-wrap;line-height:1.55"></div>
-      </div>
 
-      
-      <div id="vpGate" class="card" style="max-width:380px;margin:1.25rem auto">
-        <h2>🔐 VP Access</h2>
-        <p class="muted">Enter the VP password to manage Season Challenges, onboard new players, and review player feedback.</p>
-        <div class="form-group mt-1">
-          <input type="password" id="vpPassInput" placeholder="VP password">
-        </div>
-        <button class="btn btn-primary" onclick="unlockVp()">Unlock VP Panel</button>
-      </div>
-     
-		          <!-- VP TONIGHT'S BONUS CHALLENGE SETUP & AWARDER -->
+        <!-- VP TONIGHT'S BONUS CHALLENGE SETUP & AWARDER -->
         <div class="card" style="border-color:#5b9fd4">
           <h2>⚡ Tonight's Bonus Challenge &amp; Point Awarder</h2>
           <p class="muted">Set a special challenge for tonight's games, choose how many points it's worth, and award those points directly to players who complete it.</p>
@@ -1161,14 +1163,14 @@
           <button class="btn btn-primary" onclick="saveVpChallengeDesc()">Save Challenge Description</button>
         </div>
 
-        
+        <!-- VERIFY PLAYER SEASON CHALLENGES -->
         <div class="card" style="overflow-x:auto">
           <h2>✅ Verify Player Season Challenges (W1–W6)</h2>
           <p class="muted">Select the week a player completed their once-per-season challenge. Updates Standings and Personal Stats immediately.</p>
           <div id="vpChallengePlayersTable" class="mt-1"></div>
         </div>
 
-       
+        <!-- NEW PLAYER QUICK ONBOARDING -->
         <div class="card">
           <h2>👋 New Player Quick Onboarding</h2>
           <p class="muted">Creates the player's Deck Vault account + 4-digit PIN, adds them to the Standings roster, and optionally checks them in for tonight.</p>
@@ -1189,19 +1191,21 @@
           <button class="btn btn-primary" onclick="vpOnboardNewPlayer()">Create Profile &amp; Onboard</button>
         </div>
 
-        
+        <!-- MESSAGE BOARD MODERATION -->
         <div class="card">
           <h2>💬 Message Board &amp; Player Feedback</h2>
           <p class="muted">Review recent player posts or remove inappropriate messages.</p>
           <div id="vpBoardModerationList" class="mt-1"></div>
         </div>
+
+        <!-- RULE 9 INFRACTIONS TRACKER -->
         <div class="card mt-2">
           <h2>⚖️ Rule 9 Infractions &amp; Penalty Tracker</h2>
           <p class="muted" style="font-size:0.84rem;margin-bottom:0.65rem">View or log Section 9 infractions and toggle whether notices appear on a player's Profile.</p>
           <div data-infractions-ui="vp"></div>
         </div>
 
-        
+        <!-- CHANGE VP PASSWORD -->
         <div class="card">
           <h2>🔑 Change VP Password</h2>
           <div class="flex mt-1">
