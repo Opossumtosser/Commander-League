@@ -1502,28 +1502,65 @@
             </div>
             <div class="admin-grid">
               <div class="form-group">
-                <label>Current Season Champion Badge Preset</label>
-                <select id="adminSeasonBadgePreset" onchange="applySeasonBadgePreset(this.value)">
-                  <option value="">-- Choose Theme Badge or Custom --</option>
-                  <option value="🎅|Santa Season Champion">🎅 Santa Season Champion</option>
-                  <option value="❄️|Winter Wonderland Champion">❄️ Winter Wonderland Champion</option>
-                  <option value="💘|Valentine's Brawl Champion">💘 Valentine's Brawl Champion</option>
-                  <option value="🍀|Luck of the Draw Champion">🍀 Luck of the Draw Champion</option>
-                  <option value="🌸|Spring Bloom Champion">🌸 Spring Bloom Champion</option>
-                  <option value="☀️|Summer Showdown Champion">☀️ Summer Showdown Champion</option>
-                  <option value="🎃|Spooky Season Champion">🎃 Spooky Season Champion</option>
-                  <option value="🦃|Harvest Feast Champion">🦃 Harvest Feast Champion</option>
-                  <option value="🐉|Tribal Warfare Champion">🐉 Tribal Warfare Champion</option>
-                  <option value="⚙️|Artifact Mastery Champion">⚙️ Artifact Mastery Champion</option>
-                  <option value="🔥|Planeswalkers Unite Champion">🔥 Planeswalkers Unite Champion</option>
-                  <option value="💰|Budget Brews Champion">💰 Budget Brews Champion</option>
-                  <option value="🧙‍♂️|Archmage Champion">🧙‍♂️ Archmage Champion</option>
-                  <option value="🧛|Innistrad Night Champion">🧛 Innistrad Night Champion</option>
-                  <option value="🏴‍☠️|Pirate Plunder Champion">🏴‍☠️ Pirate Plunder Champion</option>
-                  <option value="🤖|Phyrexian Compleat Champion">🤖 Phyrexian Compleat Champion</option>
-                  <option value="🎲|Chaos Draft Champion">🎲 Chaos Draft Champion</option>
+                <label>Document Title</label>
+                <input type="text" id="docTitle" placeholder="e.g., Season 2 – Tribal Warfare Rules" maxlength="80">
+              </div>
+              <div class="form-group">
+                <label>Preview Icon / Emoji (optional)</label>
+                <div class="flex" style="flex-wrap:nowrap">
+                  <input type="text" id="docPreviewIcon" placeholder="🐉" maxlength="6" style="width:68px;text-align:center">
+                  <select onchange="if(this.value) document.getElementById('docPreviewIcon').value = this.value">
+                    <option value="">-- Quick Icon --</option>
+                    <option value="🎅">🎅 Holiday / Santa</option>
+                    <option value="❄️">❄️ Winter / Snow</option>
+                    <option value="🎃">🎃 Spooky / Halloween</option>
+                    <option value="💘">💘 Valentine's</option>
+                    <option value="🍀">🍀 St. Patrick's / Luck</option>
+                    <option value="🌸">🌸 Spring Bloom</option>
+                    <option value="☀️">☀️ Summer Showdown</option>
+                    <option value="🦃">🦃 Harvest / Fall</option>
+                    <option value="🐉">🐉 Dragons / Tribal</option>
+                    <option value="🧛">🧛 Vampires / Innistrad</option>
+                    <option value="🏴‍☠️">🏴‍☠️ Pirates / Treasure</option>
+                    <option value="🤖">🤖 Phyrexian / Artifact</option>
+                    <option value="🧙‍♂️">🧙‍♂️ Wizards / Spellslinger</option>
+                    <option value="⚔️">⚔️ Knights / Combat</option>
+                    <option value="👑">👑 Monarch / Royalty</option>
+                    <option value="🎯">🎯 Bounty Hunter</option>
+                    <option value="⛈️">⛈️ Forecast / Weather</option>
+                    <option value="💰">💰 Budget / Pauper</option>
+                    <option value="🔥">🔥 Planeswalkers</option>
+                    <option value="🎲">🎲 Chaos / Planechase</option>
+                    <option value="📜">📜 Rules / Info</option>
+                  </select>
+                </div>
+              </div>
+            </div>
+            <div class="admin-grid">
+              <div class="form-group">
+                <label>Card Background Gradient</label>
+                <select id="docGradientPreset">
+                  <option value="">Auto-Match from Title (Default Gold)</option>
+                  <option value="crimson|linear-gradient(135deg, #3b161e, #16241d)|#f27b6b">🎅 Crimson &amp; Pine (Holiday / Rakdos)</option>
+                  <option value="storm|linear-gradient(135deg, #162a3d, #181a28)|#7ec2f7">⛈️ Storm Blue (Forecast / Azorius)</option>
+                  <option value="bounty|linear-gradient(135deg, #332212, #1c1622)|#e8c34a">🎯 Gold &amp; Shadow (Bounty / Orzhov)</option>
+                  <option value="ember|linear-gradient(135deg, #2d1b16, #181a24)|#e89b6c">🐉 Ember &amp; Obsidian (Tribal / Gruul)</option>
+                  <option value="emerald|linear-gradient(135deg, #162e22, #151822)|#6cd484">💰 Emerald Forest (Budget / Golgari)</option>
+                  <option value="arcane|linear-gradient(135deg, #241d36, #14141e)|#d8b4fe">🧙‍♂️ Arcane Violet (Spellslinger / Dimir)</option>
+                  <option value="frost|linear-gradient(135deg, #17303d, #1a2234)|#93c5fd">❄️ Glacial Ice (Winter / Simic)</option>
+                  <option value="sunset|linear-gradient(135deg, #3a1d28, #2b1d14)|#fda4af">🌸 Rose &amp; Amber (Spring / Boros)</option>
                 </select>
               </div>
+              <div class="form-group">
+                <label>Link URL or Note (optional if uploading file)</label>
+                <input type="text" id="docUrl" placeholder="https://... or short note">
+              </div>
+            </div>
+            <div class="form-group">
+              <label>Upload File (Image or PDF, keep under ~600KB)</label>
+              <input type="file" id="docFile" accept="image/*,.pdf">
+            </div>
+
               <div class="form-group">
                 <label>Active Season Champion Badge (Icon + Title)</label>
                 <div class="flex" style="flex-wrap:nowrap">
@@ -3933,8 +3970,12 @@ function renderPodsHtml(pods, isAdminPreview = false) {
       let icon = customIcon || '📜';
       let grad = 'linear-gradient(135deg, #1f2436, #12121a)';
       let accent = '#c9a227';
-
-      if (/santa|winter|snow|holiday|christmas/i.test(low)) {
+		
+      if (d.gradient && d.gradient.includes('|')) {
+        const parts = d.gradient.split('|');
+        if (parts.at(1)) grad = parts.at(1);
+        if (parts.at(2)) accent = parts.at(2);
+      } else if (/santa|winter|snow|holiday|christmas/i.test(low)) {
         if (!customIcon) icon = '🎅'; grad = 'linear-gradient(135deg, #3b161e, #16241d)'; accent = '#f27b6b';
       } else if (/forecast|weather|storm|planes|chaos/i.test(low)) {
         if (!customIcon) icon = '⛈️'; grad = 'linear-gradient(135deg, #162a3d, #181a28)'; accent = '#7ec2f7';
@@ -3947,6 +3988,7 @@ function renderPodsHtml(pods, isAdminPreview = false) {
       } else if (/rule|schedule|ban/i.test(low)) {
         if (!customIcon) icon = '⚖️'; grad = 'linear-gradient(135deg, #241d36, #14141e)'; accent = '#d8b4fe';
       }
+
 
       const targetUrl = d.dataUrl || (d.url && d.url !== '#' ? d.url : '');
       const clickAttr = targetUrl
@@ -4875,6 +4917,9 @@ function renderPodsHtml(pods, isAdminPreview = false) {
     function addDoc() {
       const titleEl = document.getElementById('docTitle');
       const iconEl = document.getElementById('docPreviewIcon');
+	  const gradEl = document.getElementById('docGradientPreset');
+      const gradVal = (gradEl && gradEl.value || '').trim();
+
       const urlEl = document.getElementById('docUrl');
       const fileEl = document.getElementById('docFile');
 
@@ -4896,11 +4941,13 @@ function renderPodsHtml(pods, isAdminPreview = false) {
           dataUrl: dataUrl || '',
           fileName: fileName || '',
           date: new Date().toISOString().slice(0, 10)
+		  gradient: gradVal,
         });
         if (titleEl) titleEl.value = '';
         if (iconEl) iconEl.value = '';
         if (urlEl) urlEl.value = '';
         if (fileEl) fileEl.value = '';
+		if (gradEl) gradEl.value = '';
         saveData();
         renderAdmin();
         renderVote();
