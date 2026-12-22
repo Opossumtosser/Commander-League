@@ -5601,12 +5601,13 @@ function renderPodsHtml(pods, isAdminPreview = false) {
 	  document.querySelectorAll('#voteCouncilDraftsGallery, .council-drafts-gallery').forEach(function(gal) {
 	    gal.innerHTML = cardsHtml;
 	  });
-   }
+   
 
 
       const adminList = document.getElementById('adminCouncilDraftsList');
       if (adminList) {
-        const drafts = Array.isArray(data.councilDrafts) ? data.councilDrafts : [];
+      const drafts = (data && Array.isArray(data.councilDrafts)) ? data.councilDrafts : [];
+
         adminList.innerHTML = drafts.map(function(d) {
           return '<div class="flex mt-1" style="justify-content:space-between">' +
             '<span>' + esc(d.icon || '🏛️') + ' <strong>' + esc(d.title) + '</strong></span>' +
@@ -5614,7 +5615,7 @@ function renderPodsHtml(pods, isAdminPreview = false) {
           '</div>';
         }).join('') || '<p class="muted">No Council-only theme drafts yet.</p>';
       }
-    
+	}
 
 
     function addVoteOption() {
