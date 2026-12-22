@@ -873,215 +873,205 @@
       </div>
 
       
+          <!-- LOCKED TREASURY PANEL (COLLAPSIBLE ACCORDIONS) -->
       <div id="treasuryPanel" class="hidden">
-                <!-- TREASURY BARCODE SCANNER & PRIZE/CONCESSION PRICE CATALOG -->
-        <div class="card" style="border-color:#4ade80">
-          <div class="flex" style="justify-content:space-between;margin-bottom:0.4rem">
-            <h2 style="margin:0;color:#6cd484">📷 Product Barcode Scanner &amp; Price List</h2>
-            <span class="badge" id="treasuryCatalogCount">0 Items</span>
-          </div>
-          <p class="muted" style="font-size:0.84rem;margin-bottom:0.65rem">Scan a product barcode with your camera (or type/scan with a USB scanner) to assign its name and price.</p>
-
-          <div class="flex" style="margin-bottom:0.65rem">
-            <button type="button" class="btn btn-primary" id="startBarcodeScanBtn" onclick="startTreasuryBarcodeScanner()">📷 Start Camera Scanner</button>
-            <button type="button" class="btn btn-danger hidden" id="stopBarcodeScanBtn" onclick="stopTreasuryBarcodeScanner()">⏹ Stop Camera</button>
-          </div>
-
-          <div id="treasuryBarcodeReader" class="hidden" style="max-width:360px;margin-bottom:0.75rem;border-radius:10px;overflow:hidden;border:2px solid #4ade80"></div>
-
-          <div class="admin-grid">
-            <div class="form-group">
-              <label>Barcode (UPC / EAN)</label>
-              <input type="text" id="treasuryScanCode" placeholder="Scan or type barcode..." oninput="onTreasuryBarcodeLookup(this.value)">
+        <details class="card admin-accordion" open>
+          <summary>⚡ Log a Quick Sale</summary>
+          <div class="admin-acc-body">
+            <p class="muted" style="font-size:0.84rem;margin-bottom:0.65rem">Scan a product barcode or pick from your catalog to log a sale into the Treasury and update stock.</p>
+            <div class="admin-grid">
+              <div class="form-group">
+                <label>Select Product</label>
+                <select id="treasuryQuickSaleSelect" onchange="onQuickSaleProductChange(this.value)">
+                  <option value="">-- Choose Saved Product --</option>
+                </select>
+              </div>
+              <div class="form-group">
+                <label>Quantity Sold</label>
+                <input type="number" id="treasuryQuickSaleQty" min="1" value="1" oninput="updateQuickSaleTotalPreview()">
+              </div>
             </div>
-            <div class="form-group">
-              <label>Product Name</label>
-              <input type="text" id="treasuryScanName" placeholder="e.g., Play Booster Pack / Dragon Shield Sleeves">
-            </div>
-          </div>
-          <div class="admin-grid">
-            <div class="form-group">
-              <label>Price ($)</label>
-              <input type="number" id="treasuryScanPrice" step="0.01" min="0" placeholder="0.00">
-            </div>
-            <div class="form-group">
-              <label>Stock Qty (optional)</label>
-              <input type="number" id="treasuryScanQty" min="0" placeholder="e.g., 12">
+            <div class="admin-grid">
+              <div class="form-group">
+                <label>Buyer / Note (optional)</label>
+                <input type="text" id="treasuryQuickSaleBuyer" placeholder="e.g., Alex · Cash / Venmo" maxlength="60">
+              </div>
+              <div class="form-group" style="display:flex;flex-direction:column;justify-content:flex-end">
+                <button type="button" class="btn btn-primary" id="treasuryQuickSaleBtn" onclick="logTreasuryQuickSale()">💵 Log Sale ($0.00)</button>
+              </div>
             </div>
           </div>
-          <button type="button" class="btn btn-primary" onclick="saveTreasuryScannedProduct()">💾 Save Product &amp; Price</button>
+        </details>
 
-          <h3 class="mt-2">Saved Product Price Catalog</h3>
-          <div id="treasuryProductCatalogList" class="mt-1" style="overflow-x:auto"></div>
-        </div>
-        <!-- 1. QUICK SALE LOGGER -->
-        <div class="card" style="border-color:var(--accent)">
-          <h2 style="margin:0 0 0.35rem;color:var(--accent)">⚡ Log a Quick Sale</h2>
-          <p class="muted" style="font-size:0.84rem;margin-bottom:0.65rem">Scan a product barcode or pick from your catalog to log a sale into the Treasury and update stock.</p>
-          <div class="admin-grid">
+        <details class="card admin-accordion">
+          <summary>📷 Product Barcode Scanner &amp; Price List (<span id="treasuryCatalogCount">0 Items</span>)</summary>
+          <div class="admin-acc-body">
+            <div class="flex" style="margin-bottom:0.65rem">
+              <button type="button" class="btn btn-primary" id="startBarcodeScanBtn" onclick="startTreasuryBarcodeScanner()">📷 Start Camera Scanner</button>
+              <button type="button" class="btn btn-danger hidden" id="stopBarcodeScanBtn" onclick="stopTreasuryBarcodeScanner()">⏹ Stop Camera</button>
+            </div>
+            <div id="treasuryBarcodeReader" class="hidden" style="max-width:360px;margin-bottom:0.75rem;border-radius:10px;overflow:hidden;border:2px solid #4ade80"></div>
+            <div class="admin-grid">
+              <div class="form-group">
+                <label>Barcode (UPC / EAN)</label>
+                <input type="text" id="treasuryScanCode" placeholder="Scan or type barcode..." oninput="onTreasuryBarcodeLookup(this.value)">
+              </div>
+              <div class="form-group">
+                <label>Product Name</label>
+                <input type="text" id="treasuryScanName" placeholder="e.g., Play Booster Pack / Dragon Shield Sleeves">
+              </div>
+            </div>
+            <div class="admin-grid">
+              <div class="form-group">
+                <label>Price ($)</label>
+                <input type="number" id="treasuryScanPrice" step="0.01" min="0" placeholder="0.00">
+              </div>
+              <div class="form-group">
+                <label>Stock Qty (optional)</label>
+                <input type="number" id="treasuryScanQty" min="0" placeholder="e.g., 12">
+              </div>
+            </div>
+            <button type="button" class="btn btn-primary" onclick="saveTreasuryScannedProduct()">💾 Save Product &amp; Price</button>
+            <h3 class="mt-2">Saved Product Price Catalog</h3>
+            <div id="treasuryProductCatalogList" class="mt-1" style="overflow-x:auto"></div>
+          </div>
+        </details>
+
+        <details class="card admin-accordion">
+          <summary>🧾 Log LGS Purchase &amp; +1 Promo Points</summary>
+          <div class="admin-acc-body">
+            <p class="muted">Adds full amount to <strong>Total Raised</strong>, adds <strong>50% (÷ 2)</strong> to <strong>Current Season Budget</strong>, and enables the player's <strong>+1 Promo Point</strong>.</p>
+            <div class="admin-grid mt-1">
+              <div class="form-group">
+                <label>Player Name</label>
+                <input type="text" id="treasurySpendPlayer" list="knownPlayersList" placeholder="Select or type player">
+              </div>
+              <div class="form-group">
+                <label>Amount Spent ($)</label>
+                <input type="number" id="treasurySpendAmount" step="0.01" min="0" placeholder="e.g., 20.00">
+              </div>
+            </div>
             <div class="form-group">
-              <label>Select Product (or scan barcode above)</label>
-              <select id="treasuryQuickSaleSelect" onchange="onQuickSaleProductChange(this.value)">
-                <option value="">-- Choose Saved Product --</option>
+              <label>Item / Note (optional)</label>
+              <input type="text" id="treasurySpendNote" placeholder="e.g., Collector Booster, Sleeves, Deck Box">
+            </div>
+            <label style="display:flex;align-items:center;gap:0.5rem;color:var(--text);cursor:pointer;margin-bottom:0.75rem">
+              <input type="checkbox" id="treasuryAutoPromoCheck" checked style="width:auto">
+              Automatically turn ON +1 Promo Point for this player
+            </label>
+            <button class="btn btn-primary" onclick="logTreasurySpend()">Record Purchase</button>
+
+            <h3 class="mt-2">🎁 Player Spending &amp; +1 Promo Point Toggles</h3>
+            <div id="treasuryPlayersTable" class="mt-1" style="overflow-x:auto"></div>
+          </div>
+        </details>
+
+        <details class="card admin-accordion">
+          <summary>📦 League Purchases &amp; Season Archive (<span id="treasuryPurchaseSeasonTag">Season Archive</span>)</summary>
+          <div class="admin-acc-body">
+            <div class="admin-grid">
+              <div class="form-group">
+                <label>Item / Supply Purchased</label>
+                <input type="text" id="treasuryPurchaseItem" placeholder="e.g., Foundations Booster Box / Top-4 Playmats" maxlength="80">
+              </div>
+              <div class="form-group">
+                <label>Total Cost ($)</label>
+                <input type="number" id="treasuryPurchaseCost" step="0.01" min="0" placeholder="0.00">
+              </div>
+            </div>
+            <div class="admin-grid">
+              <div class="form-group">
+                <label>Vendor / Receipt Note (optional)</label>
+                <input type="text" id="treasuryPurchaseNote" placeholder="e.g., Local Game Store / Amazon" maxlength="80">
+              </div>
+              <div class="form-group" style="display:flex;flex-direction:column;justify-content:flex-end">
+                <label style="display:flex;align-items:center;gap:0.45rem;color:var(--text);cursor:pointer;margin-bottom:0.45rem">
+                  <input type="checkbox" id="treasuryPurchaseDeductLedger" checked style="width:auto">
+                  Also deduct from current Treasury balance
+                </label>
+              </div>
+            </div>
+            <button type="button" class="btn btn-primary" onclick="recordTreasuryLeaguePurchase()">🧾 Record League Purchase</button>
+            <div class="flex mt-2" style="justify-content:space-between">
+              <h3 style="margin:0">Archived Purchases by Season</h3>
+              <select id="treasuryPurchaseSeasonFilter" onchange="renderTreasuryPurchasesArchive()" style="width:auto;padding:0.25rem 0.55rem;font-size:0.84rem">
+                <option value="ALL">All Seasons</option>
               </select>
             </div>
-            <div class="form-group">
-              <label>Quantity Sold</label>
-              <input type="number" id="treasuryQuickSaleQty" min="1" value="1" oninput="updateQuickSaleTotalPreview()">
-            </div>
+            <div id="treasuryPurchasesArchiveList" class="mt-1" style="overflow-x:auto"></div>
           </div>
-          <div class="admin-grid">
-            <div class="form-group">
-              <label>Buyer / Note (optional)</label>
-              <input type="text" id="treasuryQuickSaleBuyer" placeholder="e.g., Alex · Cash / Venmo" maxlength="60">
-            </div>
-            <div class="form-group" style="display:flex;flex-direction:column;justify-content:flex-end">
-              <button type="button" class="btn btn-primary" id="treasuryQuickSaleBtn" onclick="logTreasuryQuickSale()">💵 Log Sale ($0.00)</button>
-            </div>
-          </div>
-        </div>
+        </details>
 
-        <!-- 2. LEAGUE PURCHASES ARCHIVE BY SEASON -->
-        <div class="card" style="border-color:#5b9fd4">
-          <div class="flex" style="justify-content:space-between;margin-bottom:0.4rem">
-            <h2 style="margin:0;color:#7ec2f7">📦 League Purchases &amp; Season Archive</h2>
-            <span class="badge" id="treasuryPurchaseSeasonTag">Season Archive</span>
-          </div>
-          <p class="muted" style="font-size:0.84rem;margin-bottom:0.65rem">Permanent record of prize support, supplies, and league purchases organized by season (preserved across season resets).</p>
-          <div class="admin-grid">
-            <div class="form-group">
-              <label>Item / Supply Purchased</label>
-              <input type="text" id="treasuryPurchaseItem" placeholder="e.g., Foundations Booster Box / Top-4 Playmats" maxlength="80">
-            </div>
-            <div class="form-group">
-              <label>Total Cost ($)</label>
-              <input type="number" id="treasuryPurchaseCost" step="0.01" min="0" placeholder="0.00">
-            </div>
-          </div>
-          <div class="admin-grid">
-            <div class="form-group">
-              <label>Vendor / Receipt Note (optional)</label>
-              <input type="text" id="treasuryPurchaseNote" placeholder="e.g., Local Game Store / Amazon" maxlength="80">
-            </div>
-            <div class="form-group" style="display:flex;flex-direction:column;justify-content:flex-end">
-              <label style="display:flex;align-items:center;gap:0.45rem;color:var(--text);cursor:pointer;margin-bottom:0.45rem">
-                <input type="checkbox" id="treasuryPurchaseDeductLedger" checked style="width:auto">
-                Also deduct from current Treasury balance
-              </label>
-            </div>
-          </div>
-          <button type="button" class="btn btn-primary" onclick="recordTreasuryLeaguePurchase()">🧾 Record League Purchase</button>
-
-          <div class="flex mt-2" style="justify-content:space-between">
-            <h3 style="margin:0">Archived Purchases by Season</h3>
-            <select id="treasuryPurchaseSeasonFilter" onchange="renderTreasuryPurchasesArchive()" style="width:auto;padding:0.25rem 0.55rem;font-size:0.84rem">
-              <option value="ALL">All Seasons</option>
-            </select>
-          </div>
-          <div id="treasuryPurchasesArchiveList" class="mt-1" style="overflow-x:auto"></div>
-        </div>
-
-        <div class="card">
-          <h2>📊 Dynamic Budget &amp; Total Controls</h2>
-          <p class="muted">Use quick +/- buttons to adjust totals directly (e.g., when spending prize budget or correcting totals).</p>
-          <div class="admin-grid mt-1">
-            <div style="background:var(--surface2);padding:0.9rem;border-radius:8px;border:1px solid var(--border)">
-              <div class="muted">Total Raised at LGS</div>
-              <div style="font-size:1.5rem;font-weight:700;color:var(--text);margin:0.25rem 0" id="treasuryTotalDisplay">$0.00</div>
-              <div class="flex mt-1">
-                <input type="number" id="adjustTotalAmt" step="0.01" placeholder="Amount ($)" style="max-width:120px">
-                <button class="btn btn-sm btn-primary" onclick="adjustTreasuryMetric('totalRaised', 1)">+ Add</button>
-                <button class="btn btn-sm btn-danger" onclick="adjustTreasuryMetric('totalRaised', -1)">− Subtract</button>
+        <details class="card admin-accordion">
+          <summary>📊 Dynamic Budget, Prize Pool &amp; Recent Log</summary>
+          <div class="admin-acc-body">
+            <div class="admin-grid">
+              <div style="background:var(--surface2);padding:0.9rem;border-radius:8px;border:1px solid var(--border)">
+                <div class="muted">Total Raised at LGS</div>
+                <div style="font-size:1.5rem;font-weight:700;color:var(--text);margin:0.25rem 0" id="treasuryTotalDisplay">$0.00</div>
+                <div class="flex mt-1">
+                  <input type="number" id="adjustTotalAmt" step="0.01" placeholder="Amount ($)" style="max-width:120px">
+                  <button class="btn btn-sm btn-primary" onclick="adjustTreasuryMetric('totalRaised', 1)">+ Add</button>
+                  <button class="btn btn-sm btn-danger" onclick="adjustTreasuryMetric('totalRaised', -1)">− Subtract</button>
+                </div>
+              </div>
+              <div style="background:var(--surface2);padding:0.9rem;border-radius:8px;border:1px solid var(--border)">
+                <div class="muted">Current Season Prize Budget</div>
+                <div style="font-size:1.5rem;font-weight:700;color:var(--accent);margin:0.25rem 0" id="treasuryBudgetDisplay">$0.00</div>
+                <div class="flex mt-1">
+                  <input type="number" id="adjustBudgetAmt" step="0.01" placeholder="Amount ($)" style="max-width:120px">
+                  <button class="btn btn-sm btn-primary" onclick="adjustTreasuryMetric('seasonBudget', 1)">+ Add</button>
+                  <button class="btn btn-sm btn-danger" onclick="adjustTreasuryMetric('seasonBudget', -1)">− Subtract</button>
+                </div>
               </div>
             </div>
-            <div style="background:var(--surface2);padding:0.9rem;border-radius:8px;border:1px solid var(--border)">
-              <div class="muted">Current Season Prize Budget</div>
-              <div style="font-size:1.5rem;font-weight:700;color:var(--accent);margin:0.25rem 0" id="treasuryBudgetDisplay">$0.00</div>
-              <div class="flex mt-1">
-                <input type="number" id="adjustBudgetAmt" step="0.01" placeholder="Amount ($)" style="max-width:120px">
-                <button class="btn btn-sm btn-primary" onclick="adjustTreasuryMetric('seasonBudget', 1)">+ Add</button>
-                <button class="btn btn-sm btn-danger" onclick="adjustTreasuryMetric('seasonBudget', -1)">− Subtract</button>
-              </div>
+            <div class="flex mt-2" style="justify-content:space-between">
+              <button class="btn btn-sm" onclick="recalcBudgetHalfFromTotal()">Reset Budget to 50% of Total Raised</button>
+              <button class="btn btn-sm btn-danger" onclick="resetSeasonTreasury()">Reset Season Promo Points &amp; Budget</button>
+            </div>
+
+            <h3 class="mt-2">🎁 Manage Season Prize Pool</h3>
+            <div class="flex mt-1">
+              <input type="text" id="newPrizeItemName" placeholder="e.g., Collector Booster Pack, Playmat, Bundle" style="flex:1;min-width:200px">
+			  <button type="button" class="btn btn-primary" onclick="addSeasonPrizeItem()">+ Add Prize</button>
+            </div>
+            <div id="treasuryPrizeManageList" class="mt-2"></div>
+
+            <h3 class="mt-2">📜 Recent Treasury Log</h3>
+            <div id="treasuryLogsList"></div>
+          </div>
+        </details>
+
+        <details class="card admin-accordion council-drafts-panel hidden" style="border-color:#a855f7">
+          <summary style="color:#d8b4fe">🏛️ Council-Only Future Theme Drafts</summary>
+          <div class="admin-acc-body">
+            <div class="doc-gallery council-drafts-gallery"></div>
+          </div>
+        </details>
+
+        <details class="card admin-accordion">
+          <summary>⚖️ Rule 9 Infractions &amp; Penalty Tracker</summary>
+          <div class="admin-acc-body">
+            <p class="muted" style="font-size:0.84rem;margin-bottom:0.65rem">View or log Section 9 infractions and toggle whether notices appear on a player's Profile.</p>
+            <div data-infractions-ui="treasury"></div>
+          </div>
+        </details>
+
+        <details class="card admin-accordion">
+          <summary>🔑 Treasury Password Settings</summary>
+          <div class="admin-acc-body">
+            <div class="flex">
+              <input type="password" id="newTreasuryPassInput" placeholder="New treasury password" style="max-width:240px">
+              <button type="button" class="btn" onclick="changeTreasuryPassword()">Update Password</button>
             </div>
           </div>
-          <div class="flex mt-2" style="justify-content:space-between">
-            <button class="btn btn-sm" onclick="recalcBudgetHalfFromTotal()">Reset Budget to 50% of Total Raised</button>
-            <button class="btn btn-sm btn-danger" onclick="resetSeasonTreasury()">Reset Season Promo Points &amp; Budget</button>
-          </div>
-        </div>
+        </details>
 
-        
-        <div class="card">
-          <h2>🧾 Log LGS Purchase / Contribution</h2>
-          <p class="muted">Adds full amount to <strong>Total Raised</strong>, adds <strong>50% (÷ 2)</strong> to <strong>Current Season Budget</strong>, credits the player's spend total, and enables their <strong>+1 Promo Point</strong>.</p>
-          <div class="admin-grid mt-1">
-            <div class="form-group">
-              <label>Player Name</label>
-              <input type="text" id="treasurySpendPlayer" list="knownPlayersList" placeholder="Select or type player">
-            </div>
-            <div class="form-group">
-              <label>Amount Spent ($)</label>
-              <input type="number" id="treasurySpendAmount" step="0.01" min="0" placeholder="e.g., 20.00">
-            </div>
-          </div>
-          <div class="form-group">
-            <label>Item / Note (optional)</label>
-            <input type="text" id="treasurySpendNote" placeholder="e.g., Collector Booster, Sleeves, Deck Box">
-          </div>
-          <label style="display:flex;align-items:center;gap:0.5rem;color:var(--text);cursor:pointer;margin-bottom:0.75rem">
-            <input type="checkbox" id="treasuryAutoPromoCheck" checked style="width:auto">
-            Automatically turn ON +1 Promo Point for this player
-          </label>
-          <button class="btn btn-primary" onclick="logTreasurySpend()">Record Purchase</button>
-        </div>
-
-        
-        <div class="card" style="overflow-x:auto">
-          <h2>🎁 Player Spending &amp; +1 Promo Point Toggles</h2>
-          <p class="muted">Toggle the +1 Promo Point ON or OFF for any player—it immediately updates their Standings and Personal Stats.</p>
-          <div id="treasuryPlayersTable" class="mt-1"></div>
-        </div>
-
-                <!-- TREASURER PRIZE POOL & DRAFT CONTROLS -->
-        <div class="card">
-          <h2>🎁 Manage Season Prize Pool</h2>
-          <p class="muted">Add prizes purchased with the 50% budget, then assign each prize to the player who drafts it in Week 6.</p>
-          <div class="flex mt-1">
-            <input type="text" id="newPrizeItemName" placeholder="e.g., Collector Booster Pack, Playmat, Bundle" style="flex:1;min-width:200px">
-            <button type="button" class="btn btn-primary" onclick="addSeasonPrizeItem()">+ Add Prize</button>
-          </div>
-          <div id="treasuryPrizeManageList" class="mt-2"></div>
-        </div>
-
-        <div class="card">
-          <h2>📜 Recent Treasury Log</h2>
-          <div id="treasuryLogsList"></div>
-        </div>
-			     <!-- COUNCIL-ONLY FUTURE THEME DRAFTS -->
-	   <div class="card council-drafts-panel hidden" style="border-color:#a855f7;background:linear-gradient(135deg, #1f162b, #1a1a24)">
-	     <div class="flex" style="justify-content:space-between;margin-bottom:0.4rem">
-	       <h2 style="margin:0;color:#d8b4fe">🏛️ Council-Only Future Theme Drafts</h2>
-	       <span class="badge" style="border-color:#a855f7;color:#d8b4fe">Council Eyes Only</span>
-	     </div>
-	     <div class="doc-gallery council-drafts-gallery"></div>
-	   </div>
-
-        <div class="card mt-2">
-          <h2>⚖️ Rule 9 Infractions &amp; Penalty Tracker</h2>
-          <p class="muted" style="font-size:0.84rem;margin-bottom:0.65rem">View or log Section 9 infractions and toggle whether notices appear on a player's Profile.</p>
-          <div data-infractions-ui="treasury"></div>
-        </div>
-
-        
-        <div class="card">
-          <h2>🔑 Change Treasury Password</h2>
-          <div class="flex mt-1">
-            <input type="password" id="newTreasuryPassInput" placeholder="New treasury password" style="max-width:240px">
-            <button class="btn" onclick="changeTreasuryPassword()">Update Password</button>
-            <button class="btn btn-danger" onclick="lockTreasury()" style="margin-left:auto">Lock Treasury</button>
-          </div>
-        </div>
+        <button type="button" class="btn btn-danger mt-2" onclick="lockTreasury()">Lock Treasury</button>
       </div>
+    </section>
+
+
     </section>
        <!-- VP OF COMMUNITY & CHALLENGES TAB -->
     <section id="vp" class="section">
@@ -1107,114 +1097,114 @@
         <button class="btn btn-primary" onclick="unlockVp()">Unlock VP Panel</button>
       </div>
 
-      <!-- LOCKED VP PANEL (HIDDEN UNTIL UNLOCKED) -->
+           <!-- LOCKED VP PANEL (COLLAPSIBLE ACCORDIONS) -->
       <div id="vpPanel" class="hidden">
-        <!-- PRIVATE MESSAGES SENT TO VP -->
-        <div class="card" style="border-color:#5b9fd4">
-          <div class="flex" style="justify-content:space-between;margin-bottom:0.4rem">
-            <h2 style="margin:0;color:#7ec2f7">📩 Private Player Messages to VP</h2>
-            <span class="badge" id="vpPrivateInboxCount">0 Messages</span>
+        <details class="card admin-accordion">
+          <summary>📩 Private Player Messages to VP (<span id="vpPrivateInboxCount">0</span>)</summary>
+          <div class="admin-acc-body">
+            <p class="muted" style="font-size:0.84rem">Messages marked private on the Message Board appear here instead of the public feed.</p>
+            <div id="vpPrivateInboxList" class="mt-1"></div>
           </div>
-          <p class="muted" style="font-size:0.84rem">Messages marked private on the Message Board appear here instead of the public feed.</p>
-          <div id="vpPrivateInboxList" class="mt-1"></div>
-        </div>
+        </details>
 
-        <!-- COUNCIL-ONLY FUTURE THEME DRAFTS -->
-        <div class="card council-drafts-panel hidden" style="border-color:#a855f7;background:linear-gradient(135deg, #1f162b, #1a1a24)">
-          <div class="flex" style="justify-content:space-between;margin-bottom:0.4rem">
-            <h2 style="margin:0;color:#d8b4fe">🏛️ Council-Only Future Theme Drafts</h2>
-            <span class="badge" style="border-color:#a855f7;color:#d8b4fe">Council Eyes Only</span>
+        <details class="card admin-accordion council-drafts-panel hidden" style="border-color:#a855f7">
+          <summary style="color:#d8b4fe">🏛️ Council-Only Future Theme Drafts</summary>
+          <div class="admin-acc-body">
+            <div class="doc-gallery council-drafts-gallery"></div>
           </div>
-          <div class="doc-gallery council-drafts-gallery"></div>
-        </div>
+        </details>
 
-        <!-- VP TONIGHT'S BONUS CHALLENGE SETUP & AWARDER -->
-        <div class="card" style="border-color:#5b9fd4">
-          <h2>⚡ Tonight's Bonus Challenge &amp; Point Awarder</h2>
-          <p class="muted">Set a special challenge for tonight's games, choose how many points it's worth, and award those points directly to players who complete it.</p>
-          <div class="admin-grid mt-1">
-            <div class="form-group">
-              <label>Challenge Title</label>
-              <input type="text" id="vpNightChalTitleInput" placeholder="e.g., Commander Damage Knockout" maxlength="60">
+        <details class="card admin-accordion" open>
+          <summary>⚡ Tonight's Bonus Challenge &amp; Point Awarder</summary>
+          <div class="admin-acc-body">
+            <p class="muted">Set a special challenge for tonight's games, choose how many points it's worth, and award those points directly to players who complete it.</p>
+            <div class="admin-grid mt-1">
+              <div class="form-group">
+                <label>Challenge Title</label>
+                <input type="text" id="vpNightChalTitleInput" placeholder="e.g., Commander Damage Knockout" maxlength="60">
+              </div>
+              <div class="form-group">
+                <label>Point Value</label>
+                <input type="number" id="vpNightChalPtsInput" min="1" max="25" value="2" style="max-width:120px">
+              </div>
             </div>
             <div class="form-group">
-              <label>Point Value</label>
-              <input type="number" id="vpNightChalPtsInput" min="1" max="25" value="2" style="max-width:120px">
+              <label>Challenge Rules / Condition</label>
+              <textarea id="vpNightChalDescInput" rows="2" placeholder="e.g., Eliminate an opponent with 21+ Commander damage in a single game."></textarea>
+            </div>
+            <div class="flex">
+              <button type="button" class="btn btn-primary" onclick="saveVpNightChallenge()">Post Tonight's Challenge</button>
+              <button type="button" class="btn btn-sm btn-danger" onclick="clearVpNightChallenge()">Clear Tonight's Challenge</button>
+            </div>
+            <div id="vpNightChalAwardList" class="mt-2"></div>
+          </div>
+        </details>
+
+        <details class="card admin-accordion">
+          <summary>★ Season Challenge Setup &amp; Player Verification (W1–W6)</summary>
+          <div class="admin-acc-body">
+            <p class="muted">Describe the once-per-season challenge here so players see it on this tab.</p>
+            <div class="form-group mt-1">
+              <textarea id="vpChallengeDescInput" rows="3" placeholder="e.g., Win a game with 40+ life, cast your commander 4+ times in one game..."></textarea>
+            </div>
+            <button class="btn btn-primary" onclick="saveVpChallengeDesc()">Save Challenge Description</button>
+
+            <h3 class="mt-2">✅ Verify Player Season Challenges (W1–W6)</h3>
+            <div id="vpChallengePlayersTable" class="mt-1" style="overflow-x:auto"></div>
+          </div>
+        </details>
+
+        <details class="card admin-accordion">
+          <summary>👋 New Player Quick Onboarding</summary>
+          <div class="admin-acc-body">
+            <p class="muted">Creates the player's Deck Vault account + 4-digit PIN, adds them to the Standings roster, and optionally checks them in for tonight.</p>
+            <div class="admin-grid mt-1">
+              <div class="form-group">
+                <label>New Player Name</label>
+                <input type="text" id="vpOnboardName" placeholder="Player name" maxlength="40">
+              </div>
+              <div class="form-group">
+                <label>4-Digit PIN</label>
+                <input type="text" id="vpOnboardPin" placeholder="e.g., 1234" maxlength="8">
+              </div>
+            </div>
+            <label style="display:flex;align-items:center;gap:0.5rem;color:var(--text);cursor:pointer;margin-bottom:0.75rem">
+              <input type="checkbox" id="vpOnboardCheckIn" checked style="width:auto">
+              Also check them in for tonight's active week
+            </label>
+            <button class="btn btn-primary" onclick="vpOnboardNewPlayer()">Create Profile &amp; Onboard</button>
+          </div>
+        </details>
+
+        <details class="card admin-accordion">
+          <summary>💬 Message Board &amp; Player Feedback</summary>
+          <div class="admin-acc-body">
+            <p class="muted">Review recent player posts or remove inappropriate messages.</p>
+            <div id="vpBoardModerationList" class="mt-1"></div>
+          </div>
+        </details>
+
+        <details class="card admin-accordion">
+          <summary>⚖️ Rule 9 Infractions &amp; Penalty Tracker</summary>
+          <div class="admin-acc-body">
+            <p class="muted" style="font-size:0.84rem;margin-bottom:0.65rem">View or log Section 9 infractions and toggle whether notices appear on a player's Profile.</p>
+            <div data-infractions-ui="vp"></div>
+          </div>
+        </details>
+
+        <details class="card admin-accordion">
+          <summary>🔑 VP Password Settings</summary>
+          <div class="admin-acc-body">
+            <div class="flex">
+              <input type="password" id="newVpPassInput" placeholder="New VP password" style="max-width:240px">
+              <button class="btn" onclick="changeVpPassword()">Update Password</button>
             </div>
           </div>
-          <div class="form-group">
-            <label>Challenge Rules / Condition</label>
-            <textarea id="vpNightChalDescInput" rows="2" placeholder="e.g., Eliminate an opponent with 21+ Commander damage in a single game."></textarea>
-          </div>
-          <div class="flex">
-            <button type="button" class="btn btn-primary" onclick="saveVpNightChallenge()">Post Tonight's Challenge</button>
-            <button type="button" class="btn btn-sm btn-danger" onclick="clearVpNightChallenge()">Clear Tonight's Challenge</button>
-          </div>
-          <div id="vpNightChalAwardList" class="mt-2"></div>
-        </div>
+        </details>
 
-        <!-- SEASON CHALLENGE EDITOR -->
-        <div class="card">
-          <h2>★ Season Challenge Setup</h2>
-          <p class="muted">Describe the once-per-season challenge here so players see it on this tab.</p>
-          <div class="form-group mt-1">
-            <textarea id="vpChallengeDescInput" rows="4" placeholder="e.g., Win a game with 40+ life, cast your commander 4+ times in one game, or eliminate two opponents in the same combat step..."></textarea>
-          </div>
-          <button class="btn btn-primary" onclick="saveVpChallengeDesc()">Save Challenge Description</button>
-        </div>
-
-        <!-- VERIFY PLAYER SEASON CHALLENGES -->
-        <div class="card" style="overflow-x:auto">
-          <h2>✅ Verify Player Season Challenges (W1–W6)</h2>
-          <p class="muted">Select the week a player completed their once-per-season challenge. Updates Standings and Personal Stats immediately.</p>
-          <div id="vpChallengePlayersTable" class="mt-1"></div>
-        </div>
-
-        <!-- NEW PLAYER QUICK ONBOARDING -->
-        <div class="card">
-          <h2>👋 New Player Quick Onboarding</h2>
-          <p class="muted">Creates the player's Deck Vault account + 4-digit PIN, adds them to the Standings roster, and optionally checks them in for tonight.</p>
-          <div class="admin-grid mt-1">
-            <div class="form-group">
-              <label>New Player Name</label>
-              <input type="text" id="vpOnboardName" placeholder="Player name" maxlength="40">
-            </div>
-            <div class="form-group">
-              <label>4-Digit PIN</label>
-              <input type="text" id="vpOnboardPin" placeholder="e.g., 1234" maxlength="8">
-            </div>
-          </div>
-          <label style="display:flex;align-items:center;gap:0.5rem;color:var(--text);cursor:pointer;margin-bottom:0.75rem">
-            <input type="checkbox" id="vpOnboardCheckIn" checked style="width:auto">
-            Also check them in for tonight's active week
-          </label>
-          <button class="btn btn-primary" onclick="vpOnboardNewPlayer()">Create Profile &amp; Onboard</button>
-        </div>
-
-        <!-- MESSAGE BOARD MODERATION -->
-        <div class="card">
-          <h2>💬 Message Board &amp; Player Feedback</h2>
-          <p class="muted">Review recent player posts or remove inappropriate messages.</p>
-          <div id="vpBoardModerationList" class="mt-1"></div>
-        </div>
-
-        <!-- RULE 9 INFRACTIONS TRACKER -->
-        <div class="card mt-2">
-          <h2>⚖️ Rule 9 Infractions &amp; Penalty Tracker</h2>
-          <p class="muted" style="font-size:0.84rem;margin-bottom:0.65rem">View or log Section 9 infractions and toggle whether notices appear on a player's Profile.</p>
-          <div data-infractions-ui="vp"></div>
-        </div>
-
-        <!-- CHANGE VP PASSWORD -->
-        <div class="card">
-          <h2>🔑 Change VP Password</h2>
-          <div class="flex mt-1">
-            <input type="password" id="newVpPassInput" placeholder="New VP password" style="max-width:240px">
-            <button class="btn" onclick="changeVpPassword()">Update Password</button>
-            <button class="btn btn-danger" onclick="lockVp()" style="margin-left:auto">Lock VP Panel</button>
-          </div>
-        </div>
+        <button class="btn btn-danger mt-2" onclick="lockVp()">Lock VP Panel</button>
       </div>
+
     </section>
 
     <!-- DECKS SECTION -->
@@ -8134,8 +8124,12 @@ function renderPodsHtml(pods, isAdminPreview = false) {
       if (pubTotal) pubTotal.textContent = formatMoney(data.treasury.totalRaised);
 	  renderPrizeDraftBoard();
       if (!treasuryUnlocked) return;
+	  renderTreasuryProductCatalog();
+	  refreshQuickSaleDropdown();
+      renderTreasuryPurchasesArchive();
 	  renderCouncilThemeDrafts();
-      renderAllInfractionsPanels();
+	  renderAllInfractionsPanels();
+
 
 
       const totDisp = document.getElementById('treasuryTotalDisplay');
