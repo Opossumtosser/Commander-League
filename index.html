@@ -5171,10 +5171,25 @@ function renderPodsHtml(pods, isAdminPreview = false) {
           card.classList.add('hidden');
           card.style.display = 'none';
           gallery.innerHTML = '';
-          return;
+        } else {
+          card.classList.remove('hidden');
+          card.style.display = '';
+          const drafts = Array.isArray(data.councilDrafts) ? data.councilDrafts : [];
+          if (!drafts.length) {
+            gallery.innerHTML = '<div class="doc-gallery-empty" style="padding:1rem">No Council-only theme drafts uploaded yet.</div>';
+          } else {
+            gallery.innerHTML = drafts.map(function(d) {
+              const media = getDocPreviewVisualHtml(d);
+              const caption = d.dataUrl
+                ? '<a href="' + d.dataUrl + '" download="' + esc(d.title) + '">' + esc(d.title) + '</a>'
+                : (d.url && d.url !== '#' && /^https?:\/\//i.test(d.url))
+                  ? '<a href="' + esc(d.url) + '" target="_blank" rel="noopener">' + esc(d.title) + '</a>'
+                  : '<strong>' + esc(d.title) + '</strong>' + (d.url && d.url !== '#' ? '<div class="muted" style="font-size:0.78rem;margin-top:0.2rem">' + esc(d.url) + '</div>' : '');
+              return '<div class="doc-gallery-item">' + media + '<div class="doc-caption">' + caption + '</div></div>';
+            }).join('');
+          }
         }
-        card.classList.remove('hidden');
-        card.style.display = '';
+      }
 
       const adminList = document.getElementById('adminCouncilDraftsList');
       if (adminList) {
@@ -5187,7 +5202,7 @@ function renderPodsHtml(pods, isAdminPreview = false) {
         }).join('') || '<p class="muted">No Council-only theme drafts yet.</p>';
       }
     }
-  }		
+
 
     function addVoteOption() {
       const label = document.getElementById('newVoteOption').value.trim();
