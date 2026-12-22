@@ -4294,6 +4294,7 @@ function renderPodsHtml(pods, isAdminPreview = false) {
       document.getElementById('adminGate').classList.add('hidden');
       document.getElementById('adminPanel').classList.remove('hidden');
       renderAdmin();
+	  renderCouncilThemeDrafts();
     }
 
 
@@ -4302,6 +4303,7 @@ function renderPodsHtml(pods, isAdminPreview = false) {
       document.getElementById('adminGate').classList.remove('hidden');
       document.getElementById('adminPanel').classList.add('hidden');
       renderAll();
+	  renderCouncilThemeDrafts();
     }
 
 
@@ -5155,33 +5157,24 @@ function renderPodsHtml(pods, isAdminPreview = false) {
     }
 
     function renderCouncilThemeDrafts() {
-      const voter = getSignedInVoterInfo();
-      const canSeeCouncil = adminUnlocked || !!(voter && isCouncilMember(voter.displayName));
+      const signedInProfile = (currentDeckUser && data.playerProfiles && data.playerProfiles[currentDeckUser])
+        ? data.playerProfiles[currentDeckUser]
+        : null;
+      const isSignedInCouncil = !!(signedInProfile && isCouncilMember(signedInProfile.displayName));
+      const isOfficerGateOpen = !!(adminUnlocked || treasuryUnlocked || vpUnlocked);
+      const canSeeCouncil = isOfficerGateOpen || isSignedInCouncil;
 
       const card = document.getElementById('voteCouncilDraftsCard');
       const gallery = document.getElementById('voteCouncilDraftsGallery');
       if (card && gallery) {
         if (!canSeeCouncil) {
           card.classList.add('hidden');
+          card.style.display = 'none';
           gallery.innerHTML = '';
-        } else {
-          card.classList.remove('hidden');
-          const drafts = Array.isArray(data.councilDrafts) ? data.councilDrafts : [];
-          if (!drafts.length) {
-            gallery.innerHTML = '<div class="doc-gallery-empty" style="padding:1rem">No Council-only theme drafts uploaded yet.</div>';
-          } else {
-            gallery.innerHTML = drafts.map(function(d) {
-              const media = getDocPreviewVisualHtml(d);
-              const caption = d.dataUrl
-                ? '<a href="' + d.dataUrl + '" download="' + esc(d.title) + '">' + esc(d.title) + '</a>'
-                : (d.url && d.url !== '#' && /^https?:\/\//i.test(d.url))
-                  ? '<a href="' + esc(d.url) + '" target="_blank" rel="noopener">' + esc(d.title) + '</a>'
-                  : '<strong>' + esc(d.title) + '</strong>' + (d.url && d.url !== '#' ? '<div class="muted" style="font-size:0.78rem;margin-top:0.2rem">' + esc(d.url) + '</div>' : '');
-              return '<div class="doc-gallery-item">' + media + '<div class="doc-caption">' + caption + '</div></div>';
-            }).join('');
-          }
+          return;
         }
-      }
+        card.classList.remove('hidden');
+        card.style.display = '';
 
       const adminList = document.getElementById('adminCouncilDraftsList');
       if (adminList) {
@@ -7582,6 +7575,7 @@ function renderPodsHtml(pods, isAdminPreview = false) {
         document.getElementById('treasuryPanel').classList.remove('hidden');
         if (inp) inp.value = '';
         renderTreasury();
+		renderCouncilThemeDrafts();
       } else {
         alert('Incorrect Treasury password.');
       }
@@ -7592,6 +7586,7 @@ function renderPodsHtml(pods, isAdminPreview = false) {
 	  sessionStorage.removeItem('mtgTreasuryUnlocked');
       document.getElementById('treasuryGate').classList.remove('hidden');
       document.getElementById('treasuryPanel').classList.add('hidden');
+	  renderCouncilThemeDrafts();
     }
 
     function changeTreasuryPassword() {
@@ -8734,6 +8729,7 @@ function renderPodsHtml(pods, isAdminPreview = false) {
      document.getElementById('vpPanel').classList.remove('hidden');
      if (inp) inp.value = '';
      renderVp();
+	 renderCouncilThemeDrafts();
      } else {
         alert('Incorrect VP password.');
       }
@@ -8744,6 +8740,7 @@ function renderPodsHtml(pods, isAdminPreview = false) {
       document.getElementById('vpGate').classList.remove('hidden');
       document.getElementById('vpPanel').classList.add('hidden');
 	  sessionStorage.removeItem('mtgVpUnlocked');
+	  renderCouncilThemeDrafts();
     }
 
  function changeVpPassword() {
