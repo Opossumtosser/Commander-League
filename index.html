@@ -3537,7 +3537,7 @@ function renderPodsHtml(pods, isAdminPreview = false) {
       const body = document.getElementById('myStatsBody');
 	  const totalPts = playerTotal(playerObj);
       const totalWins = playerTotalWins(playerObj);
-      const allTimeWins = playerCareerTotalWins(playerObj);
+      
 
       if (!card || !body) return;
 
@@ -3593,6 +3593,7 @@ function renderPodsHtml(pods, isAdminPreview = false) {
         ensureWeekly(playerObj);
         const totalPts = playerTotal(playerObj);
         const totalWins = playerTotalWins(playerObj);
+		const allTimeWins = playerCareerTotalWins(playerObj);
 
         if (rankBadge) rankBadge.textContent = 'Rank #' + (rankIdx + 1) + ' of ' + ranked.length;
 
