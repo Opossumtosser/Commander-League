@@ -868,6 +868,14 @@
       </div>
 
         <div id="fullStandings"></div>
+	  <div class="card" style="margin-top:1.25rem;border-color:#4ade80">
+        <div class="flex" style="justify-content:space-between;margin-bottom:0.65rem">
+          <h2 style="margin:0;color:#6cd484">👑 All-Time Wins Leaderboard</h2>
+          <span class="muted" style="font-size:0.82rem">Lifetime Pod Wins Across All Seasons</span>
+        </div>
+        <div id="allTimeWinsLeaderboard" style="overflow-x:auto"></div>
+      </div>
+
       </div>
     </section>
 	     
@@ -4185,7 +4193,7 @@ function renderPodsHtml(pods, isAdminPreview = false) {
       }
       
       renderHallOfFame();
-      
+      renderAllTimeWinsLeaderboard();
 
       const weekly = (data.pointsMode || 'weekly') === 'weekly';
       let head = '<th>#</th><th>Player</th>';
@@ -10834,6 +10842,51 @@ function renderPodsHtml(pods, isAdminPreview = false) {
         wrap.appendChild(box);
       });
     }
+    function renderAllTimeWinsLeaderboard() {
+      const wrap = document.getElementById('allTimeWinsLeaderboard');
+      if (!wrap) return;
+
+      const ranked = [...(data.players || [])]
+        .map(function(p) {
+          ensureWeekly(p);
+          return {
+            player: p,
+            seasonWins: playerTotalWins(p),
+            careerWins: playerCareerTotalWins(p),
+            seasonPts: playerTotal(p)
+          };
+        })
+        .sort(function(a, b) {
+          return (b.careerWins - a.careerWins) ||
+            (b.seasonWins - a.seasonWins) ||
+            (b.seasonPts - a.seasonPts) ||
+            a.player.name.localeCompare(b.player.name);
+        });
+
+      if (!ranked.length) {
+        wrap.innerHTML = '<p class="muted">No players on the roster yet.</p>';
+        return;
+      }
+
+      const medals = ['🥇', '🥈', '🥉'];
+      let html = '<table style="font-size:0.9rem"><thead><tr>' +
+        '<th>#</th><th>Player</th><th>This Season</th><th>All-Time Wins</th>' +
+      '</tr></thead><tbody>';
+
+      ranked.forEach(function(row, idx) {
+        const rankClass = idx === 0 ? 'rank-1' : idx === 1 ? 'rank-2' : idx === 2 ? 'rank-3' : '';
+        const rankDisplay = idx < 3 ? medals[idx] : (idx + 1);
+        html += '<tr>' +
+          '<td class="rank ' + rankClass + '">' + rankDisplay + '</td>' +
+          '<td>' + getPlayerNamePillHtml(row.player.name) + '</td>' +
+          '<td>' + row.seasonWins + ' win' + (row.seasonWins === 1 ? '' : 's') + '</td>' +
+          '<td class="points" style="color:#6cd484">👑 ' + row.careerWins + '</td>' +
+        '</tr>';
+      });
+
+      html += '</tbody></table>';
+      wrap.innerHTML = html;
+    }
 
     
     function togglePlacementScoringMode(enabled) {
@@ -11017,49 +11070,38 @@ function renderPodsHtml(pods, isAdminPreview = false) {
       body.innerHTML = '';
 
       pod.players.forEach(function(pl, idx) {
-        const pEntry = sheet.players[idx] || {};
-        const prefillPts = sheet.paperMode ? (parseInt(pEntry.paperPoints) || 0) : calculateSheetPlayerTotal(sheet, idx);
         const row = document.createElement('div');
         row.className = 'voter-log-row';
-        row.style.cssText = 'gap:0.65rem;flex-wrap:wrap;padding:0.55rem 0.7rem';
+        row.style.cssText = 'display:flex;align-items:center;justify-content:space-between;gap:0.75rem;padding:0.55rem 0.75rem';
 
         const nameEl = document.createElement('strong');
-        nameEl.style.cssText = 'min-width:120px;flex:1';
-        nameEl.textContent = (idx + 1) + '. ' + pl;
+        nameEl.style.fontSize = '0.98rem';
+        nameEl.textContent = pl;
 
-        const ctrls = document.createElement('div');
-        ctrls.className = 'flex';
-        ctrls.style.gap = '0.65rem';
+        const rightWrap = document.createElement('div');
+        rightWrap.className = 'flex';
+        rightWrap.style.gap = '0.65rem';
 
         const ptsInp = document.createElement('input');
         ptsInp.type = 'number';
+        ptsInp.inputMode = 'numeric';
         ptsInp.className = 'finish-pod-pts';
         ptsInp.dataset.idx = idx;
-        ptsInp.value = prefillPts;
-        ptsInp.style.cssText = 'width:74px;padding:0.35rem;text-align:center;font-weight:700';
+        ptsInp.value = '';
+        ptsInp.placeholder = 'Pts';
+        ptsInp.style.cssText = 'width:82px;padding:0.4rem;text-align:center;font-weight:700';
 
-        const winLbl = document.createElement('label');
-        winLbl.style.cssText = 'display:inline-flex;align-items:center;gap:0.3rem;margin:0;color:var(--text);cursor:pointer;font-size:0.84rem';
-        const winRadio = document.createElement('input');
-        winRadio.type = 'radio';
-        winRadio.name = 'finishPodWinner';
-        winRadio.value = idx;
-        winRadio.style.width = 'auto';
-        if (pEntry.paperWin) winRadio.checked = true;
-        winLbl.append(winRadio, '🏆 Won');
+        const wonLbl = document.createElement('label');
+        wonLbl.style.cssText = 'display:inline-flex;align-items:center;gap:0.35rem;margin:0;color:var(--text);cursor:pointer;font-size:0.88rem;font-weight:600';
+        const wonRadio = document.createElement('input');
+        wonRadio.type = 'radio';
+        wonRadio.name = 'finishPodWinnerRadio';
+        wonRadio.value = idx;
+        wonRadio.style.width = 'auto';
+        wonLbl.append(wonRadio, '🏆 Won');
 
-        const chLbl = document.createElement('label');
-        chLbl.style.cssText = 'display:inline-flex;align-items:center;gap:0.3rem;margin:0;color:var(--text);cursor:pointer;font-size:0.84rem';
-        const chChk = document.createElement('input');
-        chChk.type = 'checkbox';
-        chChk.className = 'finish-pod-ch';
-        chChk.dataset.idx = idx;
-        chChk.style.width = 'auto';
-        if (pEntry.paperChallenge) chChk.checked = true;
-        chLbl.append(chChk, '★ Challenge');
-
-        ctrls.append(ptsInp, winLbl, chLbl);
-        row.append(nameEl, ctrls);
+        rightWrap.append(ptsInp, wonLbl);
+        row.append(nameEl, rightWrap);
         body.appendChild(row);
       });
 
@@ -11067,7 +11109,7 @@ function renderPodsHtml(pods, isAdminPreview = false) {
       subBtn.type = 'button';
       subBtn.className = 'btn btn-primary mt-2';
       subBtn.style.width = '100%';
-      subBtn.textContent = '✅ Submit Points & Update Standings';
+      subBtn.textContent = 'Submit Points';
       subBtn.onclick = submitFinishPodGame;
       body.appendChild(subBtn);
 
@@ -11080,47 +11122,50 @@ function renderPodsHtml(pods, isAdminPreview = false) {
       const pod = pods.find(function(p) { return p.tableNumber === activeFinishPodTable; });
       if (!pod) return;
 
+      const inputs = Array.from(document.querySelectorAll('.finish-pod-pts'));
+      if (inputs.some(function(inp) { return inp.value.trim() === ''; })) {
+        return alert('Please enter a point total for every player before submitting.');
+      }
+
+      const checkedWinner = document.querySelector('input[name="finishPodWinnerRadio"]:checked');
+      if (!checkedWinner) {
+        return alert('Please select who won the game (🏆 Won) before submitting.');
+      }
+
+      const winIdx = parseInt(checkedWinner.value);
+      const scores = inputs.map(function(inp) { return parseInt(inp.value) || 0; });
+
       const wk = data.week;
       const wkIdx = Math.max(0, Math.min(NUM_WEEKS - 1, wk - 1));
       const sheet = ensurePodScoreSheetRecord(pod);
       sheet.paperMode = true;
-
-      const winRadio = document.querySelector('input[name="finishPodWinner"]:checked');
-      const winIdx = winRadio ? parseInt(winRadio.value) : -1;
       let winnerName = '';
 
-      document.querySelectorAll('.finish-pod-pts').forEach(function(inp) {
+      inputs.forEach(function(inp, i) {
         const idx = parseInt(inp.dataset.idx);
         const plName = (pod.players[idx] || '').trim();
-        const pts = parseInt(inp.value) || 0;
-        const chBox = document.querySelector('.finish-pod-ch[data-idx="' + idx + '"]');
-        const didCh = !!(chBox && chBox.checked);
+        const pts = scores[i];
         const isWin = idx === winIdx;
 
-        // 1. Update pod score sheet record
         if (sheet.players[idx]) {
           sheet.players[idx].paperPoints = pts;
           sheet.players[idx].paperWin = isWin;
-          sheet.players[idx].paperChallenge = didCh;
+          sheet.players[idx].paperChallenge = false;
         }
 
-        // 2. Auto-add to Week Attendance
         addNameToWeekAttendance(plName, wk);
 
-        // 3. Auto-update Standings (creates roster entry if walk-in)
         const norm = plName.toLowerCase();
         let playerObj = (data.players || []).find(function(p) { return (p.name || '').trim().toLowerCase() === norm; });
         if (!playerObj) {
-          playerObj = { name: plName, weeklyPoints: Array(NUM_WEEKS).fill(0), weeklyWins: Array(NUM_WEEKS).fill(false), challengeWeek: null, promoPoint: false };
+          playerObj = { name: plName, weeklyPoints: Array(NUM_WEEKS).fill(0), weeklyWins: Array(NUM_WEEKS).fill(false), challengeWeek: null, promoPoint: false, careerWins: 0 };
           data.players.push(playerObj);
         }
         ensureWeekly(playerObj);
         playerObj.weeklyPoints[wkIdx] = pts;
         if (isWin) { playerObj.weeklyWins[wkIdx] = true; winnerName = plName; }
-        if (didCh && !playerObj.challengeWeek) playerObj.challengeWeek = wk;
       });
 
-      // 4. Record Deck Matchup Stats if a winner was chosen
       if (winnerName && !sheet.deckMatchRecorded) {
         if (!Array.isArray(data.deckMatches)) data.deckMatches = [];
         data.deckMatches.unshift({
@@ -11143,8 +11188,10 @@ function renderPodsHtml(pods, isAdminPreview = false) {
       closeFinishPodModal();
       renderAll();
       if (adminUnlocked) renderAdmin();
-      alert('Table ' + pod.tableNumber + ' points saved! Standings, Week ' + wk + ' Attendance, and Deck Stats are updated.');
+      alert('Table ' + pod.tableNumber + ' points saved!' + (winnerName ? ' Winner: ' + winnerName + ' 🏆' : ''));
     }
+
+
 
     const colorIdentityCache = {};
 
