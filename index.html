@@ -1618,6 +1618,47 @@
            <button class="btn btn-danger" onclick="resetVotes()">Reset All Votes</button>
            <button class="btn btn-danger" onclick="if(confirm('Reset ALL points, challenges, votes, attendance, and pod history for a new 6-week cycle?')) resetSeasonCycle(true)">Reset Season Cycle (new 6-wk cycle)</button>
          </div>
+		 <div style="margin-top:1.1rem;padding-top:1rem;border-top:1px solid var(--border)">
+            <h3 style="margin-bottom:0.25rem">📄 Future Season Theme Documents (Shown on Vote Tab)</h3>
+            <p class="muted" style="font-size:0.84rem;margin-bottom:0.65rem">Upload PDFs, images, or links describing upcoming season themes so players can review them before voting.</p>
+            <div class="admin-grid">
+              <div class="form-group">
+                <label>Document Title</label>
+                <input type="text" id="docTitle" placeholder="e.g., Season 2 – Tribal Warfare Rules" maxlength="80">
+              </div>
+              <div class="form-group">
+                <label>Preview Icon / Emoji (optional)</label>
+                <div class="flex" style="flex-wrap:nowrap">
+                  <input type="text" id="docPreviewIcon" placeholder="🐉" maxlength="6" style="width:68px;text-align:center">
+                  <select onchange="if(this.value) document.getElementById('docPreviewIcon').value = this.value">
+                    <option value="">-- Quick Icon --</option>
+                    <option value="🎅">🎅 Holiday / Santa</option>
+                    <option value="🐉">🐉 Tribal</option>
+                    <option value="⛈️">⛈️ Forecast / Weather</option>
+                    <option value="🎯">🎯 Bounty Hunter</option>
+                    <option value="💰">💰 Budget</option>
+                    <option value="⚙️">⚙️ Artifacts</option>
+                    <option value="🔥">🔥 Planeswalkers</option>
+                    <option value="🎲">🎲 Chaos / Draft</option>
+                    <option value="📜">📜 Rules / Info</option>
+                  </select>
+                </div>
+              </div>
+            </div>
+            <div class="admin-grid">
+              <div class="form-group">
+                <label>Link URL or Note (optional if uploading a file)</label>
+                <input type="text" id="docUrl" placeholder="https://... or short note">
+              </div>
+              <div class="form-group">
+                <label>Upload File (Image or PDF, keep under ~600KB)</label>
+                <input type="file" id="docFile" accept="image/*,.pdf">
+              </div>
+            </div>
+            <button type="button" class="btn btn-primary" onclick="addDoc()">+ Add Theme Document</button>
+            <div id="adminDocList" class="mt-2"></div>
+          </div>
+
          <h3 class="mt-2">🔒 Private Voter Log (Admin Only)</h3>
          <p class="muted">Visible only when Admin is unlocked. Shows who voted and which option they selected.</p>
          <div id="adminVoterLog" class="mt-1"></div>
@@ -3888,22 +3929,23 @@ function renderPodsHtml(pods, isAdminPreview = false) {
 
       const title = (d.title || '').trim();
       const low = title.toLowerCase();
-      let icon = '📜';
+      const customIcon = (d.icon || '').trim();
+      let icon = customIcon || '📜';
       let grad = 'linear-gradient(135deg, #1f2436, #12121a)';
       let accent = '#c9a227';
 
       if (/santa|winter|snow|holiday|christmas/i.test(low)) {
-        icon = '🎅'; grad = 'linear-gradient(135deg, #3b161e, #16241d)'; accent = '#f27b6b';
+        if (!customIcon) icon = '🎅'; grad = 'linear-gradient(135deg, #3b161e, #16241d)'; accent = '#f27b6b';
       } else if (/forecast|weather|storm|planes|chaos/i.test(low)) {
-        icon = '⛈️'; grad = 'linear-gradient(135deg, #162a3d, #181a28)'; accent = '#7ec2f7';
+        if (!customIcon) icon = '⛈️'; grad = 'linear-gradient(135deg, #162a3d, #181a28)'; accent = '#7ec2f7';
       } else if (/bounty|hunter|assassin|wanted|monarch/i.test(low)) {
-        icon = '🎯'; grad = 'linear-gradient(135deg, #332212, #1c1622)'; accent = '#e8c34a';
+        if (!customIcon) icon = '🎯'; grad = 'linear-gradient(135deg, #332212, #1c1622)'; accent = '#e8c34a';
       } else if (/tribal|dragon|elf|goblin|sliver|vampire/i.test(low)) {
-        icon = '🐉'; grad = 'linear-gradient(135deg, #2d1b16, #181a24)'; accent = '#e89b6c';
+        if (!customIcon) icon = '🐉'; grad = 'linear-gradient(135deg, #2d1b16, #181a24)'; accent = '#e89b6c';
       } else if (/budget|pauper|artisan/i.test(low)) {
-        icon = '💰'; grad = 'linear-gradient(135deg, #162e22, #151822)'; accent = '#6cd484';
+        if (!customIcon) icon = '💰'; grad = 'linear-gradient(135deg, #162e22, #151822)'; accent = '#6cd484';
       } else if (/rule|schedule|ban/i.test(low)) {
-        icon = '⚖️'; grad = 'linear-gradient(135deg, #241d36, #14141e)'; accent = '#d8b4fe';
+        if (!customIcon) icon = '⚖️'; grad = 'linear-gradient(135deg, #241d36, #14141e)'; accent = '#d8b4fe';
       }
 
       const targetUrl = d.dataUrl || (d.url && d.url !== '#' ? d.url : '');
@@ -3912,11 +3954,12 @@ function renderPodsHtml(pods, isAdminPreview = false) {
         : 'style="';
 
       return '<div ' + clickAttr + 'height:180px;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:0.75rem;background:' + grad + ';border-bottom:1px solid ' + accent + '44">' +
-        '<div style="font-size:2.75rem;line-height:1.1;margin-bottom:0.35rem;filter:drop-shadow(0 4px 10px rgba(0,0,0,0.5))">' + icon + '</div>' +
+        '<div style="font-size:2.75rem;line-height:1.1;margin-bottom:0.35rem;filter:drop-shadow(0 4px 10px rgba(0,0,0,0.5))">' + esc(icon) + '</div>' +
         '<div style="font-weight:800;font-size:0.95rem;color:' + accent + ';text-align:center;line-height:1.25">' + esc(title) + '</div>' +
         (targetUrl ? '<div style="font-size:0.72rem;color:var(--text-muted);margin-top:0.3rem">Click to open ↗</div>' : '') +
       '</div>';
     }
+
 
    
 
@@ -4695,6 +4738,16 @@ function renderPodsHtml(pods, isAdminPreview = false) {
         `).join('');
       }
     }
+      const adminDocEl = document.getElementById('adminDocList');
+      if (adminDocEl) {
+        adminDocEl.innerHTML = (data.documents || []).map(function(d) {
+          const badgeIcon = d.icon ? esc(d.icon) + ' ' : '📄 ';
+          return '<div class="flex mt-1" style="justify-content:space-between">' +
+            '<span>' + badgeIcon + '<strong>' + esc(d.title) + '</strong></span>' +
+            '<button type="button" class="btn btn-sm btn-danger" onclick="removeDoc(' + d.id + ')">Delete</button>' +
+          '</div>';
+        }).join('') || '<p class="muted">No theme documents uploaded yet.</p>';
+      }
 
 
     function saveMeta() {
@@ -4820,40 +4873,57 @@ function renderPodsHtml(pods, isAdminPreview = false) {
     }
 
     function addDoc() {
-      const title = document.getElementById('docTitle').value.trim();
-      const url = document.getElementById('docUrl').value.trim();
-      const fileInput = document.getElementById('docFile');
-      if (!title) return alert('Title required');
+      const titleEl = document.getElementById('docTitle');
+      const iconEl = document.getElementById('docPreviewIcon');
+      const urlEl = document.getElementById('docUrl');
+      const fileEl = document.getElementById('docFile');
 
-      const finish = (dataUrl = null) => {
-        const id = Date.now();
-        data.documents.push({
-          id,
-          title,
+      const title = (titleEl && titleEl.value || '').trim();
+      const icon = (iconEl && iconEl.value || '').trim();
+      const url = (urlEl && urlEl.value || '').trim();
+      const file = fileEl && fileEl.files && fileEl.files[0];
+
+      if (!title) return alert('Enter a Document Title.');
+      if (!url && !file) return alert('Enter a link URL or choose a file to upload.');
+
+      const finishSave = function(dataUrl, fileName) {
+        if (!Array.isArray(data.documents)) data.documents = [];
+        data.documents.unshift({
+          id: Date.now(),
+          title: title.slice(0, 80),
+          icon: icon.slice(0, 6),
           url: url || '#',
-          note: dataUrl ? 'Uploaded file' : (url ? '' : 'No link'),
-          dataUrl
+          dataUrl: dataUrl || '',
+          fileName: fileName || '',
+          date: new Date().toISOString().slice(0, 10)
         });
-        document.getElementById('docTitle').value = '';
-        document.getElementById('docUrl').value = '';
-        fileInput.value = '';
+        if (titleEl) titleEl.value = '';
+        if (iconEl) iconEl.value = '';
+        if (urlEl) urlEl.value = '';
+        if (fileEl) fileEl.value = '';
         saveData();
         renderAdmin();
-        renderAll();
+        renderVote();
       };
 
-      if (fileInput.files && fileInput.files[0]) {
-        const file = fileInput.files[0];
-        if (file.size > 600 * 1024) {
-          return alert('File too large (keep under ~600 KB so Base64 stays within Firestore’s 1 MB document limit)');
-        }
+      if (file) {
+        if (file.size > 750000) return alert('Please keep uploaded files under 750KB so cloud sync stays fast.');
         const reader = new FileReader();
-        reader.onload = () => finish(reader.result);
+        reader.onload = function(ev) { finishSave(ev.target.result, file.name); };
         reader.readAsDataURL(file);
       } else {
-        finish();
+        finishSave('', '');
       }
     }
+
+    function removeDoc(id) {
+      if (!confirm('Delete this theme document?')) return;
+      data.documents = (data.documents || []).filter(function(d) { return d.id !== id; });
+      saveData();
+      renderAdmin();
+      renderVote();
+    }
+
 
     function removeDoc(id) {
       data.documents = data.documents.filter(d => d.id !== id);
