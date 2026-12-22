@@ -696,6 +696,21 @@
         </div>
         <p class="muted mt-1" id="checkinMsg"></p>
         <div id="checkedInList" class="flex mt-1"></div>
+	    <div style="margin-top:0.85rem;padding-top:0.75rem;border-top:1px solid var(--border);display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:0.5rem">
+          <span class="muted" style="font-size:0.84rem" id="homeReminderScheduleLabel">⏰ Weekly reminder: Wednesdays at 7:00 PM</span>
+          <div class="flex" style="gap:0.4rem">
+            <select id="playerReminderLeadSelect" aria-label="Choose reminder alert time" style="width:auto;padding:0.32rem 0.55rem;font-size:0.82rem">
+              <option value="15">Alert: 15m before</option>
+              <option value="30">Alert: 30m before</option>
+              <option value="60" selected>Alert: 1h before</option>
+              <option value="120">Alert: 2h before</option>
+              <option value="720">Alert: 12h before</option>
+              <option value="1440">Alert: 1 day before</option>
+            </select>
+            <button type="button" class="btn btn-sm" style="border-color:var(--accent);color:var(--accent)" onclick="downloadLeagueCalendarReminder()">📅 Add Phone Reminder</button>
+          </div>
+        </div>
+
       </div>
        <!-- DAILY MTG RULES & INTERACTIONS CARD -->
       <div class="card" style="border-color:#5b9fd4;background:linear-gradient(135deg, #141c28, #1a1a24)">
@@ -1555,6 +1570,47 @@
 
               
             <div class="flex mt-1" style="margin-bottom:0.75rem">
+		    <div style="margin-top:0.85rem;padding-top:0.85rem;border-top:1px solid var(--border)">
+              <h3 style="margin-bottom:0.25rem">⏰ Weekly League Night &amp; Phone Reminder Defaults</h3>
+              <p class="muted" style="font-size:0.84rem;margin-bottom:0.65rem">Sets the default recurring calendar event &amp; phone alarm for players on the Home page.</p>
+              <div class="admin-grid">
+                <div class="form-group">
+                  <label>League Night Day</label>
+                  <select id="adminReminderDay">
+                    <option value="SU">Sunday</option>
+                    <option value="MO">Monday</option>
+                    <option value="TU">Tuesday</option>
+                    <option value="WE" selected>Wednesday</option>
+                    <option value="TH">Thursday</option>
+                    <option value="FR">Friday</option>
+                    <option value="SA">Saturday</option>
+                  </select>
+                </div>
+                <div class="form-group">
+                  <label>Start Time</label>
+                  <input type="time" id="adminReminderTime" value="19:00">
+                </div>
+              </div>
+              <div class="admin-grid">
+                <div class="form-group">
+                  <label>Default Phone Alert Before Start</label>
+                  <select id="adminReminderLeadMins">
+                    <option value="15">15 minutes before</option>
+                    <option value="30">30 minutes before</option>
+                    <option value="60" selected>1 hour before</option>
+                    <option value="120">2 hours before</option>
+                    <option value="180">3 hours before</option>
+                    <option value="720">12 hours before (Morning of)</option>
+                    <option value="1440">24 hours before (Day before)</option>
+                  </select>
+                </div>
+                <div class="form-group">
+                  <label>Event Duration (Hours)</label>
+                  <input type="number" id="adminReminderDuration" min="1" max="8" step="0.5" value="3">
+                </div>
+              </div>
+            </div>
+
               <button type="button" class="btn btn-primary" onclick="saveMeta()">Save Meta</button>
               <button type="button" class="btn" onclick="recalcWeekFromDate()">Recalculate Week from Start Date</button>
               <button type="button" class="btn" style="border-color:var(--accent);color:var(--accent)" onclick="crownCurrentSeasonChampion()">🏆 Crown #1 Season Champion</button>
@@ -2227,6 +2283,10 @@
           community: ''
         };
       }
+	  if (!d.reminderConfig || typeof d.reminderConfig !== 'object') {
+        d.reminderConfig = { day: 'WE', time: '19:00', leadMins: 60, durationHours: 3 };
+      }
+
       if (!d.vp || typeof d.vp !== 'object') {
         d.vp = {
           password: 'community',
@@ -2712,6 +2772,85 @@
       renderHome();
       renderStandings();
       if (adminUnlocked) renderAdmin();
+    }
+    function renderHomeReminderBar() {
+      const rc = data.reminderConfig || { day: 'WE', time: '19:00', leadMins: 60, durationHours: 3 };
+      const dayNames = { SU: 'Sundays', MO: 'Mondays', TU: 'Tuesdays', WE: 'Wednesdays', TH: 'Thursdays', FR: 'Fridays', SA: 'Saturdays' };
+      const parts = String(rc.time || '19:00').split(':');
+      const hh = parseInt(parts.at(0)) || 19;
+      const mm = parseInt(parts.at(1)) || 0;
+      const ampm = hh >= 12 ? 'PM' : 'AM';
+      const h12 = hh % 12 === 0 ? 12 : hh % 12;
+      const timeStr = h12 + ':' + String(mm).padStart(2, '0') + ' ' + ampm;
+
+      const lbl = document.getElementById('homeReminderScheduleLabel');
+      if (lbl) lbl.textContent = '⏰ League Night: ' + (dayNames[rc.day] || 'Wednesdays') + ' at ' + timeStr;
+
+      const sel = document.getElementById('playerReminderLeadSelect');
+      if (sel && !sel.dataset.userTouched) {
+        sel.value = String(rc.leadMins || 60);
+      }
+    }
+
+    function downloadLeagueCalendarReminder() {
+      const rc = data.reminderConfig || { day: 'WE', time: '19:00', leadMins: 60, durationHours: 3 };
+      const sel = document.getElementById('playerReminderLeadSelect');
+      const leadMins = sel ? (parseInt(sel.value) || rc.leadMins || 60) : (rc.leadMins || 60);
+
+      const dayIndexMap = { SU: 0, MO: 1, TU: 2, WE: 3, TH: 4, FR: 5, SA: 6 };
+      const targetDow = dayIndexMap[rc.day] !== undefined ? dayIndexMap[rc.day] : 3;
+
+      const parts = String(rc.time || '19:00').split(':');
+      const startHour = parseInt(parts.at(0)) || 19;
+      const startMin = parseInt(parts.at(1)) || 0;
+
+      // Find the next occurrence of targetDow
+      const now = new Date();
+      const start = new Date(now.getFullYear(), now.getMonth(), now.getDate(), startHour, startMin, 0);
+      let diffDays = (targetDow - start.getDay() + 7) % 7;
+      if (diffDays === 0 && start <= now) diffDays = 7;
+      start.setDate(start.getDate() + diffDays);
+
+      const durMs = Math.round((Number(rc.durationHours) || 3) * 60 * 60 * 1000);
+      const end = new Date(start.getTime() + durMs);
+
+      const pad2 = function(n) { return String(n).padStart(2, '0'); };
+      const fmtLocal = function(d) {
+        return d.getFullYear() + pad2(d.getMonth() + 1) + pad2(d.getDate()) + 'T' +
+          pad2(d.getHours()) + pad2(d.getMinutes()) + '00';
+      };
+
+      const hubUrl = window.location.href.split('#').at(0);
+      const title = (data.leagueTitle || 'Commander League') + ' — Check-In & Pods';
+      const desc = 'Tap to check in for tonight\'s Commander pods before games start: ' + hubUrl;
+
+      const icsLines = [
+        'BEGIN:VCALENDAR',
+        'VERSION:2.0',
+        'PRODID:-//Commander League Hub//Weekly Reminder//EN',
+        'BEGIN:VEVENT',
+        'UID:commander-league-weekly-' + Date.now() + '@leaguehub',
+        'DTSTAMP:' + fmtLocal(now),
+        'DTSTART:' + fmtLocal(start),
+        'DTEND:' + fmtLocal(end),
+        'RRULE:FREQ=WEEKLY;BYDAY=' + (rc.day || 'WE'),
+        'SUMMARY:' + title,
+        'DESCRIPTION:' + desc,
+        'URL:' + hubUrl,
+        'BEGIN:VALARM',
+        'TRIGGER:-PT' + leadMins + 'M',
+        'ACTION:DISPLAY',
+        'DESCRIPTION:Check in for ' + (data.leagueTitle || 'Commander League') + ' tonight!',
+        'END:VALARM',
+        'END:VEVENT',
+        'END:VCALENDAR'
+      ];
+
+      const blob = new Blob([icsLines.join('\r\n')], { type: 'text/calendar;charset=utf-8' });
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = 'commander-league-reminder.ics';
+      a.click();
     }
 
     function removeCheckInPlayer(name, w = data.week) {
@@ -4706,6 +4845,11 @@ function renderPodsHtml(pods, isAdminPreview = false) {
       setVal('adminNotifyWebhook', data.notifyWebhookUrl || '');
       setVal('adminSeasonBadgeIcon', data.seasonBadgeIcon || '');
       setVal('adminSeasonBadgeTitle', data.seasonBadgeTitle || '');
+	  const rc = data.reminderConfig || { day: 'WE', time: '19:00', leadMins: 60, durationHours: 3 };
+	  setVal('adminReminderDay', rc.day || 'WE');
+	  setVal('adminReminderTime', rc.time || '19:00');
+	  setVal('adminReminderLeadMins', String(rc.leadMins || 60));
+	  setVal('adminReminderDuration', String(rc.durationHours || 3));
 
       const plChk = document.getElementById('adminUsePlacementPoints');
       if (plChk) plChk.checked = !!data.usePlacementPoints;
@@ -4843,6 +4987,13 @@ function renderPodsHtml(pods, isAdminPreview = false) {
 
 
     function saveMeta() {
+	  data.reminderConfig = {
+	    day: (document.getElementById('adminReminderDay')?.value || 'WE'),
+	    time: (document.getElementById('adminReminderTime')?.value || '19:00'),
+	    leadMins: Math.max(5, parseInt(document.getElementById('adminReminderLeadMins')?.value) || 60),
+	    durationHours: Math.max(0.5, parseFloat(document.getElementById('adminReminderDuration')?.value) || 3)
+	  };
+
       data.leagueTitle = document.getElementById('adminLeagueTitle').value.trim() || data.leagueTitle || 'Commander League';
       data.season = document.getElementById('adminSeason').value.trim() || data.season;
 	  data.seasonBadgeIcon = (document.getElementById('adminSeasonBadgeIcon').value || '🏆').trim();
