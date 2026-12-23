@@ -2192,13 +2192,12 @@
       } catch (_) {}
       return null;
     }
-    function initFirebase() {
-      const cfg = getFirebaseConfig();
-      updateCloudStatus();
-      if (!cfg || !cfg.apiKey || !cfg.projectId) {
-        cloudReady = false;
-        return false;
-      }
+   function initFirebase() {
+     if (typeof firebase === 'undefined') {
+       setTimeout(initFirebase, 150);
+       return;
+     }
+
       try {
        if (!firebase.apps.length) {
          firebase.initializeApp(cfg);
@@ -11493,10 +11492,10 @@ function renderPodsHtml(pods, isAdminPreview = false) {
 
           // Init
     loadData();
-    initFirebase();
     renderAll();
     initWelcomeGateOnLoad();
     window.addEventListener('load', function() {
+	  initFirebase();
       syncLiveGameChangersList();
     });
 
