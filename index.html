@@ -1561,7 +1561,8 @@
       <div id="adminGate" class="card">
         <p class="muted">Enter admin password to edit league data.</p>
         <div class="form-group">
-          <input type="password" id="adminPass" placeholder="Password" onkeydown="if(event.key==='Enter')unlockAdmin()">
+          <input type="password" id="adminPassInput" placeholder="Password" onkeydown="if(event.key==='Enter')unlockAdmin()">
+
         </div>
         <button class="btn btn-primary" onclick="unlockAdmin()">Unlock</button>
       </div>
@@ -1614,11 +1615,24 @@
         </div>
       </details>
 
-              <div class="form-group">
-                <label>Season Start Date (auto-calculates week)</label>
-                <input type="date" id="adminStartDate">
-              </div>
+      <details class="card admin-accordion">
+        <summary>📅 League Title, Season &amp; Week</summary>
+        <div class="admin-acc-body">
+          <div class="form-group">
+            <label>League Page Title (shown in header)</label>
+            <input type="text" id="adminLeagueTitle" placeholder="Commander League">
+          </div>
+          <div class="admin-grid">
+            <div class="form-group">
+              <label>Season Name</label>
+              <input type="text" id="adminSeason">
             </div>
+            <div class="form-group">
+              <label>Season Start Date (auto-calculates week)</label>
+              <input type="date" id="adminStartDate">
+            </div>
+          </div>
+
             <div class="admin-grid">
               <div class="form-group">
                 <label>Season End Date</label>
@@ -4606,24 +4620,22 @@ function renderPodsHtml(pods, isAdminPreview = false) {
     }
 
     function unlockAdmin() {
-      const val = (document.getElementById('adminPass').value || '').trim();
+      const inp = document.getElementById('adminPassInput');
+      const pass = (inp ? inp.value : '').trim();
       const expected = (data && data.adminPassword) ? String(data.adminPassword).trim() : 'commander';
-      if (val !== expected) return alert('Incorrect admin password.');
+      if (pass !== expected) return alert('Incorrect Admin password.');
       adminUnlocked = true;
-      document.getElementById('adminPass').value = '';
-      document.getElementById('adminGate').classList.add('hidden');
-      document.getElementById('adminPanel').classList.remove('hidden');
+      try { sessionStorage.setItem('mtgAdminUnlocked', '1'); } catch (_) {}
+      if (inp) inp.value = '';
+      syncOfficerGate('adminGate', 'adminPanel', true);
       renderAdmin();
-	  renderCouncilThemeDrafts();
     }
-
 
     function lockAdmin() {
       adminUnlocked = false;
-      document.getElementById('adminGate').classList.remove('hidden');
-      document.getElementById('adminPanel').classList.add('hidden');
-      renderAll();
-	  renderCouncilThemeDrafts();
+      try { sessionStorage.removeItem('mtgAdminUnlocked'); } catch (_) {}
+      syncOfficerGate('adminGate', 'adminPanel', false);
+      renderCouncilThemeDrafts();
     }
 
 
@@ -5214,7 +5226,10 @@ function renderPodsHtml(pods, isAdminPreview = false) {
     }
 
     function renderAdmin() {
-      const setVal = function(id, val) {
+      syncOfficerGate('adminGate', 'adminPanel', !!adminUnlocked);
+      if (!adminUnlocked) return;
+
+	  const setVal = function(id, val) {
         const el = document.getElementById(id);
         if (el) el.value = val;
       };
