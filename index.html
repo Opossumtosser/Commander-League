@@ -1575,6 +1575,35 @@
            <button type="button" class="btn" id="modeWeeklyBtn" onclick="setPointsMode('weekly')">By week (W1–W6)</button>
            <button type="button" class="btn" id="modeTotalBtn" onclick="setPointsMode('total')">Total only</button>
          </div>
+		<details class="card admin-accordion" open>
+          <summary>🎲 Attendance &amp; Pod Table Randomizer</summary>
+          <div class="admin-acc-body">
+            <p class="muted">Players who check in on the Home page appear automatically for the active week. The randomizer avoids pairing repeat opponents from previous weeks.</p>
+            <h3 class="mt-2">Tonight's Checked-In Pool (Week <span id="adminPoolWeek">1</span>)</h3>
+            <div id="adminCheckedInPool" class="flex mt-1"></div>
+            <div class="flex mt-2">
+              <input type="text" id="adminManualCheckinName" list="knownPlayersList" placeholder="Add player manually" style="max-width:210px">
+              <button class="btn" onclick="adminAddCheckIn()">+ Add to Tonight</button>
+              <button class="btn" onclick="adminAddAllRosterToCheckIn()">+ Add Entire Roster</button>
+              <button class="btn" onclick="printTonightCheckedInList()">🖨️ Print Tonight's List</button>
+            </div>
+            <div class="flex mt-2">
+              <button class="btn btn-primary" id="generateRandomBtn" onclick="generateRandomTables()">🔀 Shuffle &amp; Generate Tables (3–4/pod)</button>
+			  <button class="btn" id="generateSeededBtn" onclick="generateSeededTables()">🏆 Generate Seeded Pods (By Points)</button>
+              <button class="btn" id="publishTablesBtn" onclick="togglePublishTables()">📢 Publish Tables to Home</button>
+              <button class="btn btn-danger" onclick="clearGeneratedTables()">Clear Tables</button>
+            </div>
+            <p class="muted mt-1" id="podPhaseHint"></p>
+            <p class="muted mt-1" id="adminShuffleInfo"></p>
+            <div id="adminTablesPreview" class="tables-grid mt-2"></div>
+            <h3 class="mt-2">Season Attendance Chart (W1–W6)</h3>
+            <div id="adminAttendanceChart" style="overflow-x:auto"></div>
+            <div class="flex mt-1">
+              <button class="btn btn-sm btn-danger" onclick="clearWeekAttendance()">Clear Current Week Check-Ins</button>
+              <button class="btn btn-sm btn-danger" onclick="clearWeekPodHistory()">Clear Current Week Pod History</button>
+            </div>
+          </div>
+        </details>
          <p class="muted" id="pointsModeHelp">Enter points for each week and mark the week each player completed the Season Challenge.</p>
          <div id="adminPlayers" style="overflow-x:auto"></div>
          <div class="flex mt-2">
@@ -1896,35 +1925,7 @@
       </div>
      </details>
 
-        <details class="card admin-accordion" open>
-          <summary>🎲 Attendance &amp; Pod Table Randomizer</summary>
-          <div class="admin-acc-body">
-            <p class="muted">Players who check in on the Home page appear automatically for the active week. The randomizer avoids pairing repeat opponents from previous weeks.</p>
-            <h3 class="mt-2">Tonight's Checked-In Pool (Week <span id="adminPoolWeek">1</span>)</h3>
-            <div id="adminCheckedInPool" class="flex mt-1"></div>
-            <div class="flex mt-2">
-              <input type="text" id="adminManualCheckinName" list="knownPlayersList" placeholder="Add player manually" style="max-width:210px">
-              <button class="btn" onclick="adminAddCheckIn()">+ Add to Tonight</button>
-              <button class="btn" onclick="adminAddAllRosterToCheckIn()">+ Add Entire Roster</button>
-              <button class="btn" onclick="printTonightCheckedInList()">🖨️ Print Tonight's List</button>
-            </div>
-            <div class="flex mt-2">
-              <button class="btn btn-primary" id="generateRandomBtn" onclick="generateRandomTables()">🔀 Shuffle &amp; Generate Tables (3–4/pod)</button>
-			  <button class="btn" id="generateSeededBtn" onclick="generateSeededTables()">🏆 Generate Seeded Pods (By Points)</button>
-              <button class="btn" id="publishTablesBtn" onclick="togglePublishTables()">📢 Publish Tables to Home</button>
-              <button class="btn btn-danger" onclick="clearGeneratedTables()">Clear Tables</button>
-            </div>
-            <p class="muted mt-1" id="podPhaseHint"></p>
-            <p class="muted mt-1" id="adminShuffleInfo"></p>
-            <div id="adminTablesPreview" class="tables-grid mt-2"></div>
-            <h3 class="mt-2">Season Attendance Chart (W1–W6)</h3>
-            <div id="adminAttendanceChart" style="overflow-x:auto"></div>
-            <div class="flex mt-1">
-              <button class="btn btn-sm btn-danger" onclick="clearWeekAttendance()">Clear Current Week Check-Ins</button>
-              <button class="btn btn-sm btn-danger" onclick="clearWeekPodHistory()">Clear Current Week Pod History</button>
-            </div>
-          </div>
-        </details>
+       
         <details class="card admin-accordion">
           <summary>🔑 Player Profiles &amp; PIN Reset</summary>
           <div class="admin-acc-body">
@@ -2241,15 +2242,19 @@
       if (foot) foot.textContent = cloudReady ? 'Cloud sync on — everyone sees the same data' : 'Local mode — use Export/Import or enable Cloud Sync in Admin';
     }
 
-    function listenToCloud() {
+   function listenToCloud() {
       if (!db) return;
       if (cloudUnsub) cloudUnsub();
       cloudUnsub = db.doc(CLOUD_DOC).onSnapshot(
         (snap) => {
-          if (!snap.exists) return;
+          if (pendingCloudSave || !snap.exists) {
+            pendingCloudSave = false;
+            saveData();
+            return;
+          }
           const remote = snap.data();
           if (!remote || !remote.payload) return;
-          if (applyingCloud) return;
+          if (applyingCloud || autoPushTimer) return;
           try {
             applyingCloud = true;
             const incoming = typeof remote.payload === 'string' ? JSON.parse(remote.payload) : remote.payload;
@@ -2273,6 +2278,7 @@
         }
       );
     }
+
 
     async function pushToCloud() {
       if (!db) {
@@ -2574,21 +2580,54 @@
       applyAutoWeek();
       checkSeasonEndReset();
     }
-      
+    let autoPushTimer = null;
+    let pendingCloudSave = false;
+
+    function setFooterSyncMessage(msg) {
+      const foot = document.getElementById('footerSync');
+      if (foot) foot.textContent = msg;
+    }
 
     function saveData() {
-      localStorage.setItem('mtgLeague', JSON.stringify(data));
-      if (cloudReady && db && !applyingCloud) {
-        applyingCloud = true;
-        db.doc(CLOUD_DOC).set({
-          payload: JSON.parse(JSON.stringify(data)),
-          updatedAt: firebase.firestore.FieldValue.serverTimestamp()
-        }).catch(e => {
-          console.error('Cloud save failed', e);
-          alert('Cloud sync failed (data may exceed 1MB Firestore limit if large files are attached): ' + e.message);
-        }).finally(() => setTimeout(() => { applyingCloud = false; }, 400));
+      try {
+        localStorage.setItem('mtgLeague', JSON.stringify(data));
+      } catch (e) {
+        console.error('Local save failed', e);
       }
+
+      if (applyingCloud) return;
+
+      if (!cloudReady || !db) {
+        pendingCloudSave = true;
+        initFirebase();
+        setFooterSyncMessage('⏳ Waiting for cloud connection to sync…');
+        return;
+      }
+
+      pendingCloudSave = false;
+      setFooterSyncMessage('⏳ Saving changes to cloud…');
+      clearTimeout(autoPushTimer);
+      autoPushTimer = setTimeout(async function() {
+        if (!db || !data) return;
+        try {
+          applyingCloud = true;
+          await db.doc(CLOUD_DOC).set({
+            payload: JSON.parse(JSON.stringify(data)),
+            updatedAt: firebase.firestore.FieldValue.serverTimestamp()
+          });
+          const tStr = new Date().toLocaleTimeString([], { hour: 'numeric', minute: '2-digit', second: '2-digit' });
+          setFooterSyncMessage('✅ Cloud synced automatically at ' + tStr);
+        } catch (e) {
+          console.error('Auto cloud save failed', e);
+          setFooterSyncMessage('⚠️ Cloud sync error: ' + e.message);
+        } finally {
+          setTimeout(function() { applyingCloud = false; }, 350);
+        }
+      }, 650);
     }
+ 
+
+    
 
     
     function calcWeekFromStartDate(startDateStr) {
@@ -11463,14 +11502,14 @@ function renderPodsHtml(pods, isAdminPreview = false) {
 
 
           // Init
-     loadData();
-     renderAll();
-     initWelcomeGateOnLoad();
-     window.addEventListener('load', function() {
-       initFirebase();
-       syncLiveGameChangersList();
-	   
-     });
+    loadData();
+    initFirebase();
+    renderAll();
+    initWelcomeGateOnLoad();
+    window.addEventListener('load', function() {
+      syncLiveGameChangersList();
+    });
+
 
 
 		
