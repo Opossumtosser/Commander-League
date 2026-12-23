@@ -1519,6 +1519,14 @@
         </div>
         <p class="muted mt-1" id="voteMsg"></p>
       </div>
+		 <!-- PAST SEASON THEME VOTE ARCHIVE -->
+      <div class="card">
+        <div class="flex" style="justify-content:space-between;margin-bottom:0.4rem">
+          <h2 style="margin:0">📜 Previous Season Vote Archive</h2>
+          <span class="badge" id="voteArchiveCountBadge">0 Past Polls</span>
+        </div>
+        <div id="voteArchiveList"></div>
+      </div>
     </section>
       <!-- COUNCIL-ONLY PRIVATE THEME DRAFTS (HIDDEN FROM REGULAR PLAYERS) -->
       <div id="voteCouncilDraftsCard" class="card hidden" style="border-color:#a855f7;background:linear-gradient(135deg, #1f162b, #1a1a24)">
@@ -1530,14 +1538,7 @@
         <div id="voteCouncilDraftsGallery" class="doc-gallery"></div>
       </div>
 
-      <!-- PAST SEASON THEME VOTE ARCHIVE -->
-      <div class="card">
-        <div class="flex" style="justify-content:space-between;margin-bottom:0.4rem">
-          <h2 style="margin:0">📜 Previous Season Vote Archive</h2>
-          <span class="badge" id="voteArchiveCountBadge">0 Past Polls</span>
-        </div>
-        <div id="voteArchiveList"></div>
-      </div>
+     
 
    
     <section id="qr" class="section">
@@ -1889,9 +1890,11 @@
          <h3 class="mt-2">🔒 Private Voter Log (Admin Only)</h3>
          <p class="muted">Visible only when Admin is unlocked. Shows who voted and which option they selected.</p>
          <div id="adminVoterLog" class="mt-1"></div>
-       </div>
+       
+         <h3 class="mt-2">📜 Previous Season Vote Archive</h3>
+         <div id="adminVoteArchiveList" class="mt-1"></div>
+      </div>
      </details>
-
 
         <details class="card admin-accordion" open>
           <summary>🎲 Attendance &amp; Pod Table Randomizer</summary>
@@ -5577,6 +5580,9 @@ function renderPodsHtml(pods, isAdminPreview = false) {
     function renderVoteArchive() {
       const listEl = document.getElementById('voteArchiveList');
       const badgeEl = document.getElementById('voteArchiveCountBadge');
+	  const adminListEl = document.getElementById('adminVoteArchiveList');
+      if (adminListEl) adminListEl.innerHTML = listEl.innerHTML;
+
       if (!listEl) return;
 
       const archive = Array.isArray(data.voteArchive) ? data.voteArchive : [];
