@@ -2192,30 +2192,27 @@
       } catch (_) {}
       return null;
     }
-   function initFirebase() {
-     if (typeof firebase === 'undefined') {
-       setTimeout(initFirebase, 150);
-       return;
-     }
-
+    function initFirebase() {
+      if (typeof firebase === 'undefined') {
+        setTimeout(initFirebase, 150);
+        return;
+      }
+      const cfg = (typeof EMBEDDED_FIREBASE_CONFIG !== 'undefined' && EMBEDDED_FIREBASE_CONFIG && EMBEDDED_FIREBASE_CONFIG.apiKey)
+        ? EMBEDDED_FIREBASE_CONFIG
+        : getSavedFirebaseConfig();
+      if (!cfg || !cfg.apiKey) return;
       try {
-       if (!firebase.apps.length) {
-         firebase.initializeApp(cfg);
-       }
+        if (!firebase.apps.length) firebase.initializeApp(cfg);
         db = firebase.firestore();
-        db.settings({ experimentalForceLongPolling: true });
-
         cloudReady = true;
+        updateCloudStatus('Status: Connected to Cloud');
         listenToCloud();
-        updateCloudStatus();
-        return true;
       } catch (e) {
         console.error('Firebase init failed', e);
-        cloudReady = false;
-        updateCloudStatus('Error: ' + e.message);
-        return false;
+        updateCloudStatus('Status: Connection failed — check config');
       }
     }
+
 
     function updateCloudStatus(extra) {
       const el = document.getElementById('cloudStatus');
