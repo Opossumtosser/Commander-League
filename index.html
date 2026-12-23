@@ -1566,65 +1566,54 @@
         <button class="btn btn-primary" onclick="unlockAdmin()">Unlock</button>
       </div>
 
-
     <div id="adminPanel" class="hidden">
-     <details class="card admin-accordion">
-       <summary>🏆 Players / Points &amp; Season Challenge</summary>
-       <div class="admin-acc-body">
-         <div class="flex mt-1" style="margin-bottom:0.75rem">
-           <button type="button" class="btn" id="modeWeeklyBtn" onclick="setPointsMode('weekly')">By week (W1–W6)</button>
-           <button type="button" class="btn" id="modeTotalBtn" onclick="setPointsMode('total')">Total only</button>
-         </div>
-		<details class="card admin-accordion" open>
-          <summary>🎲 Attendance &amp; Pod Table Randomizer</summary>
-          <div class="admin-acc-body">
-            <p class="muted">Players who check in on the Home page appear automatically for the active week. The randomizer avoids pairing repeat opponents from previous weeks.</p>
-            <h3 class="mt-2">Tonight's Checked-In Pool (Week <span id="adminPoolWeek">1</span>)</h3>
-            <div id="adminCheckedInPool" class="flex mt-1"></div>
-            <div class="flex mt-2">
-              <input type="text" id="adminManualCheckinName" list="knownPlayersList" placeholder="Add player manually" style="max-width:210px">
-              <button class="btn" onclick="adminAddCheckIn()">+ Add to Tonight</button>
-              <button class="btn" onclick="adminAddAllRosterToCheckIn()">+ Add Entire Roster</button>
-              <button class="btn" onclick="printTonightCheckedInList()">🖨️ Print Tonight's List</button>
-            </div>
-            <div class="flex mt-2">
-              <button class="btn btn-primary" id="generateRandomBtn" onclick="generateRandomTables()">🔀 Shuffle &amp; Generate Tables (3–4/pod)</button>
-			  <button class="btn" id="generateSeededBtn" onclick="generateSeededTables()">🏆 Generate Seeded Pods (By Points)</button>
-              <button class="btn" id="publishTablesBtn" onclick="togglePublishTables()">📢 Publish Tables to Home</button>
-              <button class="btn btn-danger" onclick="clearGeneratedTables()">Clear Tables</button>
-            </div>
-            <p class="muted mt-1" id="podPhaseHint"></p>
-            <p class="muted mt-1" id="adminShuffleInfo"></p>
-            <div id="adminTablesPreview" class="tables-grid mt-2"></div>
-            <h3 class="mt-2">Season Attendance Chart (W1–W6)</h3>
-            <div id="adminAttendanceChart" style="overflow-x:auto"></div>
-            <div class="flex mt-1">
-              <button class="btn btn-sm btn-danger" onclick="clearWeekAttendance()">Clear Current Week Check-Ins</button>
-              <button class="btn btn-sm btn-danger" onclick="clearWeekPodHistory()">Clear Current Week Pod History</button>
-            </div>
+      <details class="card admin-accordion" open>
+        <summary>🎲 Attendance &amp; Pod Table Randomizer</summary>
+        <div class="admin-acc-body">
+          <p class="muted">Players who check in on the Home page appear automatically for the active week. The randomizer avoids pairing repeat opponents from previous weeks.</p>
+          <h3 class="mt-2">Tonight's Checked-In Pool (Week <span id="adminPoolWeek">1</span>)</h3>
+          <div id="adminCheckedInPool" class="flex mt-1"></div>
+          <div class="flex mt-2">
+            <input type="text" id="adminManualCheckinName" list="knownPlayersList" placeholder="Add player manually" style="max-width:210px">
+            <button class="btn" onclick="adminAddCheckIn()">+ Add to Tonight</button>
+            <button class="btn" onclick="adminAddAllRosterToCheckIn()">+ Add Entire Roster</button>
+            <button class="btn" onclick="printTonightCheckedInList()">🖨️ Print Tonight's List</button>
           </div>
-        </details>
-         <p class="muted" id="pointsModeHelp">Enter points for each week and mark the week each player completed the Season Challenge.</p>
-         <div id="adminPlayers" style="overflow-x:auto"></div>
-         <div class="flex mt-2">
-           <input type="text" id="newPlayerName" placeholder="New player name" style="max-width:200px">
-           <button class="btn btn-primary" onclick="addPlayer()">Add Player</button>
-         </div>
-         <button class="btn mt-1" onclick="savePlayers()">Save All Players</button>
-       </div>
-     </details>
-        <details class="card admin-accordion">
-          <summary>📅 League Title, Season &amp; Week</summary>
-          <div class="admin-acc-body">
-            <div class="form-group">
-              <label>League Page Title (shown in header)</label>
-              <input type="text" id="adminLeagueTitle" placeholder="Commander League">
-            </div>
-            <div class="admin-grid">
-              <div class="form-group">
-                <label>Season Name</label>
-                <input type="text" id="adminSeason">
-              </div>
+          <div class="flex mt-2">
+            <button class="btn btn-primary" id="generateRandomBtn" onclick="generateRandomTables()">🔀 Shuffle &amp; Generate Tables (3–4/pod)</button>
+            <button class="btn" id="generateSeededBtn" onclick="generateSeededTables()">🏆 Generate Seeded Pods (By Points)</button>
+            <button class="btn" id="publishTablesBtn" onclick="togglePublishTables()">📢 Publish Tables to Home</button>
+            <button class="btn btn-danger" onclick="clearGeneratedTables()">Clear Tables</button>
+          </div>
+          <p class="muted mt-1" id="podPhaseHint"></p>
+          <p class="muted mt-1" id="adminShuffleInfo"></p>
+          <div id="adminTablesPreview" class="tables-grid mt-2"></div>
+          <h3 class="mt-2">Season Attendance Chart (W1–W6)</h3>
+          <div id="adminAttendanceChart" style="overflow-x:auto"></div>
+          <div class="flex mt-1">
+            <button class="btn btn-sm btn-danger" onclick="clearWeekAttendance()">Clear Current Week Check-Ins</button>
+            <button class="btn btn-sm btn-danger" onclick="clearWeekPodHistory()">Clear Current Week Pod History</button>
+          </div>
+        </div>
+      </details>
+
+      <details class="card admin-accordion">
+        <summary>🏆 Players / Points &amp; Season Challenge</summary>
+        <div class="admin-acc-body">
+          <div class="flex mt-1" style="margin-bottom:0.75rem">
+            <button type="button" class="btn" id="modeWeeklyBtn" onclick="setPointsMode('weekly')">By week (W1–W6)</button>
+            <button type="button" class="btn" id="modeTotalBtn" onclick="setPointsMode('total')">Total only</button>
+          </div>
+          <p class="muted" id="pointsModeHelp">Enter points for each week and mark the week each player completed the Season Challenge.</p>
+          <div id="adminPlayers" style="overflow-x:auto"></div>
+          <div class="flex mt-2">
+            <input type="text" id="newPlayerName" placeholder="New player name" style="max-width:200px">
+            <button class="btn btn-primary" onclick="addPlayer()">Add Player</button>
+          </div>
+          <button class="btn mt-1" onclick="savePlayers()">Save All Players</button>
+        </div>
+      </details>
+
               <div class="form-group">
                 <label>Season Start Date (auto-calculates week)</label>
                 <input type="date" id="adminStartDate">
@@ -2607,10 +2596,11 @@
       pendingCloudSave = false;
       setFooterSyncMessage('⏳ Saving changes to cloud…');
       clearTimeout(autoPushTimer);
-      autoPushTimer = setTimeout(async function() {
-        if (!db || !data) return;
-        try {
-          applyingCloud = true;
+	  autoPushTimer = setTimeout(async function() {
+	    autoPushTimer = null;
+	    if (!db || !data) return;
+	    try {
+	      applyingCloud = true;
           await db.doc(CLOUD_DOC).set({
             payload: JSON.parse(JSON.stringify(data)),
             updatedAt: firebase.firestore.FieldValue.serverTimestamp()
@@ -2624,7 +2614,7 @@
           setTimeout(function() { applyingCloud = false; }, 350);
         }
       }, 650);
-    }
+
  
 
     
