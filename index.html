@@ -3535,8 +3535,7 @@ function renderPodsHtml(pods, isAdminPreview = false) {
       const heading = document.getElementById('myStatsHeading');
       const rankBadge = document.getElementById('myStatsRankBadge');
       const body = document.getElementById('myStatsBody');
-	  const totalPts = playerTotal(playerObj);
-      const totalWins = playerTotalWins(playerObj);
+	 
       
 
       if (!card || !body) return;
@@ -3582,13 +3581,14 @@ function renderPodsHtml(pods, isAdminPreview = false) {
           '<p class="muted" style="margin-bottom:0.4rem">No points logged on the standings board yet for <strong>' + esc(displayName) + '</strong>.</p>' +
           '<div class="flex">' +
             '<span class="badge">Season Points: 0</span>' +
-            '<div><span class="muted">Season Wins:</span> <strong style="color:var(--accent)">🏆 ' + totalWins + '</strong></div>' +
-            '<div><span class="muted">All-Time Wins:</span> <strong style="color:#6cd484">👑 ' + allTimeWins + '</strong></div>' +
-		    '<span class="badge">Attendance: ' + weeksAttended + '/' + NUM_WEEKS + ' wks</span>' +
+            '<span class="badge">Season Wins: 0</span>' +
+            '<span class="badge">All-Time Wins: 0</span>' +
+            '<span class="badge">Attendance: ' + weeksAttended + '/' + NUM_WEEKS + ' wks</span>' +
             '<span class="badge">Season Prize Budget: ' + seasonBudgetStr + '</span>' +
             '<span class="badge">My LGS Spend: ' + mySpentStr + '</span>' +
           '</div>';
       } else {
+
         const playerObj = ranked.at(rankIdx);
         ensureWeekly(playerObj);
         const totalPts = playerTotal(playerObj);
