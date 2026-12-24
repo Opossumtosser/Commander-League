@@ -2825,7 +2825,9 @@
       checkSeasonEndReset();
     }, 60000);
 
-    
+   function isWeekPostponed(w) {
+      return Array.isArray(data && data.postponedWeeks) && data.postponedWeeks.includes(Number(w));
+    }
     function resetSeasonCycle(showAlert = true) {
 	  data.players.forEach(function(p) {
 	    ensureWeekly(p);
