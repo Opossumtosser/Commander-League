@@ -630,7 +630,7 @@
     nav button[data-section="admin"].active     { background: #f87171; color: #111; border-color: #f87171; }
 
 		
-    }
+    
 	    /* ADMIN COLLAPSIBLE DROPDOWN CARDS */
     details.admin-accordion { padding: 0; overflow: hidden; }
     details.admin-accordion > summary {
@@ -671,6 +671,14 @@
 
 </head>
 <body>
+  <div id="sandboxModeBanner" class="hidden" style="background:#7c2d12;color:#ffedd5;border-bottom:2px solid #f97316;padding:0.55rem 1rem;text-align:center;font-size:0.86rem;font-weight:700;position:sticky;top:0;z-index:2100">
+    🧪 TEST / SANDBOX MODE ACTIVE — Cloud sync paused.
+    <button type="button" class="btn btn-sm" style="margin-left:0.5rem;background:#fed7aa;color:#7c2d12;border:none;font-weight:800" onclick="simulateFridayRollover(false)">⏭️ Simulate Friday 3:00 AM (Next Week)</button>
+    <button type="button" class="btn btn-sm" style="margin-left:0.4rem;background:#fecaca;color:#7f1d1d;border:none;font-weight:800" onclick="simulateFridayRollover(true)">🏁 Simulate Season-End Reset (Fri 3 AM)</button>
+    <button type="button" class="btn btn-sm" style="margin-left:0.5rem;background:#fff;color:#7c2d12;border:none;font-weight:800" onclick="toggleSandboxTestMode(false)">Exit &amp; Restore Live Data</button>
+  </div>
+
+
   <header>
     <div class="container header-inner">
       <a href="#" class="logo" onclick="showSection('home'); return false;">
@@ -711,7 +719,8 @@
         <input type="text" id="welcomeLoginName" list="knownPlayersList" placeholder="Enter or select your name" maxlength="40">
       </div>
       <div class="form-group">
-        <label>4-Digit PIN (creates your profile on first sign-in)</label>
+        <label>4-Digit PIN (use 0000 on first sign-in after Admin adds you)</label>
+
         <input type="password" id="welcomeLoginPin" placeholder="4–8 digit PIN" maxlength="8">
       </div>
       <div class="form-group">
@@ -1120,6 +1129,22 @@
             <div class="doc-gallery council-drafts-gallery"></div>
           </div>
         </details>
+        <details class="card admin-accordion">
+          <summary>👋 New Player Quick Onboarding (PIN: 0000)</summary>
+          <div class="admin-acc-body">
+            <p class="muted">Creates the player's Deck Vault account with temporary PIN <strong>0000</strong> (prompts them to set a personal PIN on first sign-in), adds them to Standings, and optionally checks them in for tonight.</p>
+            <div class="form-group mt-1">
+              <label>New Player Name</label>
+              <input type="text" id="treasuryOnboardName" placeholder="Player name" maxlength="40" style="max-width:300px">
+            </div>
+            <label style="display:flex;align-items:center;gap:0.5rem;color:var(--text);cursor:pointer;margin-bottom:0.75rem">
+              <input type="checkbox" id="vpOnboardCheckIn" checked style="width:auto">
+              Also check them in for tonight's active week
+            </label>
+            <button type="button" class="btn btn-primary" onclick="vpOnboardNewPlayer()">Create Profile &amp; Onboard</button>
+          </div>
+        </details>
+
 
         <details class="card admin-accordion">
           <summary>⚖️ Rule 9 Infractions &amp; Penalty Tracker</summary>
@@ -1144,7 +1169,7 @@
     </section>
 
 
-    </section>
+    
        <!-- VP OF COMMUNITY & CHALLENGES TAB -->
     <section id="vp" class="section">
       <h1>🛡️ VP of Community &amp; Challenges</h1>
@@ -1336,7 +1361,8 @@
 
       
         <div id="deckLoggedOutView">
-          <h2>👤 Player Deck Vault Login / Register</h2>
+          <h2>👤 Player Deck Vault Sign In</h2>
+
           <p class="muted">Pick or enter your player name and a 4-digit PIN to manage your saved decks.</p>
           <div class="flex mt-1">
             <input type="text" id="deckLoginName" list="knownPlayersList" placeholder="Player name" maxlength="40" style="max-width:210px">
@@ -1612,6 +1638,23 @@
             <button class="btn btn-primary" onclick="addPlayer()">Add Player</button>
           </div>
           <button class="btn mt-1" onclick="savePlayers()">Save All Players</button>
+		  <div style="margin-top:1.15rem;padding-top:1rem;border-top:1px solid var(--border)">
+            <h3 style="margin-bottom:0.25rem;color:var(--accent)">⚡ Quick Bulk Roster &amp; Points Importer (Default PIN: 0000)</h3>
+            <p class="muted" style="font-size:0.84rem;margin-bottom:0.6rem">
+              Paste one player per line. Use <strong>Name</strong> alone or <strong>Name, W1, W2, W3, W4, W5, W6</strong> (add <code>*</code> after a week's score to mark a win, e.g. <code>Denton, 8*, 8*, 9*, 6*, 5, 0</code>). Every imported player gets PIN <strong>0000</strong> and is prompted to choose their own PIN on first sign-in.
+            </p>
+            <textarea id="bulkPlayersPasteBox" rows="6" placeholder="Denton, 8*, 8*, 9*, 6*, 5, 0&#10;RedBeard, 5, 7*, 4, 6, 8*, 0&#10;Alex, 6, 5, 7, 4, 6, 0&#10;Jordan"></textarea>
+            <div class="flex mt-1">
+              <label style="display:inline-flex;align-items:center;gap:0.45rem;margin:0;color:var(--text);cursor:pointer;font-size:0.86rem">
+                <input type="checkbox" id="bulkReplaceDemoPlayers" checked style="width:auto">
+                Remove default sample players (Alex, Jordan, Sam, Taylor, Casey) if still untouched
+              </label>
+            </div>
+            <div class="flex mt-1">
+              <button type="button" class="btn btn-primary" onclick="bulkImportPlayersAndProfiles()">⚡ Import Players &amp; Set 0000 PINs</button>
+            </div>
+          </div>
+
         </div>
       </details>
 
@@ -2016,7 +2059,7 @@
 
         <details class="card admin-accordion">
           <summary>☁️ Cloud Sync, 🔔 Push Notifications &amp; 💾 Backup</summary>
-          <div class="admin-acc-body">
+			<div class="admin-acc-body">
             <h3 style="margin-top:0">☁️ Cloud Sync</h3>
             <p class="muted" id="cloudStatus">Status: Not connected</p>
             <div class="form-group">
@@ -2028,6 +2071,8 @@
               <button class="btn" onclick="pushToCloud()">Push local data to cloud</button>
               <button class="btn" onclick="pullFromCloud()">Pull cloud data now</button>
               <button class="btn" onclick="downloadWithConfig()">Download index.html with config</button>
+			  <button type="button" class="btn" style="border-color:#f97316;color:#fb923c" onclick="toggleSandboxTestMode(true)">🧪 Enter Test / Sandbox Mode</button>
+
             </div>
 
             <div style="padding-top:1rem;border-top:1px solid var(--border);margin-bottom:1rem">
@@ -2213,7 +2258,7 @@
       }
       const cfg = (typeof EMBEDDED_FIREBASE_CONFIG !== 'undefined' && EMBEDDED_FIREBASE_CONFIG && EMBEDDED_FIREBASE_CONFIG.apiKey)
         ? EMBEDDED_FIREBASE_CONFIG
-        : getSavedFirebaseConfig();
+        : getFirebaseConfig();
       if (!cfg || !cfg.apiKey) return;
       try {
         if (!firebase.apps.length) firebase.initializeApp(cfg);
@@ -2241,25 +2286,24 @@
       if (foot) foot.textContent = cloudReady ? 'Cloud sync on — everyone sees the same data' : 'Local mode — use Export/Import or enable Cloud Sync in Admin';
     }
 
-   function listenToCloud() {
-      if (!db) return;
+    function listenToCloud() {
+      if (sandboxMode) return;
+	  if (!db) return;
       if (cloudUnsub) cloudUnsub();
       cloudUnsub = db.doc(CLOUD_DOC).onSnapshot(
         (snap) => {
-          if (pendingCloudSave || !snap.exists) {
-            pendingCloudSave = false;
-            saveData();
-            return;
-          }
+          if (!snap.exists) return;
           const remote = snap.data();
           if (!remote || !remote.payload) return;
           if (applyingCloud || autoPushTimer) return;
+
           try {
             applyingCloud = true;
             const incoming = typeof remote.payload === 'string' ? JSON.parse(remote.payload) : remote.payload;
             if (!incoming.players) return;
             data = incoming;
             migrateData(data);
+			hasLoadedInitialCloud = true;
             applyAutoWeek();
             checkSeasonEndReset();
             localStorage.setItem('mtgLeague', JSON.stringify(data));
@@ -2280,6 +2324,8 @@
 
 
     async function pushToCloud() {
+	 if (!hasLoadedInitialCloud || !cloudReady || !db) return;
+
       if (!db) {
         if (!initFirebase()) return alert('Connect Firebase first (paste config and Save & Connect).');
       }
@@ -2586,6 +2632,66 @@
       const foot = document.getElementById('footerSync');
       if (foot) foot.textContent = msg;
     }
+    let hasLoadedInitialCloud = false;
+    let sandboxMode = sessionStorage.getItem('mtgSandboxActive') === '1';
+
+    function toggleSandboxTestMode(enable) {
+      if (enable) {
+        if (!confirm('Enter Test / Sandbox Mode?\n\nA temporary copy of your current league data will be loaded in this tab. All edits, point entries, and resets will stay local and will NOT touch your live cloud data.')) return;
+        sandboxMode = true;
+        sessionStorage.setItem('mtgSandboxActive', '1');
+        sessionStorage.setItem('mtgLeagueSandbox', JSON.stringify(data));
+      } else {
+        sandboxMode = false;
+        sessionStorage.removeItem('mtgSandboxActive');
+        sessionStorage.removeItem('mtgLeagueSandbox');
+        loadData();
+        if (db && cloudReady) pullFromCloud();
+      }
+      syncSandboxBanner();
+      renderAll();
+      if (adminUnlocked) renderAdmin();
+    }
+
+    function syncSandboxBanner() {
+      const b = document.getElementById('sandboxModeBanner');
+      if (b) b.classList.toggle('hidden', !sandboxMode);
+    }
+    function simulateFridayRollover(isSeasonEnd) {
+      if (!sandboxMode) {
+        return alert('Enter Test / Sandbox Mode first before running simulations.');
+      }
+
+      if (isSeasonEnd) {
+        // Simulate Friday 3:00 AM after Season End Date
+        archiveCurrentSeasonVote(false);
+        resetSeasonCycle(false);
+        data.week = 1;
+        data.cycleResetDoneForEndDate = data.seasonEndDate || 'simulated';
+        saveData();
+        renderAll();
+        if (adminUnlocked) renderAdmin();
+        alert('🧪 Simulated Season-End Friday 3:00 AM Reset!\n\n• Banked season wins into All-Time Wins\n• Archived current season theme votes\n• Cleared weekly points, attendance, & pods back to Week 1\n\n(Live cloud data was NOT touched.)');
+        return;
+      }
+
+      // Simulate standard weekly Friday 3:00 AM rollover
+      const nextWk = Math.min(NUM_WEEKS, (parseInt(data.week) || 1) + 1);
+      data.week = nextWk;
+      if (data.generatedTables) {
+        data.generatedTables = {
+          week: null, shuffleCount: 0, backToBackRepeats: 0,
+          published: false, updatedAt: null, pods: []
+        };
+      }
+      if (data.vp && data.vp.nightChallenge) {
+        data.vp.nightChallenge.active = false;
+      }
+      saveData();
+      renderAll();
+      if (adminUnlocked) renderAdmin();
+      alert('🧪 Simulated Friday 3:00 AM Weekly Rollover!\n\n• Advanced active week to Week ' + nextWk + '\n• Cleared published tables & tonight\'s bonus challenge\n\n(Live cloud data was NOT touched.)');
+    }
 
     function saveData() {
       try {
@@ -2595,6 +2701,7 @@
       }
 
       if (applyingCloud) return;
+      if (!hasLoadedInitialCloud || !cloudReady || !db) return;
 
       if (!cloudReady || !db) {
         pendingCloudSave = true;
@@ -2645,27 +2752,31 @@
       return Math.max(1, Math.min(effectiveWeek, NUM_WEEKS));
     }
     function applyAutoWeek() {
-      if (data.autoWeekEnabled === false || !data.seasonStartDate) return;
+      if (data.autoWeekLock || data.autoWeekEnabled === false || !data.seasonStartDate) return;
       const start = new Date(data.seasonStartDate + 'T00:00:00');
       if (isNaN(start.getTime())) return;
 
       const now = new Date();
-      // Align season start to the Wednesday of Week 1 (end of Wednesday night 11:59:59 PM)
-      const startWed = new Date(start);
-      const diffToWed = 3 - startWed.getDay();
-      startWed.setDate(startWed.getDate() + diffToWed);
-      startWed.setHours(23, 59, 59, 999);
+      // Anchor Week 1 to the Wednesday of the start week, advancing Friday at 3:00 AM local time
+      const week1Wed = new Date(start);
+      const diffToWed = 3 - week1Wed.getDay();
+      week1Wed.setDate(week1Wed.getDate() + diffToWed);
+      week1Wed.setHours(0, 0, 0, 0);
 
-      if (now <= startWed) {
-        data.week = 1;
+      // First rollover happens on Friday (+2 days from Week 1 Wednesday) at 03:00:00 AM
+      const firstFridayRollover = new Date(week1Wed);
+      firstFridayRollover.setDate(firstFridayRollover.getDate() + 2);
+      firstFridayRollover.setHours(3, 0, 0, 0);
+
+      if (now < firstFridayRollover) {
+        if (data.week !== 1) data.week = 1;
         return;
       }
 
-      // Every Thursday morning (12:00 AM after Wednesday night), advance to the next week
-      const daysAfterFirstWed = Math.floor((now - startWed) / (1000 * 60 * 60 * 24));
-      let rawWeek = Math.floor(daysAfterFirstWed / 7) + 2;
+      const msPerWeek = 7 * 24 * 60 * 60 * 1000;
+      const elapsedWeeks = Math.floor((now - firstFridayRollover) / msPerWeek);
+      const rawWeek = elapsedWeeks + 2;
 
-      // Subtract any postponed weeks prior to rawWeek so holidays pause progression
       const postponed = Array.isArray(data.postponedWeeks) ? data.postponedWeeks : [];
       const pausedBefore = postponed.filter(function(w) { return w < rawWeek; }).length;
       const targetWeek = Math.max(1, Math.min(NUM_WEEKS, rawWeek - pausedBefore));
@@ -2674,45 +2785,45 @@
         data.week = targetWeek;
         if (data.generatedTables && data.generatedTables.week && data.generatedTables.week !== targetWeek) {
           data.generatedTables = {
-            week: null,
-            shuffleCount: 0,
-            backToBackRepeats: 0,
-            published: false,
-            updatedAt: null,
-            pods: []
+            week: null, shuffleCount: 0, backToBackRepeats: 0,
+            published: false, updatedAt: null, pods: []
           };
-	    if (data.vp && data.vp.nightChallenge && data.vp.nightChallenge.week && data.vp.nightChallenge.week !== targetWeek) {
-          data.vp.nightChallenge.active = false;
         }
-
+        if (data.vp && data.vp.nightChallenge && data.vp.nightChallenge.week && data.vp.nightChallenge.week !== targetWeek) {
+          data.vp.nightChallenge.active = false;
         }
         saveData();
       }
     }
 
-
-
-    function isWeekPostponed(w) {
-      return (data.postponedWeeks || []).includes(w);
-    }
-
-    
     function checkSeasonEndReset() {
       if (!data.autoResetEnabled || !data.seasonEndDate) return;
       const end = new Date(data.seasonEndDate + 'T00:00:00');
-      const today = new Date();
-      today.setHours(0, 0, 0, 0);
-      const dayAfter = new Date(end);
-      dayAfter.setDate(dayAfter.getDate() + 1);
-      if (today >= dayAfter) {
+      if (isNaN(end.getTime())) return;
+
+      // Advance from Season End Date (Wednesday) to Friday at 3:00 AM local time
+      const fridayResetAt = new Date(end);
+      const daysUntilFriday = (5 - fridayResetAt.getDay() + 7) % 7;
+      fridayResetAt.setDate(fridayResetAt.getDate() + (daysUntilFriday === 0 ? 0 : daysUntilFriday));
+      fridayResetAt.setHours(3, 0, 0, 0);
+
+      const now = new Date();
+      if (now >= fridayResetAt) {
         if (!data.cycleResetDoneForEndDate || data.cycleResetDoneForEndDate !== data.seasonEndDate) {
           resetSeasonCycle(false);
           data.cycleResetDoneForEndDate = data.seasonEndDate;
-          data.vote.resetDoneForEndDate = data.seasonEndDate;
+          if (data.vote) data.vote.resetDoneForEndDate = data.seasonEndDate;
           saveData();
         }
       }
     }
+
+    // Also check once per minute in case an admin tab stays open overnight
+    setInterval(function() {
+      if (!data) return;
+      applyAutoWeek();
+      checkSeasonEndReset();
+    }, 60000);
 
     
     function resetSeasonCycle(showAlert = true) {
@@ -5469,20 +5580,129 @@ function renderPodsHtml(pods, isAdminPreview = false) {
 	   alert('Players saved');
 	 }
 
-    function addPlayer() {
-      const name = document.getElementById('newPlayerName').value.trim();
-      if (!name) return alert('Enter a name');
-      data.players.push({
-        name: name,
-        weeklyPoints: Array(NUM_WEEKS).fill(0),
-        weeklyWins: Array(NUM_WEEKS).fill(false),
-        challengeWeek: null
+     function addPlayer() {
+       if (!adminUnlocked) return;
+       const name = document.getElementById('newPlayerName').value.trim();
+       if (!name) return alert('Enter a name');
+
+       const cleanName = name.slice(0, 40);
+       const key = cleanName.toLowerCase();
+
+       if (!data.players.some(function(p) { return (p.name || '').trim().toLowerCase() === key; })) {
+         data.players.push({
+           name: cleanName,
+           weeklyPoints: Array(NUM_WEEKS).fill(0),
+           weeklyWins: Array(NUM_WEEKS).fill(false),
+           challengeWeek: null,
+           promoPoint: false,
+           careerWins: 0
+         });
+       }
+
+       if (!data.playerProfiles) data.playerProfiles = {};
+       if (!data.playerProfiles[key]) {
+         data.playerProfiles[key] = {
+           displayName: cleanName,
+           pin: '0000',
+           mustChangePin: true,
+           decks: [],
+           badges: []
+         };
+       }
+
+       document.getElementById('newPlayerName').value = '';
+       saveData();
+       renderAdmin();
+       renderAll();
+       alert('Added ' + cleanName + ' to Standings & created their profile (Temporary PIN: 0000).');
+     }
+
+    function bulkImportPlayersAndProfiles() {
+      if (!adminUnlocked) return;
+      const box = document.getElementById('bulkPlayersPasteBox');
+      const raw = (box ? box.value : '').trim();
+      if (!raw) return alert('Paste at least one player line first.');
+
+      const replaceDemo = !!(document.getElementById('bulkReplaceDemoPlayers') && document.getElementById('bulkReplaceDemoPlayers').checked);
+      if (replaceDemo && Array.isArray(data.players)) {
+        const demoSet = new Set(['alex', 'jordan', 'sam', 'taylor', 'casey']);
+        const pastedNames = new Set(
+          raw.split(/\r?\n/).map(function(l) { return l.split(',').at(0).trim().toLowerCase(); }).filter(Boolean)
+        );
+        data.players = data.players.filter(function(p) {
+          const low = (p.name || '').trim().toLowerCase();
+          return !demoSet.has(low) || pastedNames.has(low);
+        });
+      }
+
+      if (!data.playerProfiles) data.playerProfiles = {};
+      const lines = raw.split(/\r?\n/).map(function(l) { return l.trim(); }).filter(Boolean);
+      let importedCount = 0;
+
+      lines.forEach(function(line) {
+        const parts = line.split(',').map(function(s) { return s.trim(); });
+        const cleanName = (parts.at(0) || '').slice(0, 40);
+        if (!cleanName) return;
+
+        const key = cleanName.toLowerCase();
+        const ptsArr = Array(NUM_WEEKS).fill(0);
+        const winsArr = Array(NUM_WEEKS).fill(false);
+
+        for (let w = 0; w < NUM_WEEKS; w++) {
+          const cell = parts[w + 1] || '';
+          if (!cell) continue;
+          const hasStar = /\*/.test(cell);
+          const numVal = parseInt(cell.replace(/[^\d-]/g, '')) || 0;
+          ptsArr[w] = numVal;
+          winsArr[w] = hasStar;
+          if (numVal > 0 || hasStar) {
+            addNameToWeekAttendance(cleanName, w + 1);
+          }
+        }
+
+        // Update or create Standings roster entry
+        let pObj = (data.players || []).find(function(p) { return (p.name || '').trim().toLowerCase() === key; });
+        if (!pObj) {
+          pObj = {
+            name: cleanName,
+            weeklyPoints: ptsArr,
+            weeklyWins: winsArr,
+            challengeWeek: null,
+            promoPoint: false,
+            careerWins: 0
+          };
+          data.players.push(pObj);
+        } else {
+          ensureWeekly(pObj);
+          if (parts.length > 1) {
+            pObj.weeklyPoints = ptsArr;
+            pObj.weeklyWins = winsArr;
+          }
+        }
+
+        // Create or reset Deck Vault profile with 0000 PIN & force-change flag
+        if (!data.playerProfiles[key]) {
+          data.playerProfiles[key] = {
+            displayName: cleanName,
+            pin: '0000',
+            mustChangePin: true,
+            decks: [],
+            badges: []
+          };
+        } else {
+          data.playerProfiles[key].displayName = cleanName;
+          data.playerProfiles[key].pin = '0000';
+          data.playerProfiles[key].mustChangePin = true;
+        }
+        importedCount++;
       });
 
-      document.getElementById('newPlayerName').value = '';
+      if (box) box.value = '';
+      hasLoadedInitialCloud = true;
       saveData();
-      renderAdmin();
       renderAll();
+      renderAdmin();
+      alert('Imported ' + importedCount + ' player(s) with default PIN 0000! Each player will be prompted to pick a personal PIN on their first sign-in.');
     }
 
     function removePlayer(i) {
@@ -7079,24 +7299,17 @@ function renderPodsHtml(pods, isAdminPreview = false) {
 	   const key = rawName.toLowerCase();
 	   const existing = data.playerProfiles[key];
 	   if (existing) {
-		 if (existing.pin !== pin) {
-		   msgEl.textContent = 'Incorrect PIN for ' + existing.displayName + '.';
-		   return;
-		 }
-		 currentDeckUser = key;
-	   } else {
-		 data.playerProfiles[key] = {
-		   displayName: rawName.slice(0, 40),
-		   pin,
-		   decks: []
-		 };
-		 currentDeckUser = key;
-		 saveData();
-	   }
-	   msgEl.textContent = '';
-	   document.getElementById('deckLoginPin').value = '';
-	   renderDecks();
-	 }
+         if (existing.pin !== pin) {
+           msgEl.textContent = 'Incorrect PIN for ' + existing.displayName + '.';
+           return;
+         }
+         currentDeckUser = key;
+         promptFirstTimePinChange(key);
+       } else {
+         msgEl.textContent = 'No account found for "' + rawName + '".  Ask a Commander Council member (President, VP, or Treasurer) to create your profile (default PIN: 0000).';
+         return;
+       }
+
 
 	function logoutDeckProfile() {
 	   currentDeckUser = null;
@@ -7560,7 +7773,36 @@ function renderPodsHtml(pods, isAdminPreview = false) {
       ov.style.display = 'none';
     }
 
-   
+    function promptFirstTimePinChange(profileKey) {
+      const prof = data.playerProfiles && data.playerProfiles[profileKey];
+      if (!prof) return;
+      if (prof.pin !== '0000' && !prof.mustChangePin) return;
+
+      let chosen = null;
+      while (chosen === null) {
+        const input = prompt(
+          '🔐 Welcome, ' + prof.displayName + '!\n\n' +
+          'Your account is currently using the temporary PIN (0000).\n' +
+          'Please enter a new personal 4–8 digit PIN to secure your Deck Vault & Profile:'
+        );
+        if (input === null) {
+          alert('Reminder: Your PIN is still 0000. You will be asked to update it next time you sign in.');
+          return;
+        }
+        const clean = input.trim();
+        if (!/^\d{4,8}$/.test(clean) || clean === '0000') {
+          alert('Please choose a 4 to 8 digit PIN other than 0000.');
+        } else {
+          chosen = clean;
+        }
+      }
+
+      prof.pin = chosen;
+      prof.mustChangePin = false;
+      saveData();
+      alert('✅ Your personal PIN has been updated!');
+    }
+
 
     function welcomeSignInSubmit() {
 	  if (!data) data = loadData();
@@ -7588,15 +7830,13 @@ function renderPodsHtml(pods, isAdminPreview = false) {
           return;
         }
         currentDeckUser = key;
+        promptFirstTimePinChange(key);
       } else {
-        data.playerProfiles[key] = {
-          displayName: rawName.slice(0, 40),
-          pin: pin,
-          decks: []
-        };
-        currentDeckUser = key;
+        msgEl.textContent = 'No account found for "' + rawName + '". Ask a Commander Council member (President, VP, or Treasurer) to create your profile (default PIN: 0000).';
+        return;
       }
 
+	  promptFirstTimePinChange(key);
       const displayName = data.playerProfiles[key].displayName;
       let checkRes = null;
 
@@ -9383,51 +9623,32 @@ function renderPodsHtml(pods, isAdminPreview = false) {
     function vpOnboardNewPlayer() {
       if (!vpUnlocked) return;
       const rawName = (document.getElementById('vpOnboardName').value || '').trim();
-      const pin = (document.getElementById('vpOnboardPin').value || '').trim();
       const doCheckIn = !!(document.getElementById('vpOnboardCheckIn') && document.getElementById('vpOnboardCheckIn').checked);
-
       if (!rawName) return alert('Enter the new player name.');
-      if (!/^\d{4,8}$/.test(pin)) return alert('Enter a 4–8 digit PIN.');
 
       const cleanName = rawName.slice(0, 40);
       const key = cleanName.toLowerCase();
 
       if (!data.playerProfiles) data.playerProfiles = {};
       if (!data.playerProfiles[key]) {
-        data.playerProfiles[key] = {
-          displayName: cleanName,
-          pin: pin,
-          decks: []
-        };
+        data.playerProfiles[key] = { displayName: cleanName, pin: '0000', mustChangePin: true, decks: [], badges: [] };
       } else {
-        data.playerProfiles[key].pin = pin;
+        data.playerProfiles[key].pin = '0000';
+        data.playerProfiles[key].mustChangePin = true;
       }
 
-      const onRoster = (data.players || []).some(function(p) {
-        return (p.name || '').trim().toLowerCase() === key;
-      });
-      if (!onRoster) {
-        data.players.push({
-          name: cleanName,
-          weeklyPoints: Array(NUM_WEEKS).fill(0),
-          weeklyWins: Array(NUM_WEEKS).fill(false),
-          challengeWeek: null,
-          promoPoint: false
-        });
+      if (!data.players.some(function(p) { return (p.name || '').trim().toLowerCase() === key; })) {
+        data.players.push({ name: cleanName, weeklyPoints: Array(NUM_WEEKS).fill(0), weeklyWins: Array(NUM_WEEKS).fill(false), challengeWeek: null, promoPoint: false, careerWins: 0 });
       }
-
-      if (doCheckIn) {
-        addNameToWeekAttendance(cleanName, data.week);
-      }
+      if (doCheckIn) addNameToWeekAttendance(cleanName, data.week);
 
       document.getElementById('vpOnboardName').value = '';
-      document.getElementById('vpOnboardPin').value = '';
-
       saveData();
       renderAll();
       if (adminUnlocked) renderAdmin();
-      alert('Onboarded ' + cleanName + ' (PIN: ' + pin + ')' + (doCheckIn ? ' and checked them into Week ' + data.week : '') + '!');
+      alert('Onboarded ' + cleanName + ' (Temporary PIN: 0000)' + (doCheckIn ? ' and checked them into Week ' + data.week : '') + '!');
     }
+
 
     function vpDeleteBoardMessage(id) {
       if (!vpUnlocked) return;
@@ -9435,6 +9656,27 @@ function renderPodsHtml(pods, isAdminPreview = false) {
       data.messages = (data.messages || []).filter(function(m) { return m.id !== id; });
       saveData();
       renderAll();
+    }
+    function treasuryOnboardNewPlayer() {
+      if (!treasuryUnlocked) return;
+      const inp = document.getElementById('treasuryOnboardName');
+      const cleanName = (inp ? inp.value : '').trim().slice(0, 40);
+      if (!cleanName) return alert('Enter the new player name.');
+
+      const key = cleanName.toLowerCase();
+      if (!data.playerProfiles) data.playerProfiles = {};
+      if (!data.playerProfiles[key]) {
+        data.playerProfiles[key] = { displayName: cleanName, pin: '0000', mustChangePin: true, decks: [], badges: [] };
+      }
+      if (!data.players.some(function(p) { return (p.name || '').trim().toLowerCase() === key; })) {
+        data.players.push({ name: cleanName, weeklyPoints: Array(NUM_WEEKS).fill(0), weeklyWins: Array(NUM_WEEKS).fill(false), challengeWeek: null, promoPoint: false, careerWins: 0 });
+      }
+
+      if (inp) inp.value = '';
+      saveData();
+      renderAll();
+      renderTreasury();
+      alert('Created profile for ' + cleanName + ' (Temporary PIN: 0000)!');
     }
 
     function renderVp() {
