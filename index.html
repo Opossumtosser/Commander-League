@@ -2516,9 +2516,10 @@
       if (!d.attendance || typeof d.attendance !== 'object') {
         d.attendance = { 1: [], 2: [], 3: [], 4: [], 5: [], 6: [] };
       }
-      if (typeof d.fullRules !== 'string') {
-        d.fullRules = "1. 6-Week League Cycle: Attend at least 3 weeks during the season AND attend Week 6 to be eligible for final prize handouts.\n\n2. Season Challenge: Each player may complete the Season Challenge once per 6-week season.\n\n3. Table Etiquette & House Rules: Check with your pod before playing mass land denial or early infinite combos.";
+      if (typeof d.fullRules !== 'string' || d.fullRules.indexOf('1. 6-Week League Cycle:') === 0) {
+        d.fullRules = getDefaultFullRulesText();
       }
+
 
 	  if (!Array.isArray(d.infractions)) d.infractions = [];
 
@@ -2546,9 +2547,10 @@
       }
       if (!Array.isArray(d.generatedTables.pods)) d.generatedTables.pods = [];
       (d.players || []).forEach(p => {
-        ensureWeekly(p);
+        syncAllRosterLists(false);
+		ensureWeekly(p);
         if (p.challengeWeek === undefined) p.challengeWeek = null;
-	  syncAllRosterLists(false);	  
+	  	  
       });
     }
     function playerTotal(p) {
@@ -2602,15 +2604,19 @@
     
     function loadData() {
       try {
-        const raw = localStorage.getItem('mtgLeague');
+        const raw = sandboxMode
+          ? sessionStorage.getItem('mtgLeagueSandbox')
+          : localStorage.getItem('mtgLeague');
         data = raw ? JSON.parse(raw) : structuredClone(DEFAULT_DATA);
         migrateData(data);
       } catch {
         data = structuredClone(DEFAULT_DATA);
       }
+      syncSandboxBanner();
       applyAutoWeek();
       checkSeasonEndReset();
     }
+
     let autoPushTimer = null;
     let pendingCloudSave = false;
 
@@ -2680,6 +2686,12 @@
     }
 
     function saveData() {
+      if (sandboxMode) {
+        try { sessionStorage.setItem('mtgLeagueSandbox', JSON.stringify(data)); } catch (_) {}
+        setFooterSyncMessage('🧪 Test Mode — saved in tab only (live data untouched)');
+        return;
+      }
+
       try {
         localStorage.setItem('mtgLeague', JSON.stringify(data));
       } catch (e) {
@@ -8280,6 +8292,32 @@ function renderPodsHtml(pods, isAdminPreview = false) {
       const tip = document.getElementById('cardHoverTooltip');
       if (tip) tip.classList.add('hidden');
     }
+    function getDefaultFullRulesText() {
+      return [
+        "1. Commander Ban list to be followed. If not followed, will result in forfeit of points and game. (https://mtgcommander.net)",
+        "   a) Exception: Gold Bordered cards are allowed to be played ONLY if sleeved.",
+        "2. To be played every Wednesday evening, at 7:00pm (10 minute grace period allowed or prior arrangements).",
+        "3. Points divided into categories as follows:",
+        "   - Mono: Can only be awarded ONCE per game.",
+        "   - Poly: Can be awarded MULTIPLE times per game (exceptions apply).",
+        "   - Challenge: New rule added each season; awarded once per season unless noted. Conditions check board state ONLY when the stack is clear and active player has priority (*).",
+        "   - Deduction: Used to deter unfair play; subtracts from current point total.",
+        "   - Promo: Awarded to players who purchase product(s) during the season (once per season).",
+        "4. Scooping / quitting during a game is only allowed at sorcery speed, exceptions apply:",
+        "   a) When a game state is obvious to most players that a certain player will lose or win.",
+        "   b) When an emergency forces a player to leave.",
+        "   c) When a player forfeits outside exceptions: forfeiting player loses all points accrued during the game; triggers on the stack resolve appropriately except those put on stack by the forfeiting player.",
+        "5. Only 1 game will be scored, all others are for fun.",
+        "6. Card proxies are allowed ONLY if you OWN the physical card itself and can produce proof. Unowned proxies or illegal cards result in elimination from the game and forfeiture of all points accrued during that game.",
+        "7. Winner is the person with highest total points through all 6 weeks. Only persons in attendance at the end of all games on Week 6 with a minimum of 3 weeks participation are eligible for prizes.",
+        "8. Games require a minimum of 3 people to participate.",
+        "9. Cheating in any way, shape, or form will result in penalization:",
+        "   a) 1st offense: Verbal warning; suspect card(s) replaced with a basic land of the appropriate type.",
+        "   b) 2nd offense: Forfeiture of points accrued through the night & immediate elimination from current game.",
+        "   c) 3rd offense: Immediate forfeiture of all season points & banned from league for remainder of season.",
+        "   d) Multiple infractions across season(s): Banned from league for remainder of calendar year or further as deemed appropriate by Commander Council."
+      ].join("\n\n");
+    }
 
     function renderRules() {
       const viewer = document.getElementById('fullRulesViewer');
@@ -8294,70 +8332,24 @@ function renderPodsHtml(pods, isAdminPreview = false) {
         'Lutri, the Spellchaser (Banned as Companion)', 'Mana Crypt', 'Mox Emerald',
         'Mox Jet', 'Mox Pearl', 'Mox Ruby', 'Mox Sapphire', 'Nadu, Winged Wisdom',
         'Paradox Engine', 'Primeval Titan', 'Prophet of Kruphix', 'Recurring Nightmare',
-        'Rofellos, Llanowar Emissary', 'Shahrazad', 'Sundering Titan', 
+        'Rofellos, Llanowar Emissary', 'Shahrazad', 'Sundering Titan',
         'Time Vault', 'Time Walk', 'Tinker', 'Tolarian Academy', 'Trade Secrets',
         'Upheaval', "Yawgmoth's Bargain"
       ];
 
+      const rulesBody = (data && data.fullRules) ? data.fullRules : getDefaultFullRulesText();
+
       viewer.innerHTML =
         '<div class="rules-doc-sheet">' +
-          '<h2>Commander League</h2>' +
+          '<h2>' + esc((data && data.leagueTitle) || 'Commander League') + '</h2>' +
           '<div class="rules-ver">(v1.26)</div>' +
-          '<ol>' +
-            '<li>Commander Ban list to be followed. If not followed, will result in forfeit of points and game.<br>' +
-              '(<a href="https://mtgcommander.net" target="_blank" rel="noopener">https://mtgcommander.net</a>)' +
-              '<div style="margin-left:1.5rem;margin-top:0.25rem">a) Exception: Gold Bordered cards are allowed to be played <strong><u>only</u></strong> if sleeved.</div>' +
-            '</li>' +
-            '<li>To be played every Wednesday evening, at 7:00pm, from <em>(10 minute grace period allowed or prior arrangements)</em></li>' +
-            '<li>Points divided into categories as followed:' +
-              '<div style="margin-left:1.25rem;margin-top:0.35rem">' +
-                '<div style="margin-bottom:0.35rem"><strong>Mono</strong> – Can only be awarded <strong>ONCE</strong> per game.</div>' +
-                '<div style="margin-bottom:0.35rem"><strong style="color:#548235">Poly</strong> – Can be awarded <strong>MULTIPLE</strong> times per game. Exceptions apply.</div>' +
-                '<div style="margin-bottom:0.35rem"><strong style="color:#0070c0">Challenge</strong> – New rule added each season, may vary per amount. Can only be awarded once per season unless otherwise noted.' +
-                  '<div style="margin-left:1.25rem;margin-top:0.2rem">-Any conditions that check for board state <strong>ONLY</strong> trigger when the stack is clear and the active player has priority. <em>(*have a star next to them.)</em></div>' +
-                '</div>' +
-                '<div style="margin-bottom:0.35rem"><strong style="color:#c00000">Deduction</strong> – Used to deter unfair play; subtracts from current point total.</div>' +
-                '<div><strong style="color:#7030a0">Promo</strong> -- Awarded to players who purchase product(s) during the season. Can only be awarded once per season.</div>' +
-              '</div>' +
-            '</li>' +
-            '<li>“Scooping” or quitting during a game is only allowed at sorcery speed, exceptions apply:' +
-              '<div style="margin-left:1.5rem;margin-top:0.25rem">' +
-                '<div>a. When a game state is obvious to most players that a certain player will lose or win the game</div>' +
-                '<div>b. When an emergency takes place during a game and forces a player to leave</div>' +
-                '<div>c. When a person forfeits during a game, when exceptions do not apply:' +
-                  '<div style="margin-left:1.5rem">' +
-                    '<div>i. Forfeiting player will lose all points accrued through the game</div>' +
-                    '<div>ii. All triggers put on the stack will resolve in appropriation, except for triggers put on stack by forfeiting player</div>' +
-                  '</div>' +
-                '</div>' +
-              '</div>' +
-            '</li>' +
-            '<li><strong><u>Only 1 game will be scored, all others are for fun.</u></strong></li>' +
-            '<li>Card proxies are allowed <strong>ONLY</strong> if you <strong>OWN</strong> the physical card itself, and can produce proof of said card. Any proxies found not owned will determine an illegal deck and thus unable to compete.' +
-              '<div style="margin-left:1.5rem;margin-top:0.25rem">a. If a deck is determined illegal through means of unowned proxy, illegal card in deck, or other means: <strong><u>said player will be eliminated from the game and forfeit all points accrued during game.</u></strong></div>' +
-            '</li>' +
-            '<li>Winner is person with highest total points through all 6 weeks, and will be awarded the appropriate prize(s) at the end of all 6 weeks.' +
-              '<div style="margin-left:1.5rem;margin-top:0.25rem">' +
-                '<div>a. Only persons in attendance at the end of all games on week 6 shall receive prizes.</div>' +
-                '<div>b. Minimum of 3 weeks participation grants eligibility for prizes.</div>' +
-              '</div>' +
-            '</li>' +
-            '<li>Games require a minimum of 3 people to participate.</li>' +
-            '<li>Cheating in any way shape or form will result in penalization as follows:' +
-              '<div style="margin-left:1.5rem;margin-top:0.25rem">' +
-                '<div>a. First offense results in a verbal warning, if cards are in suspect of cheating they shall be replaced with a basic land of the appropriate type.</div>' +
-                '<div>b. Second offense results in forfeiture of points accrued through the night and immediate elimination from the current game.</div>' +
-                '<div>c. Third offense will be immediate forfeiture of all points accrued through the season and banning from the league for the remainder of season.</div>' +
-                '<div>d. Persons who commit multiple infractions through a season(s) will be banned from league for remainder of calendar year or further as deemed appropriate by Commander Council.</div>' +
-              '</div>' +
-            '</li>' +
-          '</ol>' +
+          '<div style="white-space:pre-wrap;line-height:1.6">' + esc(rulesBody) + '</div>' +
           '<hr style="margin:1.5rem 0;border:none;border-top:1.5px solid #ccc">' +
           '<h3 style="color:#c00000;margin-bottom:0.5rem">🚫 Official Commander Banned List</h3>' +
           '<ul style="margin-left:1.3rem;margin-bottom:0.85rem">' +
-            '<li><a href="https://wizards.com." target="_blank" rel="noopener">All cards that refer to the ante mechanic</a></li>' +
-            '<li><a href="https://wizards.com" target="_blank" rel="noopener">All cards that Wizards has removed from constructed formats</a></li>' +
-            '<li><a href="https://wizards.com" target="_blank" rel="noopener">All cards with the Conspiracy card type</a></li>' +
+            '<li><a href="https://mtgcommander.net" target="_blank" rel="noopener">All cards that refer to the ante mechanic</a></li>' +
+            '<li><a href="https://mtgcommander.net" target="_blank" rel="noopener">All cards that Wizards has removed from constructed formats</a></li>' +
+            '<li><a href="https://mtgcommander.net" target="_blank" rel="noopener">All cards with the Conspiracy card type</a></li>' +
           '</ul>' +
           '<div id="bannedCardsPillWrap"></div>' +
         '</div>';
@@ -8381,6 +8373,7 @@ function renderPodsHtml(pods, isAdminPreview = false) {
         });
       }
     }
+
    
  function saveFullRules() {
    if (!adminUnlocked) return;
