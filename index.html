@@ -7307,6 +7307,8 @@ function renderPodsHtml(pods, isAdminPreview = false) {
          }
          currentDeckUser = key;
          promptFirstTimePinChange(key);
+		 autoUnlockCouncilPanelsForUser(existing.displayName);
+
        } else {
          msgEl.textContent = 'No account found for "' + rawName + '". Ask a Commander Council member (President, VP, or Treasurer) to create your profile (default PIN: 0000).';
          return;
@@ -7317,12 +7319,27 @@ function renderPodsHtml(pods, isAdminPreview = false) {
      }
 
 
+    function logoutDeckProfile() {
+      currentDeckUser = null;
+      adminUnlocked = false;
+      treasuryUnlocked = false;
+      vpUnlocked = false;
 
-	function logoutDeckProfile() {
-	   currentDeckUser = null;
-	   try { localStorage.removeItem('mtgLeagueSavedUser'); localStorage.removeItem('mtgLeagueGuestMode'); } catch (_) {}
-	   renderDecks();
-	 }
+      try {
+        localStorage.removeItem('mtgLeagueSavedUser');
+        localStorage.removeItem('mtgLeagueGuestMode');
+        sessionStorage.removeItem('mtgAdminUnlocked');
+        sessionStorage.removeItem('mtgTreasuryUnlocked');
+        sessionStorage.removeItem('mtgVpUnlocked');
+      } catch (_) {}
+
+      syncOfficerGate('adminGate', 'adminPanel', false);
+      syncOfficerGate('treasuryGate', 'treasuryPanel', false);
+      syncOfficerGate('vpGate', 'vpPanel', false);
+      renderCouncilThemeDrafts();
+      renderAll();
+    }
+
 
 	 async function previewDecklistAnalysis() {
       const raw = document.getElementById('newDeckListText').value || '';
@@ -7845,6 +7862,8 @@ function renderPodsHtml(pods, isAdminPreview = false) {
 
 	  promptFirstTimePinChange(key);
       const displayName = data.playerProfiles[key].displayName;
+	  autoUnlockCouncilPanelsForUser(displayName);
+
       let checkRes = null;
 
       if (alsoCheckIn) {
@@ -7897,6 +7916,8 @@ function renderPodsHtml(pods, isAdminPreview = false) {
 
       if (savedUser && data.playerProfiles && data.playerProfiles[savedUser]) {
         currentDeckUser = savedUser;
+		autoUnlockCouncilPanelsForUser(data.playerProfiles[savedUser].displayName);
+
         hideWelcomeGate();
       } else if (guestMode === '1') {
         hideWelcomeGate();
@@ -9422,6 +9443,29 @@ function renderPodsHtml(pods, isAdminPreview = false) {
    }
    return roles;
  }
+ function autoUnlockCouncilPanelsForUser(displayName) {
+      const roles = getPlayerCouncilRoles(displayName);
+      if (!roles.length) return;
+
+      roles.forEach(function(r) {
+        if (r.key === 'president') {
+          adminUnlocked = true;
+          try { sessionStorage.setItem('mtgAdminUnlocked', '1'); } catch (_) {}
+          syncOfficerGate('adminGate', 'adminPanel', true);
+          renderAdmin();
+        } else if (r.key === 'treasurer') {
+          treasuryUnlocked = true;
+          try { sessionStorage.setItem('mtgTreasuryUnlocked', '1'); } catch (_) {}
+          syncOfficerGate('treasuryGate', 'treasuryPanel', true);
+          renderTreasury();
+        } else if (r.key === 'community') {
+          vpUnlocked = true;
+          try { sessionStorage.setItem('mtgVpUnlocked', '1'); } catch (_) {}
+          syncOfficerGate('vpGate', 'vpPanel', true);
+          renderVp();
+        }
+      });
+    }
 
  function renderCommanderCouncil() {
    const grid = document.getElementById('homeCouncilGrid');
@@ -9534,6 +9578,7 @@ function renderPodsHtml(pods, isAdminPreview = false) {
  }
 
  function saveCommanderCouncil() {
+   if (currentDeckUser && data.playerProfiles[currentDeckUser]) autoUnlockCouncilPanelsForUser(data.playerProfiles[currentDeckUser].displayName)
    if (!adminUnlocked) return;
    if (!data.council) data.council = {};
    data.council.president = (document.getElementById('adminCouncilPresident').value || '').trim();
