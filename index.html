@@ -1459,38 +1459,7 @@
    
 
     
-    <section id="board" class="section">
-      <h1>Message Board</h1>
-      <p class="muted">Ask questions, coordinate pods, or leave notes for the league. Posts sync for everyone when cloud is on.</p>
-      <div class="card">
-        <h2>Post a message</h2>
-        <div class="form-group">
-          <label>Your name</label>
-          <input type="text" id="boardAuthor" placeholder="Name" maxlength="40">
-        </div>
-        <div class="form-group">
-          <label>Message</label>
-          <textarea id="boardBody" placeholder="Ask a question or leave a note…" maxlength="1000"></textarea>
-		<div class="form-group">
-		  <label style="display:flex;align-items:center;gap:0.5rem;color:var(--text);cursor:pointer">
-		    <input type="checkbox" id="boardPrivateToVp" style="width:auto">
-		    🛡️ Send as Private Message to VP of Community only (hidden from public Message Board)
-		  </label>
-		</div>
-
-        </div>
-        <button class="btn btn-primary" onclick="postBoardMessage()">Post</button>
-        <p class="muted mt-1" id="boardMsg"></p>
-      </div>
-      <div class="card">
-        <h2>Recent posts</h2>
-        <div id="boardList"></div>
-      </div>
-    </section>
-
-    
-   
-    <!-- PLAYER PROFILE PAGE (SIBLING SECTION, NOT INSIDE HOME) -->
+     <!-- PLAYER PROFILE PAGE (SIBLING SECTION, NOT INSIDE HOME) -->
     <section id="profile" class="section">
       <div class="card" style="border-color:var(--accent)">
         <div class="flex" style="justify-content:space-between;margin-bottom:0.75rem">
@@ -1505,26 +1474,29 @@
         </div>
         <div id="profileColorPickerBar" class="flex" style="background:var(--surface2);border:1px solid var(--border);border-radius:8px;padding:0.65rem 0.85rem;margin-bottom:1rem"></div>
         <div id="profileInfractionsContainer"></div>
-          <!-- (rest of Home cards stay here down to Home's closing </section>) -->        
-   
-      <div class="card hidden" id="myPersonalStatsCard" style="border-color:var(--accent);background:linear-gradient(135deg, #221e14, #1a1a24)">
-        <div class="flex" style="justify-content:space-between;margin-bottom:0.5rem">
-          <h2 style="margin:0;color:var(--accent)" id="myStatsHeading">👤 My Season Stats</h2>
-          <span class="badge" id="myStatsRankBadge">Rank #—</span>
-        </div>
-        <div id="myStatsBody"></div>
-		<div style="margin-top:0.85rem;padding-top:0.75rem;border-top:1px solid var(--border)">
-          <div class="flex" style="justify-content:space-between;gap:0.5rem">
-            <label for="homeSelectTonightDeck" style="margin:0;color:var(--text);font-weight:600">🃏 Deck I'm Piloting Tonight (Own or Borrowed):</label>
-            <select id="homeSelectTonightDeck" onchange="selectTonightPilotedDeck(this.value)" style="max-width:340px;padding:0.4rem 0.6rem"></select>
+
+        <div class="card" id="myPersonalStatsCard" style="border-color:var(--accent);background:linear-gradient(135deg, #221e14, #1a1a24);margin-bottom:0">
+          <div class="flex" style="justify-content:space-between;margin-bottom:0.5rem">
+            <h2 style="margin:0;color:var(--accent)" id="myStatsHeading">👤 My Season Stats</h2>
+            <span class="badge" id="myStatsRankBadge">Rank #—</span>
           </div>
-          <div id="homeMyDeckOddsBox" class="mt-1"></div>
+          <div id="myStatsBody"></div>
+          <div style="margin-top:0.85rem;padding-top:0.75rem;border-top:1px solid var(--border)">
+            <div class="flex" style="justify-content:space-between;gap:0.5rem">
+              <label for="homeSelectTonightDeck" style="margin:0;color:var(--text);font-weight:600">🃏 Deck I'm Piloting Tonight (Own or Borrowed):</label>
+              <select id="homeSelectTonightDeck" onchange="selectTonightPilotedDeck(this.value)" style="max-width:340px;padding:0.4rem 0.6rem"></select>
+            </div>
+            <div id="homeMyDeckOddsBox" class="mt-1"></div>
+          </div>
         </div>
+      </div>
+
       <div class="card">
         <h2 style="margin-top:0">🃏 My Registered Decks</h2>
         <div id="profileDecksGrid" class="deck-grid mt-1"></div>
       </div>
     </section>
+
     
     <section id="vote" class="section">
       <h1>Vote for Next Season Theme</h1>
