@@ -7298,7 +7298,7 @@ function renderPodsHtml(pods, isAdminPreview = false) {
 	   if (!data.playerProfiles) data.playerProfiles = {};
 	   const key = rawName.toLowerCase();
 	   const existing = data.playerProfiles[key];
-	   if (existing) {
+	   	   if (existing) {
          if (existing.pin !== pin) {
            msgEl.textContent = 'Incorrect PIN for ' + existing.displayName + '.';
            return;
@@ -7306,9 +7306,14 @@ function renderPodsHtml(pods, isAdminPreview = false) {
          currentDeckUser = key;
          promptFirstTimePinChange(key);
        } else {
-         msgEl.textContent = 'No account found for "' + rawName + '".  Ask a Commander Council member (President, VP, or Treasurer) to create your profile (default PIN: 0000).';
+         msgEl.textContent = 'No account found for "' + rawName + '". Ask a Commander Council member (President, VP, or Treasurer) to create your profile (default PIN: 0000).';
          return;
        }
+       msgEl.textContent = '';
+       document.getElementById('deckLoginPin').value = '';
+       renderDecks();
+     }
+
 
 
 	function logoutDeckProfile() {
