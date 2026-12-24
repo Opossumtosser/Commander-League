@@ -1440,7 +1440,35 @@
       </div>
     </section>
 
-   
+       <!-- MESSAGE BOARD -->
+    <section id="board" class="section">
+      <h1>Message Board</h1>
+      <p class="muted">Ask questions, coordinate pods, or leave notes for the league. Posts sync for everyone when cloud is on.</p>
+      <div class="card">
+        <h2>Post a message</h2>
+        <div class="form-group">
+          <label>Your name</label>
+          <input type="text" id="boardAuthor" placeholder="Name" maxlength="40">
+        </div>
+        <div class="form-group">
+          <label>Message</label>
+          <textarea id="boardBody" placeholder="Ask a question or leave a note…" maxlength="1000"></textarea>
+          <div class="form-group mt-1">
+            <label style="display:flex;align-items:center;gap:0.5rem;color:var(--text);cursor:pointer">
+              <input type="checkbox" id="boardPrivateToVp" style="width:auto">
+              🛡️ Send as Private Message to VP of Community only (hidden from public Message Board)
+            </label>
+          </div>
+        </div>
+        <button class="btn btn-primary" onclick="postBoardMessage()">Post</button>
+        <p class="muted mt-1" id="boardMsg"></p>
+      </div>
+      <div class="card">
+        <h2>Recent posts</h2>
+        <div id="boardList"></div>
+      </div>
+    </section>
+
 
     
      <!-- PLAYER PROFILE PAGE (SIBLING SECTION, NOT INSIDE HOME) -->
