@@ -816,21 +816,7 @@
         </div>
         <div id="homeCouncilGrid" class="deck-grid"></div>
       </div>
-      <!-- (rest of Home cards stay here down to Home's closing </section>) -->        
-   
-      <div class="card hidden" id="myPersonalStatsCard" style="border-color:var(--accent);background:linear-gradient(135deg, #221e14, #1a1a24)">
-        <div class="flex" style="justify-content:space-between;margin-bottom:0.5rem">
-          <h2 style="margin:0;color:var(--accent)" id="myStatsHeading">👤 My Season Stats</h2>
-          <span class="badge" id="myStatsRankBadge">Rank #—</span>
-        </div>
-        <div id="myStatsBody"></div>
-		<div style="margin-top:0.85rem;padding-top:0.75rem;border-top:1px solid var(--border)">
-          <div class="flex" style="justify-content:space-between;gap:0.5rem">
-            <label for="homeSelectTonightDeck" style="margin:0;color:var(--text);font-weight:600">🃏 Deck I'm Piloting Tonight (Own or Borrowed):</label>
-            <select id="homeSelectTonightDeck" onchange="selectTonightPilotedDeck(this.value)" style="max-width:340px;padding:0.4rem 0.6rem"></select>
-          </div>
-          <div id="homeMyDeckOddsBox" class="mt-1"></div>
-        </div>
+    
 
       </div>
 
@@ -1519,8 +1505,21 @@
         </div>
         <div id="profileColorPickerBar" class="flex" style="background:var(--surface2);border:1px solid var(--border);border-radius:8px;padding:0.65rem 0.85rem;margin-bottom:1rem"></div>
         <div id="profileInfractionsContainer"></div>
-        <div id="profileStatsContainer"></div>
-      </div>
+          <!-- (rest of Home cards stay here down to Home's closing </section>) -->        
+   
+      <div class="card hidden" id="myPersonalStatsCard" style="border-color:var(--accent);background:linear-gradient(135deg, #221e14, #1a1a24)">
+        <div class="flex" style="justify-content:space-between;margin-bottom:0.5rem">
+          <h2 style="margin:0;color:var(--accent)" id="myStatsHeading">👤 My Season Stats</h2>
+          <span class="badge" id="myStatsRankBadge">Rank #—</span>
+        </div>
+        <div id="myStatsBody"></div>
+		<div style="margin-top:0.85rem;padding-top:0.75rem;border-top:1px solid var(--border)">
+          <div class="flex" style="justify-content:space-between;gap:0.5rem">
+            <label for="homeSelectTonightDeck" style="margin:0;color:var(--text);font-weight:600">🃏 Deck I'm Piloting Tonight (Own or Borrowed):</label>
+            <select id="homeSelectTonightDeck" onchange="selectTonightPilotedDeck(this.value)" style="max-width:340px;padding:0.4rem 0.6rem"></select>
+          </div>
+          <div id="homeMyDeckOddsBox" class="mt-1"></div>
+        </div>
       <div class="card">
         <h2 style="margin-top:0">🃏 My Registered Decks</h2>
         <div id="profileDecksGrid" class="deck-grid mt-1"></div>
@@ -3914,15 +3913,17 @@ function renderPodsHtml(pods, isAdminPreview = false) {
     function renderPlayerProfilePage() {
       const titleEl = document.getElementById('profilePageTitle');
       const pickerEl = document.getElementById('profileColorPickerBar');
-      const statsEl = document.getElementById('profileStatsContainer');
+      
       const decksEl = document.getElementById('profileDecksGrid');
-      if (!pickerEl || !statsEl || !decksEl) return;
+      if (!pickerEl || !decksEl) return;
 
       if (!currentDeckUser || !data.playerProfiles || !data.playerProfiles[currentDeckUser]) {
         if (titleEl) titleEl.textContent = '👤 Player Profile (Guest)';
         pickerEl.innerHTML = '<span class="muted">Sign in to customize your Standings name badge color and view your personal stats.</span> ' +
           '<button class="btn btn-sm btn-primary" onclick="openWelcomeGate()">Sign In</button>';
-        statsEl.innerHTML = '';
+       const statsCard = document.getElementById('myPersonalStatsCard');
+       if (statsCard) statsCard.classList.add('hidden');
+
         decksEl.innerHTML = '<p class="muted">Sign in to view your registered decks.</p>';
         return;
       }
@@ -3953,8 +3954,7 @@ function renderPodsHtml(pods, isAdminPreview = false) {
       // Reuse your personal stats body inside the Profile page too
       renderMyPersonalStats();
 	  renderProfileInfractions(prof.displayName);
-      const homeStatsBody = document.getElementById('myStatsBody');
-      statsEl.innerHTML = homeStatsBody ? homeStatsBody.innerHTML : '';
+      
 
       decksEl.innerHTML = '';
       if (prof.decks && prof.decks.length) {
@@ -4256,7 +4256,7 @@ function renderPodsHtml(pods, isAdminPreview = false) {
     function renderHome() {
 	  renderVpNightChallenge();
 	  renderHomeVoteReminder();
-	  renderMyPersonalStats();	
+	 
 	  const postNote = isWeekPostponed(data.week) ? ' (Postponed)' : '';
       document.getElementById('homeWeek').textContent = `Week ${data.week}${postNote}`;
       document.getElementById('homeSeason').textContent = data.season;
