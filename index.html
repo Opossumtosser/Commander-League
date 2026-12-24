@@ -738,6 +738,7 @@
   </div>
 
     <main class="container">
+      
     <!-- HOME -->
     <section id="home" class="section active">
       <div class="week-banner">
@@ -759,8 +760,6 @@
 
       <div class="card checkin-rainbow-glow">
         <h2>✋ League Night Check-In</h2>
-
-        
         <p class="muted" id="checkinSubtitle">Check in for tonight's games so you're included in the table randomizer and attendance chart.</p>
         <div class="flex mt-1">
           <input type="text" id="checkinNameInput" list="knownPlayersList" placeholder="Enter or select your name" maxlength="40" style="max-width:250px">
@@ -769,7 +768,7 @@
         </div>
         <p class="muted mt-1" id="checkinMsg"></p>
         <div id="checkedInList" class="flex mt-1"></div>
-	    <div style="margin-top:0.85rem;padding-top:0.75rem;border-top:1px solid var(--border);display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:0.5rem">
+        <div style="margin-top:0.85rem;padding-top:0.75rem;border-top:1px solid var(--border);display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:0.5rem">
           <span class="muted" style="font-size:0.84rem" id="homeReminderScheduleLabel">⏰ Weekly reminder: Wednesdays at 7:00 PM</span>
           <div class="flex" style="gap:0.4rem">
             <select id="playerReminderLeadSelect" aria-label="Choose reminder alert time" style="width:auto;padding:0.32rem 0.55rem;font-size:0.82rem">
@@ -783,16 +782,17 @@
             <button type="button" class="btn btn-sm" style="border-color:var(--accent);color:var(--accent)" onclick="downloadLeagueCalendarReminder()">📅 Add Phone Reminder</button>
           </div>
         </div>
-    <div class="card">
+      </div>
+
+      <div class="card">
         <div class="flex" style="justify-content:space-between;margin-bottom:0.5rem">
-          <h2 style="margin:0">📄Current Theme</h2>
-          <button class="btn btn-sm" onclick="showSection('docs')">All Documents →</button>
+          <h2 style="margin:0">📄 Current Theme</h2>
+          <button class="btn btn-sm" onclick="showSection('vote')">Theme Docs &amp; Voting →</button>
         </div>
         <div id="homeDocs" class="doc-gallery"></div>
       </div>
-    </section>
-      </div>
-       <!-- DAILY MTG RULES & INTERACTIONS CARD -->
+
+      <!-- DAILY MTG RULES & INTERACTIONS CARD -->
       <div class="card" style="border-color:#5b9fd4;background:linear-gradient(135deg, #141c28, #1a1a24)">
         <div class="flex" style="justify-content:space-between;margin-bottom:0.4rem">
           <h2 style="margin:0;color:#7ec2f7">📖 Rule &amp; Interaction of the Day</h2>
@@ -800,7 +800,8 @@
         </div>
         <div id="homeDailyRuleBox"></div>
       </div>
-		<!-- TONIGHT'S VP CHALLENGE BANNER -->
+
+      <!-- TONIGHT'S VP CHALLENGE BANNER -->
       <div id="homeNightChallengeBanner" class="card hidden" style="border-color:#5b9fd4;background:linear-gradient(135deg, #132030, #1a1a24)">
         <div class="flex" style="justify-content:space-between;margin-bottom:0.35rem">
           <h2 style="margin:0;color:#7ec2f7" id="homeNightChalTitle">🛡️ Tonight's Bonus Challenge</h2>
@@ -809,6 +810,7 @@
         <div id="homeNightChalDesc" style="font-size:0.92rem;line-height:1.5"></div>
         <div id="homeNightChalWinners" class="flex mt-1"></div>
       </div>
+
       <div class="card" id="homeCouncilCard">
         <div class="flex" style="justify-content:space-between;margin-bottom:0.5rem">
           <h2 style="margin:0">🏛️ Commander Council</h2>
@@ -816,15 +818,7 @@
         </div>
         <div id="homeCouncilGrid" class="deck-grid"></div>
       </div>
-    
 
-      </div>
-
-     
-     
-	  
-
-      
       <div class="card" id="homeTablesCard">
         <div class="flex" style="justify-content:space-between;margin-bottom:0.5rem">
           <h2 style="margin:0">🎲 Tonight's Tables</h2>
@@ -833,7 +827,6 @@
         <div id="homeTablesGrid" class="tables-grid"></div>
       </div>
 
-      
       <div class="card">
         <div class="flex" style="justify-content:space-between;margin-bottom:0.5rem">
           <h2 style="margin:0">🏆 Points Leaders</h2>
@@ -841,14 +834,7 @@
         </div>
         <div id="homeLeaders"></div>
       </div>
-      
-     
 
-      
-         
-
-
-      
       <div class="card">
         <div class="flex" style="justify-content:space-between;margin-bottom:0.5rem">
           <h2 style="margin:0">💬 Recent Messages</h2>
@@ -856,12 +842,10 @@
         </div>
         <div id="homeBoard"></div>
       </div>
+    </section>
 
-     
-  
-
-   
     <section id="standings" class="section">
+
       <h1>League Standings</h1>
       <p class="muted" id="standingsMeta"></p>
       <div class="card" style="overflow-x:auto">
