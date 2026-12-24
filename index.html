@@ -3426,6 +3426,8 @@
 
 function renderPodsHtml(pods, isAdminPreview = false) {
   const maxTableOptions = Math.max(pods.length, 6);
+  const allDecks = getAllLeagueDecksCatalog();
+  const nc = data.vp && data.vp.nightChallenge;
 
   let myNormName = '';
   if (!isAdminPreview && currentDeckUser && data.playerProfiles && data.playerProfiles[currentDeckUser]) {
@@ -3456,6 +3458,21 @@ function renderPodsHtml(pods, isAdminPreview = false) {
         '</div>';
     }
 
+    let podChalHtml = '';
+    if (nc && nc.active && (nc.title || nc.description)) {
+      const awardedSet = new Set((nc.awardedTo || []).map(function(n) { return n.toLowerCase(); }));
+      const podWinners = pod.players.filter(function(pl) { return awardedSet.has((pl || '').trim().toLowerCase()); });
+      podChalHtml =
+        '<div style="background:rgba(91,159,212,0.14);border:1px solid #5b9fd4;border-radius:6px;padding:0.4rem 0.6rem;margin-bottom:0.55rem;font-size:0.78rem">' +
+          '<div style="display:flex;justify-content:space-between;align-items:center;gap:0.35rem">' +
+            '<strong style="color:#7ec2f7">🛡️ ' + esc(nc.title || "Tonight's Challenge") + '</strong>' +
+            '<span class="badge" style="color:#7ec2f7;border-color:#5b9fd4">+' + (nc.points || 0) + ' pts</span>' +
+          '</div>' +
+          (nc.description ? '<div class="muted" style="font-size:0.74rem;margin-top:0.15rem">' + esc(nc.description) + '</div>' : '') +
+          (podWinners.length ? '<div style="color:#6cd484;font-size:0.73rem;font-weight:700;margin-top:0.2rem">✓ Completed: ' + podWinners.map(esc).join(', ') + '</div>' : '') +
+        '</div>';
+    }
+
     const seatsHtml = pod.players.map(function(player, seatIdx) {
       const savedEntry = (existingSheet && existingSheet.status === 'submitted' && Array.isArray(existingSheet.players))
         ? existingSheet.players[seatIdx]
@@ -3472,6 +3489,26 @@ function renderPodsHtml(pods, isAdminPreview = false) {
             esc(chosenDeck.deckTitle) + (chosenDeck.borrowedFrom ? ' (from ' + esc(chosenDeck.borrowedFrom) + ')' : '') +
           '</span>'
         : '';
+
+      let deckControlHtml = deckTag;
+      if (!isAdminPreview && (isMe || adminUnlocked) && !isFinished) {
+        const chosenUid = chosenDeck ? chosenDeck.uid : '';
+        const ownOpts = allDecks.filter(function(d) { return d.ownerKey === pKey; }).map(function(d) {
+          return '<option value="' + esc(d.uid) + '"' + (d.uid === chosenUid ? ' selected' : '') + '>' + esc(d.title) + '</option>';
+        }).join('');
+        const borrowOpts = allDecks.filter(function(d) { return d.ownerKey !== pKey; }).map(function(d) {
+          return '<option value="' + esc(d.uid) + '"' + (d.uid === chosenUid ? ' selected' : '') + '>Borrow: ' + esc(d.ownerName + ' - ' + d.title) + '</option>';
+        }).join('');
+
+        deckControlHtml =
+          '<select aria-label="Select deck for ' + esc(player) + '" ' +
+            'onchange="selectPodPlayerTonightDeck(\'' + esc(player).replace(/'/g, "\\'") + '\', this.value)" ' +
+            'style="width:auto;max-width:165px;padding:0.18rem 0.4rem;font-size:0.74rem;margin-left:0.35rem">' +
+            '<option value="">-- Pick Deck --</option>' +
+            (ownOpts ? '<optgroup label="My Decks">' + ownOpts + '</optgroup>' : '') +
+            (borrowOpts ? '<optgroup label="Borrow Deck">' + borrowOpts + '</optgroup>' : '') +
+          '</select>';
+      }
 
       let swapHtml = '';
       if (isAdminPreview && pods.length > 1) {
@@ -3491,7 +3528,7 @@ function renderPodsHtml(pods, isAdminPreview = false) {
       return (
         '<li' + (isMe ? ' class="my-seat"' : '') + '>' +
           '<span class="seat-num">' + (seatIdx + 1) + '</span>' +
-          '<span>' + esc(player) + (isMe ? ' (You)' : '') + deckTag + ptsTag + '</span>' +
+          '<span>' + esc(player) + (isMe ? ' (You)' : '') + deckControlHtml + ptsTag + '</span>' +
           swapHtml +
         '</li>'
       );
@@ -3521,12 +3558,14 @@ function renderPodsHtml(pods, isAdminPreview = false) {
           headerLeft +
           rightBadge +
         '</div>' +
+        podChalHtml +
         '<ol>' + seatsHtml + '</ol>' +
         podFooterHtml +
       '</div>'
     );
   }).join('');
 }
+
 
    
     function isPlayerPresentInWeek(playerName, w) {
@@ -8338,12 +8377,20 @@ function renderPodsHtml(pods, isAdminPreview = false) {
       ];
 
       const rulesBody = (data && data.fullRules) ? data.fullRules : getDefaultFullRulesText();
+      const rulesHtml = esc(rulesBody)
+        .replace(/^(\s*[-•]?\s*Mono\b)/gm, '<strong>$1</strong>')
+        .replace(/^(\s*[-•]?\s*Poly\b)/gm, '<strong style="color:#548235">$1</strong>')
+        .replace(/^(\s*[-•]?\s*Challenge\b)/gm, '<strong style="color:#0070c0">$1</strong>')
+        .replace(/^(\s*[-•]?\s*Deduction\b)/gm, '<strong style="color:#c00000">$1</strong>')
+        .replace(/^(\s*[-•]?\s*Promo\b)/gm, '<strong style="color:#7030a0">$1</strong>')
+        .replace(/\b(ONLY|ONCE|MULTIPLE|OWN)\b/g, '<strong><u>$1</u></strong>');
+
 
       viewer.innerHTML =
         '<div class="rules-doc-sheet">' +
           '<h2>' + esc((data && data.leagueTitle) || 'Commander League') + '</h2>' +
           '<div class="rules-ver">(v1.26)</div>' +
-          '<div style="white-space:pre-wrap;line-height:1.6">' + esc(rulesBody) + '</div>' +
+          '<div style="white-space:pre-wrap;line-height:1.6">' + rulesHtml + '</div>' +
           '<hr style="margin:1.5rem 0;border:none;border-top:1.5px solid #ccc">' +
           '<h3 style="color:#c00000;margin-bottom:0.5rem">🚫 Official Commander Banned List</h3>' +
           '<ul style="margin-left:1.3rem;margin-bottom:0.85rem">' +
@@ -9138,6 +9185,45 @@ function renderPodsHtml(pods, isAdminPreview = false) {
       if (!isBorrowed) {
         const prof = data.playerProfiles[currentDeckUser];
         (prof.decks || []).forEach(function(d) { d.active = (d.id === found.deckId); });
+      }
+
+      saveData();
+      renderAll();
+      if (adminUnlocked) renderAdmin();
+    }
+    function selectPodPlayerTonightDeck(playerName, uid) {
+      const pKey = (playerName || '').trim().toLowerCase();
+      if (!pKey) return;
+      if (!adminUnlocked && currentDeckUser !== pKey) {
+        return alert('Sign in as ' + playerName + ' (or unlock Admin) to select their deck.');
+      }
+      if (!data.tonightDecks) data.tonightDecks = {};
+
+      if (!uid) {
+        delete data.tonightDecks[pKey];
+        saveData();
+        renderAll();
+        return;
+      }
+
+      const catalog = getAllLeagueDecksCatalog();
+      const found = catalog.find(function(item) { return item.uid === uid; });
+      if (!found) return;
+
+      const isBorrowed = found.ownerKey !== pKey;
+      data.tonightDecks[pKey] = {
+        uid: found.uid,
+        deckId: found.deckId,
+        ownerKey: found.ownerKey,
+        ownerName: found.ownerName,
+        deckTitle: found.title,
+        commander: found.commander,
+        borrowedFrom: isBorrowed ? found.ownerName : null,
+        week: data.week
+      };
+
+      if (!isBorrowed && data.playerProfiles && data.playerProfiles[pKey]) {
+        (data.playerProfiles[pKey].decks || []).forEach(function(d) { d.active = (d.id === found.deckId); });
       }
 
       saveData();
