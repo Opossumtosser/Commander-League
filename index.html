@@ -1637,7 +1637,9 @@
             <input type="text" id="newPlayerName" placeholder="New player name" style="max-width:200px">
             <button class="btn btn-primary" onclick="addPlayer()">Add Player</button>
           </div>
-          <button class="btn mt-1" onclick="savePlayers()">Save All Players</button>
+          <button class="btn mt-1" onclick="savePlayers()">Save All Players</button>			
+		  <button type="button" class="btn mt-1" onclick="syncAllRosterLists(true)">🔄 Sync Roster &amp; Attendance Lists</button>
+
 		  <div style="margin-top:1.15rem;padding-top:1rem;border-top:1px solid var(--border)">
             <h3 style="margin-bottom:0.25rem;color:var(--accent)">⚡ Quick Bulk Roster &amp; Points Importer (Default PIN: 0000)</h3>
             <p class="muted" style="font-size:0.84rem;margin-bottom:0.6rem">
@@ -2563,6 +2565,7 @@
       (d.players || []).forEach(p => {
         ensureWeekly(p);
         if (p.challengeWeek === undefined) p.challengeWeek = null;
+	  syncAllRosterLists(false);	  
       });
     }
     function playerTotal(p) {
@@ -5336,6 +5339,67 @@ function renderPodsHtml(pods, isAdminPreview = false) {
       }
       html += `</select>`;
       return html;
+    }
+    function syncAllRosterLists(showAlert) {
+      if (!data) return;
+      if (!Array.isArray(data.players)) data.players = [];
+      if (!data.playerProfiles || typeof data.playerProfiles !== 'object') data.playerProfiles = {};
+
+      const masterMap = new Map();
+      const register = function(rawName) {
+        const clean = String(rawName || '').trim().slice(0, 40);
+        if (!clean) return;
+        const key = clean.toLowerCase();
+        if (!masterMap.has(key)) masterMap.set(key, clean);
+      };
+
+      // 1. Collect every name from Points Roster, Profiles, and Attendance
+      data.players.forEach(function(p) { register(p.name); });
+      Object.values(data.playerProfiles).forEach(function(prof) {
+        if (prof && prof.displayName) register(prof.displayName);
+      });
+      for (let w = 1; w <= NUM_WEEKS; w++) {
+        getWeekAttendance(w).forEach(register);
+      }
+
+      // 2. Ensure every player exists in data.players (Points & Standings)
+      const existingPlayerKeys = new Set(
+        data.players.map(function(p) { return (p.name || '').trim().toLowerCase(); })
+      );
+      masterMap.forEach(function(displayName, key) {
+        if (!existingPlayerKeys.has(key)) {
+          data.players.push({
+            name: displayName,
+            weeklyPoints: Array(NUM_WEEKS).fill(0),
+            weeklyWins: Array(NUM_WEEKS).fill(false),
+            challengeWeek: null,
+            promoPoint: false,
+            careerWins: 0
+          });
+        }
+        // 3. Ensure every player also has a Profile (default PIN 0000)
+        if (!data.playerProfiles[key]) {
+          data.playerProfiles[key] = {
+            displayName: displayName,
+            pin: '0000',
+            mustChangePin: true,
+            decks: [],
+            badges: []
+          };
+        }
+      });
+
+      // 4. Sort data.players alphabetically A-Z to match the Attendance Chart
+      data.players.sort(function(a, b) {
+        return String(a.name || '').localeCompare(String(b.name || ''));
+      });
+
+      if (showAlert) {
+        saveData();
+        renderAll();
+        if (adminUnlocked) renderAdmin();
+        alert('Synced ' + masterMap.size + ' players across Attendance, Points/Standings, and Profiles (sorted A–Z)!');
+      }
     }
 
     function renderAdmin() {
