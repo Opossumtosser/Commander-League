@@ -783,7 +783,14 @@
             <button type="button" class="btn btn-sm" style="border-color:var(--accent);color:var(--accent)" onclick="downloadLeagueCalendarReminder()">📅 Add Phone Reminder</button>
           </div>
         </div>
-
+    <div class="card">
+        <div class="flex" style="justify-content:space-between;margin-bottom:0.5rem">
+          <h2 style="margin:0">📄Current Theme</h2>
+          <button class="btn btn-sm" onclick="showSection('docs')">All Documents →</button>
+        </div>
+        <div id="homeDocs" class="doc-gallery"></div>
+      </div>
+    </section>
       </div>
        <!-- DAILY MTG RULES & INTERACTIONS CARD -->
       <div class="card" style="border-color:#5b9fd4;background:linear-gradient(135deg, #141c28, #1a1a24)">
@@ -865,14 +872,7 @@
       </div>
 
      
-      <div class="card">
-        <div class="flex" style="justify-content:space-between;margin-bottom:0.5rem">
-          <h2 style="margin:0">📄 League Documents</h2>
-          <button class="btn btn-sm" onclick="showSection('docs')">All Documents →</button>
-        </div>
-        <div id="homeDocs" class="doc-gallery"></div>
-      </div>
-    </section>
+  
 
    
     <section id="standings" class="section">
@@ -3724,9 +3724,11 @@ function renderPodsHtml(pods, isAdminPreview = false) {
         const roles = getPlayerCouncilRoles(displayName);
         heading.innerHTML = '👤 ' + esc(displayName) + '\'s Season Stats' +
           roles.map(function(r) {
-            return ' <span class="badge" style="background:rgba(201,162,39,0.2);border-color:var(--accent);color:var(--accent);vertical-align:middle">' + esc(r.full) + '</span>';
+            const c = getCouncilRolePalette(r.key);
+            return ' <span class="badge" style="background:' + c.bg + ';border-color:' + c.border + ';color:' + c.text + ';vertical-align:middle">' + esc(r.full) + '</span>';
           }).join('');
       }
+
 
       const seasonBudgetStr = formatMoney(data.treasury ? data.treasury.seasonBudget : 0);
       const mySpendObj = (data.treasury && data.treasury.playerSpend) ? data.treasury.playerSpend[normName] : null;
@@ -8214,24 +8216,38 @@ function renderPodsHtml(pods, isAdminPreview = false) {
 		printWin.document.close();
 		printWin.focus();
 		}
-    function updateHeaderAccountUi() {
+       
+	function updateHeaderAccountUi() {
       const btn = document.getElementById('headerAccountBtn');
       const profNav = document.getElementById('navProfileBtn');
       if (!btn) return;
       if (currentDeckUser && data.playerProfiles && data.playerProfiles[currentDeckUser]) {
         const dName = data.playerProfiles[currentDeckUser].displayName;
         const roles = getPlayerCouncilRoles(dName);
-        btn.textContent = roles.length
-          ? '👤 ' + dName + ' (' + roles.at(0).short + ')'
-          : '👤 ' + dName;
+        if (roles.length) {
+          const pal = getCouncilRolePalette(roles.at(0).key);
+          btn.textContent = '👤 ' + dName + ' (' + roles.at(0).short + ')';
+          btn.style.borderColor = pal.border;
+          btn.style.color = pal.text;
+          btn.style.background = pal.bg;
+        } else {
+          btn.textContent = '👤 ' + dName;
+          btn.style.borderColor = 'var(--accent)';
+          btn.style.color = 'var(--accent)';
+          btn.style.background = '';
+        }
         btn.onclick = function() { showSection('profile'); };
         if (profNav) profNav.classList.remove('hidden');
       } else {
         btn.textContent = 'Sign In';
+        btn.style.borderColor = 'var(--accent)';
+        btn.style.color = 'var(--accent)';
+        btn.style.background = '';
         btn.onclick = function() { openWelcomeGate(); };
         if (profNav) profNav.classList.add('hidden');
       }
     }
+
 
 
 
@@ -9507,6 +9523,15 @@ function renderPodsHtml(pods, isAdminPreview = false) {
    }
    return roles;
  }
+ function getCouncilRolePalette(roleKey) {
+    const palettes = {
+      president: { bg: 'rgba(201,162,39,0.22)', border: '#c9a227', text: '#e8c34a', cardBg: 'linear-gradient(135deg, rgba(201,162,39,0.12), var(--surface2))' },
+      treasurer: { bg: 'rgba(74,222,128,0.20)', border: '#4ade80', text: '#6cd484', cardBg: 'linear-gradient(135deg, rgba(74,222,128,0.10), var(--surface2))' },
+      community: { bg: 'rgba(91,159,212,0.22)', border: '#5b9fd4', text: '#7ec2f7', cardBg: 'linear-gradient(135deg, rgba(91,159,212,0.12), var(--surface2))' }
+    };
+    return palettes[roleKey] || palettes.president;
+  }
+ 
  function autoUnlockCouncilPanelsForUser(displayName) {
       const roles = getPlayerCouncilRoles(displayName);
       if (!roles.length) return;
@@ -9530,59 +9555,65 @@ function renderPodsHtml(pods, isAdminPreview = false) {
         }
       });
     }
+    function renderCommanderCouncil() {
+      const grid = document.getElementById('homeCouncilGrid');
+      if (!grid) return;
 
- function renderCommanderCouncil() {
-   const grid = document.getElementById('homeCouncilGrid');
-   if (!grid) return;
+      const c = data.council || {};
+      const seats = [
+        {
+          key: 'president',
+          icon: '👑',
+          title: 'President / CEO & Head Judge',
+          person: c.president || 'Unassigned',
+          desc: 'Sets season themes, makes judge & theme rulings, posts announcements, and runs Wednesday pods.'
+        },
+        {
+          key: 'treasurer',
+          icon: '💰',
+          title: 'Treasurer',
+          person: c.treasurer || 'Unassigned',
+          desc: 'Manages LGS spending, the 50% season prize budget, promo points, and end-of-season prize pool.'
+        },
+        {
+          key: 'community',
+          icon: '🛡️',
+          title: 'VP of Community & Challenges',
+          person: c.community || 'Unassigned',
+          desc: 'Welcomes & onboards new players, designs Season Challenges, and voices player feedback.'
+        }
+      ];
 
-   const c = data.council || {};
-   const seats = [
-     {
-       icon: '👑',
-       title: 'President / CEO & Head Judge',
-       person: c.president || 'Unassigned',
-       desc: 'Sets season themes, makes judge & theme rulings, posts announcements, and runs Wednesday pods.'
-     },
-     {
-       icon: '💰',
-       title: 'Treasurer',
-       person: c.treasurer || 'Unassigned',
-       desc: 'Manages LGS spending, the 50% season prize budget, promo points, and end-of-season prize pool.'
-     },
-     {
-       icon: '🛡️',
-       title: 'VP of Community & Challenges',
-       person: c.community || 'Unassigned',
-       desc: 'Welcomes & onboards new players, designs Season Challenges, and voices player feedback.'
-     }
-   ];
+      grid.innerHTML = '';
+      seats.forEach(function(s) {
+        const pal = getCouncilRolePalette(s.key);
+        const card = document.createElement('div');
+        card.className = 'deck-card';
+        card.style.borderColor = pal.border;
+        card.style.background = pal.cardBg;
 
-   grid.innerHTML = '';
-   seats.forEach(function(s) {
-     const card = document.createElement('div');
-     card.className = 'deck-card';
+        const top = document.createElement('div');
+        const titleEl = document.createElement('div');
+        titleEl.style.cssText = 'font-size:0.78rem;color:var(--text-muted);text-transform:uppercase;letter-spacing:0.04em';
+        titleEl.textContent = s.icon + ' ' + s.title;
 
-     const top = document.createElement('div');
-     const titleEl = document.createElement('div');
-     titleEl.style.cssText = 'font-size:0.78rem;color:var(--text-muted);text-transform:uppercase;letter-spacing:0.04em';
-     titleEl.textContent = s.icon + ' ' + s.title;
+        const nameEl = document.createElement('div');
+        nameEl.style.cssText = 'font-size:1.1rem;font-weight:700;color:' + pal.text + ';margin:0.25rem 0';
+        nameEl.textContent = s.person;
 
-     const nameEl = document.createElement('div');
-     nameEl.style.cssText = 'font-size:1.1rem;font-weight:700;color:var(--accent);margin:0.25rem 0';
-     nameEl.textContent = s.person;
+        const descEl = document.createElement('div');
+        descEl.className = 'muted';
+        descEl.style.fontSize = '0.82rem';
+        descEl.textContent = s.desc;
 
-     const descEl = document.createElement('div');
-     descEl.className = 'muted';
-     descEl.style.fontSize = '0.82rem';
-     descEl.textContent = s.desc;
+        top.appendChild(titleEl);
+        top.appendChild(nameEl);
+        top.appendChild(descEl);
+        card.appendChild(top);
+        grid.appendChild(card);
+      });
+    }
 
-     top.appendChild(titleEl);
-     top.appendChild(nameEl);
-     top.appendChild(descEl);
-     card.appendChild(top);
-     grid.appendChild(card);
-   });
- }
  function isCouncilMember(displayName) {
       return getPlayerCouncilRoles(displayName).length > 0;
     }
