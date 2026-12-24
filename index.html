@@ -3913,17 +3913,15 @@ function renderPodsHtml(pods, isAdminPreview = false) {
     function renderPlayerProfilePage() {
       const titleEl = document.getElementById('profilePageTitle');
       const pickerEl = document.getElementById('profileColorPickerBar');
-      
       const decksEl = document.getElementById('profileDecksGrid');
+      const statsCard = document.getElementById('myPersonalStatsCard');
       if (!pickerEl || !decksEl) return;
 
       if (!currentDeckUser || !data.playerProfiles || !data.playerProfiles[currentDeckUser]) {
         if (titleEl) titleEl.textContent = '👤 Player Profile (Guest)';
         pickerEl.innerHTML = '<span class="muted">Sign in to customize your Standings name badge color and view your personal stats.</span> ' +
           '<button class="btn btn-sm btn-primary" onclick="openWelcomeGate()">Sign In</button>';
-       const statsCard = document.getElementById('myPersonalStatsCard');
-       if (statsCard) statsCard.classList.add('hidden');
-
+        if (statsCard) statsCard.classList.add('hidden');
         decksEl.innerHTML = '<p class="muted">Sign in to view your registered decks.</p>';
         return;
       }
@@ -3951,10 +3949,9 @@ function renderPodsHtml(pods, isAdminPreview = false) {
       customInp.onchange = function() { setMyPlayerPillColor(customInp.value); };
       pickerEl.appendChild(customInp);
 
-      // Reuse your personal stats body inside the Profile page too
+      if (statsCard) statsCard.classList.remove('hidden');
       renderMyPersonalStats();
-	  renderProfileInfractions(prof.displayName);
-      
+      renderProfileInfractions(prof.displayName);
 
       decksEl.innerHTML = '';
       if (prof.decks && prof.decks.length) {
@@ -3965,6 +3962,7 @@ function renderPodsHtml(pods, isAdminPreview = false) {
         decksEl.innerHTML = '<p class="muted">No decks saved yet. Click "+ Add / Manage Decks" above to add your first deck!</p>';
       }
     }
+
 
         // ========== DAILY ROTATING MTG RULE & INTERACTION OF THE DAY ==========
            const DAILY_MTG_RULINGS = [
