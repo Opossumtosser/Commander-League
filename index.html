@@ -10308,6 +10308,18 @@ function renderPodsHtml(pods, isAdminPreview = false) {
             (done ? '✅ Awarded (+' + nc.points + ')' : '+ Award ' + nc.points + ' pts') + '</button></div>';
         }).join('');
     }
+    function detectSeasonThemeSearchFilter(seasonStr) {
+      const s = String(seasonStr || '').toLowerCase();
+      if (/santa|winter|snow|holiday|christmas/.test(s)) return { label: 'Holiday / Snow & Gifts', q: '(t:snow OR o:"donate" OR o:"target opponent gains control" OR o:"each player draws")' };
+      if (/tribal|dragon|elf|goblin|vampire|sliver|wizard|knight/.test(s)) return { label: 'Tribal Kindred', q: '(o:"choose a creature type" OR o:"creatures you control of the chosen type" OR t:dragon OR t:elf OR t:goblin OR t:vampire)' };
+      if (/artifact|phyrexian|robot|scrap/.test(s)) return { label: 'Artifacts & Metalcraft', q: '(t:artifact OR o:"affinity for artifacts" OR o:"metalcraft")' };
+      if (/planeswalker|superfriends/.test(s)) return { label: 'Planeswalkers / Proliferate', q: '(t:planeswalker OR o:"proliferate" OR o:"loyalty")' };
+      if (/spooky|halloween|innistrad|grave/.test(s)) return { label: 'Graveyard & Spooky', q: '(o:"from your graveyard" OR t:zombie OR t:vampire OR t:spirit)' };
+      if (/chaos|planechase|draft|dice/.test(s)) return { label: 'Chaos & Dice Rolling', q: '(o:"roll a" OR o:"flip a coin" OR o:"at random")' };
+      if (/bounty|hunter|monarch|assassin/.test(s)) return { label: 'Monarch & Bounties', q: '(o:"monarch" OR o:"bounty counter" OR t:assassin)' };
+      return { label: 'Season Synergy', q: '(o:"whenever you cast" OR o:"create" OR o:"draw a card")' };
+    }
+
 	async function runAutoChallengeDeckGenerator(prefix) {
       if (!adminUnlocked && !vpUnlocked) return;
       const bracket = Math.max(1, Math.min(5, parseInt(document.getElementById(prefix + 'GenDeckBracket')?.value) || 2));
