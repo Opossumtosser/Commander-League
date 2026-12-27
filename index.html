@@ -10431,6 +10431,71 @@ function renderPodsHtml(pods, isAdminPreview = false) {
         if (statusEl) statusEl.textContent = '⚠️ Generation error: ' + err.message;
       }
     }
+    function publishChallengeDeckAsEvent() {
+      if (!adminUnlocked && !vpUnlocked) return;
+      const draft = data.challengeDeckConfig && data.challengeDeckConfig.draftDeck;
+      if (!draft) return alert('Generate a challenge decklist first.');
+
+      data.challengeDeckConfig.activeDeck = Object.assign({}, draft, { published: true });
+
+      if (!data.vp) data.vp = {};
+      data.vp.nightChallenge = {
+        active: true,
+        week: data.week,
+        title: '🎲 For-Fun Deck Challenge: ' + draft.commander,
+        points: draft.bonusPoints || 2,
+        description: 'Pilot or build the posted ' + draft.title + ' (Bracket ' + draft.bracket + ', ~$' + draft.estCost + ' budget) in tonight\'s pod for +' + (draft.bonusPoints || 2) + ' bonus points!',
+        awardedTo: []
+      };
+
+      saveData();
+      renderAll();
+      alert('Published "' + draft.title + '" as a +' + (draft.bonusPoints || 2) + ' pt For-Fun Challenge on Home & VP!');
+    }
+
+    function clearPublishedChallengeDeck() {
+      if (!adminUnlocked && !vpUnlocked) return;
+      if (data.challengeDeckConfig) data.challengeDeckConfig.activeDeck = null;
+      saveData();
+      renderAll();
+    }
+
+    function copyActiveChallengeDecklist() {
+      const deck = data.challengeDeckConfig && (data.challengeDeckConfig.activeDeck || data.challengeDeckConfig.draftDeck);
+      if (!deck || !deck.rawList) return;
+      if (navigator.clipboard) {
+        navigator.clipboard.writeText(deck.rawList).then(function() {
+          alert('Copied 100-card "' + deck.title + '" decklist to clipboard!');
+        });
+      }
+    }
+
+    function openChallengeDeckModal() {
+      const deck = data.challengeDeckConfig && (data.challengeDeckConfig.activeDeck || data.challengeDeckConfig.draftDeck);
+      const modal = document.getElementById('decklistViewerModal');
+      const titleEl = document.getElementById('dlModalTitle');
+      const subEl = document.getElementById('dlModalSub');
+      const bodyEl = document.getElementById('dlModalBody');
+      if (!deck || !modal || !bodyEl) return;
+
+      titleEl.textContent = '🎲 ' + deck.title;
+      subEl.textContent = 'Bracket ' + deck.bracket + ' · Est. $' + deck.estCost + ' · +' + deck.bonusPoints + ' Bonus Pts';
+      bodyEl.innerHTML = '';
+
+      deck.rawList.split(/\r?\n/).forEach(function(line) {
+        const cleanCard = line.replace(/^(\d+)x?\s+/i, '').trim();
+        const row = document.createElement('div');
+        row.className = 'voter-log-row';
+        row.style.cssText = 'cursor:pointer;padding:0.35rem 0.6rem;margin-bottom:0.25rem';
+        row.textContent = line;
+        row.onmouseenter = function(ev) { showCardHoverPreview(ev, cleanCard); };
+        row.onmousemove = moveCardHoverPreview;
+        row.onmouseleave = hideCardHoverPreview;
+        row.onclick = function() { hideCardHoverPreview(); openCardArtPreview(cleanCard); };
+        bodyEl.appendChild(row);
+      });
+      modal.classList.remove('hidden');
+    }
 
 
 	function renderChallengeDeckGeneratorPanels() {
