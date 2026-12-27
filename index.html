@@ -6970,6 +6970,129 @@ function renderPodsHtml(pods, isAdminPreview = false) {
         '</div>';
     }
 
+    function computeDeckSpiderProfiles(rawText, commanderName, base, edh) {
+      const entries = splitDecklistEntries(rawText);
+      const fullBlob = (String(commanderName || '') + '\n' + entries.map(function(e) { return e.name; }).join('\n')).toLowerCase();
+
+      const countHits = function(re) {
+        let sum = 0;
+        entries.forEach(function(e) { if (re.test(e.name)) sum += e.qty; });
+        if (re.test(String(commanderName || ''))) sum += 2;
+        return sum;
+      };
+
+      // 1. 6-Axis Archetype Radar (0–100 scale)
+      const aggroScore = Math.min(100, Math.max(15,
+        Math.round((countHits(/\b(craterhoof|overrun|beastmaster|shared animosity|purphoros|impact tremors|heroic intervention|xenagos|winota|issin|jetmir|wulfgar|edgar markov|krenko|aurelia|gisela|blade of selves|aggravated assault|combat|haste|trample|double strike)\b/i) * 11) + ((edh.speedScore || 5) * 3))
+      ));
+      const controlScore = Math.min(100, Math.max(15,
+        Math.round(((base.interactionCount || 0) * 6.5) + ((base.wipeCount || 0) * 10) + (countHits(/\b(counterspell|cyclonic rift|rhystic study|smothering tithe|propaganda|ghostly prison|grand arbiter|drannith|narset|teferi|farewell|wrath|force of|fierce guardianship|mana drain)\b/i) * 5))
+      ));
+      const comboScore = Math.min(100, Math.max(15,
+        Math.round(((base.foundCombos ? base.foundCombos.length : 0) * 35) + ((base.tutorCount || 0) * 8) + ((base.foundExtraTurns ? base.foundExtraTurns.length : 0) * 14) + (countHits(/\b(underworld breach|isochron scepter|dramatic reversal|thassa's oracle|ashnod's altar|phyrexian altar|krark-clan|displacer kitten|food chain|cloudstone curio)\b/i) * 12))
+      ));
+      const valueScore = Math.min(100, Math.max(20,
+        Math.round(((base.drawCount || 0) * 6) + ((base.rampCount || 0) * 4) + (countHits(/\b(panharmonicon|roaming throne|yarok|brago|chulane|tatyova|aesi|sythis|mulldrifter|consecrated sphinx|the one ring|sylvan library|guardian project|beast whisperer)\b/i) * 8))
+      ));
+      const tribalTokensScore = Math.min(100, Math.max(15,
+        Math.round(countHits(/\b(token|create|parallel lives|doubling season|anointed procession|mondrak|ojer taq|avenger of zendikar|scute swarm|kindred|herald's horn|urza's incubator|coat of arms|vanquisher's banner|dragon|elf|goblin|vampire|zombie|sliver|wizard|angel|dinosaur|merfolk)\b/i) * 10)
+      ));
+      const graveyardArtifactsScore = Math.min(100, Math.max(15,
+        Math.round(countHits(/\b(reanimate|animate dead|entomb|buried alive|meren|muldrotha|karador|blood artist|zulaport|pitiless plunderer|victimize|living death|urza|sai|emry|jhoira|mysr|foundry inspector|etherium sculptor|scrap trawler|goblin welder|academy manufactor|treasure)\b/i) * 10)
+      ));
+
+      const archetypes = [
+        { label: 'Aggro / Combat', val: aggroScore },
+        { label: 'Control', val: controlScore },
+        { label: 'Combo', val: comboScore },
+        { label: 'Value / Engine', val: valueScore },
+        { label: 'Tokens / Tribal', val: tribalTokensScore },
+        { label: 'Grave / Artifacts', val: graveyardArtifactsScore }
+      ];
+
+      // 2. 6-Axis Deck Strengths Radar (floored at 35 so it highlights strengths rather than weaknesses)
+      const strSpeed = Math.min(100, Math.max(35, Math.round((edh.speedScore || 5) * 10)));
+      const strConsistency = Math.min(100, Math.max(35, Math.round((edh.consistencyScore || 5) * 10)));
+      const strInteraction = Math.min(100, Math.max(35, Math.round(35 + (base.interactionCount || 0) * 5.5)));
+      const strCardFlow = Math.min(100, Math.max(35, Math.round(35 + (base.drawCount || 0) * 5.5)));
+      const strManaBase = Math.min(100, Math.max(35, Math.round(40 + ((base.rampCount || 0) + (base.fastManaCount || 0)) * 4.5)));
+      const strSynergy = Math.min(100, Math.max(35, Math.round(42 + ((base.synergyBonus || 0) * 28) + ((base.cmdBonus || 0) * 12))));
+
+      const strengths = [
+        { label: 'Early Speed', val: strSpeed },
+        { label: 'Consistency', val: strConsistency },
+        { label: 'Interaction', val: strInteraction },
+        { label: 'Card Flow', val: strCardFlow },
+        { label: 'Mana Engine', val: strManaBase },
+        { label: 'Synergy Ceiling', val: strSynergy }
+      ];
+
+      const topArch = [...archetypes].sort(function(a, b) { return b.val - a.val; }).slice(0, 2);
+      const topStr = [...strengths].sort(function(a, b) { return b.val - a.val; }).slice(0, 2);
+
+      return { archetypes: archetypes, strengths: strengths, topArch: topArch, topStr: topStr };
+    }
+
+    function buildSpiderChartSvg(title, subtitle, axes, strokeHex, fillRgba, pillTags) {
+      const size = 270;
+      const cx = size / 2;
+      const cy = size / 2;
+      const maxR = 78;
+      const count = axes.length;
+
+      const getPoint = function(idx, pct) {
+        const angle = (Math.PI * 2 * idx) / count - Math.PI / 2;
+        const r = (Math.max(0, Math.min(100, pct)) / 100) * maxR;
+        return {
+          x: cx + r * Math.cos(angle),
+          y: cy + r * Math.sin(angle)
+        };
+      };
+
+      // Concentric web rings (25%, 50%, 75%, 100%)
+      const ringsHtml = [25, 50, 75, 100].map(function(lvl) {
+        const pts = axes.map(function(_, i) {
+          const p = getPoint(i, lvl);
+          return p.x.toFixed(1) + ',' + p.y.toFixed(1);
+        }).join(' ');
+        return '<polygon points="' + pts + '" fill="none" stroke="rgba(255,255,255,0.12)" stroke-width="1"/>';
+      }).join('');
+
+      // Spokes + Axis labels
+      const spokesHtml = axes.map(function(ax, i) {
+        const outer = getPoint(i, 100);
+        const lblPt = getPoint(i, 125);
+        const anchor = Math.abs(lblPt.x - cx) < 8 ? 'middle' : (lblPt.x > cx ? 'start' : 'end');
+        return '<line x1="' + cx + '" y1="' + cy + '" x2="' + outer.x.toFixed(1) + '" y2="' + outer.y.toFixed(1) + '" stroke="rgba(255,255,255,0.14)" stroke-width="1"/>' +
+          '<text x="' + lblPt.x.toFixed(1) + '" y="' + lblPt.y.toFixed(1) + '" text-anchor="' + anchor + '" dominant-baseline="middle" fill="#e8e6f0" font-size="10.5" font-weight="700">' + esc(ax.label) + '</text>';
+      }).join('');
+
+      // Data polygon & vertex dots
+      const dataPts = axes.map(function(ax, i) {
+        const p = getPoint(i, ax.val);
+        return p.x.toFixed(1) + ',' + p.y.toFixed(1);
+      }).join(' ');
+
+      const dotsHtml = axes.map(function(ax, i) {
+        const p = getPoint(i, ax.val);
+        return '<circle cx="' + p.x.toFixed(1) + '" cy="' + p.y.toFixed(1) + '" r="3.8" fill="' + strokeHex + '" stroke="#0f0f14" stroke-width="1.2"/>';
+      }).join('');
+
+      const badgesHtml = (pillTags || []).map(function(t) {
+        return '<span class="badge" style="border-color:' + strokeHex + ';color:' + strokeHex + '">' + esc(t.label) + '</span>';
+      }).join(' ');
+
+      return '<div style="background:var(--surface2);border:1px solid var(--border);border-radius:10px;padding:0.85rem;text-align:center">' +
+        '<div style="font-weight:800;font-size:0.95rem;color:' + strokeHex + '">' + esc(title) + '</div>' +
+        '<div class="muted" style="font-size:0.76rem;margin-bottom:0.35rem">' + esc(subtitle) + '</div>' +
+        '<svg width="100%" height="' + size + '" viewBox="0 0 ' + size + ' ' + size + '" style="max-width:300px;overflow:visible;margin:0 auto;display:block">' +
+          ringsHtml + spokesHtml +
+          '<polygon points="' + dataPts + '" fill="' + fillRgba + '" stroke="' + strokeHex + '" stroke-width="2.2" stroke-linejoin="round"/>' +
+          dotsHtml +
+        '</svg>' +
+        '<div class="flex" style="justify-content:center;margin-top:0.25rem">' + badgesHtml + '</div>' +
+      '</div>';
+    }
 
     async function openDeepDeckAnalysisModal(ownerKey, deckId) {
       const prof = data.playerProfiles && data.playerProfiles[ownerKey];
@@ -7005,6 +7128,27 @@ function renderPodsHtml(pods, isAdminPreview = false) {
 
       const edh = await computeFullEdhCheckProfile(deck.rawList, deck.commander, base);
       activeDeepDeckPool = edh.deckCardsExpanded;
+	  const spider = computeDeckSpiderProfiles(deck.rawList, deck.commander, base, edh);
+	  const spiderSectionHtml =
+	    '<div class="admin-grid" style="margin-bottom:0.85rem">' +
+		  buildSpiderChartSvg(
+		    '🕸️ Deck Archetype Profile',
+		    'Primary playstyles detected in your 100 cards',
+		    spider.archetypes,
+		    '#e8c34a',
+		    'rgba(232, 195, 74, 0.25)',
+		    spider.topArch
+	      ) +
+	      buildSpiderChartSvg(
+		    '💪 Core Deck Strengths',
+		    'Where this build shines at the Commander table',
+		    spider.strengths,
+		    '#4ade80',
+		    'rgba(74, 222, 128, 0.24)',
+		    spider.topStr
+		  ) +
+	    '</div>';
+
 	  const cmdColors = await resolveCommanderColors(deck.commander);
       activeDeepTuningCtx = { base: base, edh: edh, commanderName: deck.commander, cmdColors: cmdColors };
 
@@ -7200,31 +7344,8 @@ function renderPodsHtml(pods, isAdminPreview = false) {
         '<div style="background:var(--surface2);border:1px solid var(--border);border-radius:10px;padding:0.85rem;margin-bottom:0.85rem">' +
           '<strong>🚀 Ramp Package Breakdown</strong><div class="muted" style="font-size:0.82rem;margin-top:0.35rem;line-height:1.5">' + rampSummary + '</div>' +
         '</div>' +
-		'<div style="background:var(--surface2);border:1px solid var(--accent);border-radius:10px;padding:0.85rem;margin-bottom:0.85rem">' +
-          '<div class="flex" style="justify-content:space-between;margin-bottom:0.55rem">' +
-            '<strong style="color:var(--accent)">🎛️ Bracket &amp; Power Tuning Advisor</strong>' +
-            '<div class="flex" style="gap:0.5rem">' +
-              '<select id="deepTuneDirection" onchange="updateDeepTuningPanel()" style="width:auto;padding:0.25rem 0.5rem;font-size:0.82rem">' +
-                '<option value="upgrade">⬆️ Power Up (Higher Bracket)</option>' +
-                '<option value="downgrade">⬇️ Power Down (Lower Bracket)</option>' +
-              '</select>' +
-              '<label style="display:inline-flex;align-items:center;gap:0.3rem;margin:0;font-size:0.82rem;color:var(--text);cursor:pointer">' +
-                '<input type="checkbox" id="deepTuneBudgetChk" onchange="updateDeepTuningPanel()" style="width:auto"> 💰 Budget Mode (&lt;$5)' +
-              '</label>' +
-            '</div>' +
-          '</div>' +
-          '<div id="deepTuneResultBox"></div>' +
-        '</div>' +
 
-        '<div style="background:var(--surface2);border:1px solid var(--border);border-radius:10px;padding:0.85rem">' +
-          '<div class="flex" style="justify-content:space-between;margin-bottom:0.4rem">' +
-            '<span><strong>🃏 Opening Hand Simulator</strong> · Avg <strong>' + edh.avgHandLands + '</strong> lands in opening 7</span>' +
-            '<button type="button" class="btn btn-sm btn-primary" onclick="drawSampleOpeningHand()">Draw 7-Card Hand</button>' +
-          '</div>' +
-          '<div id="deepSampleHandBox"></div>' +
-        '</div>';
-      drawSampleOpeningHand();
-    }
+    
 
         // ========== STEP 4: INTERACTIVE DECKLIST MODAL & CASUAL BRACKET PODS ==========
     function closeDecklistViewerModal() {
