@@ -666,6 +666,22 @@
       font-weight: 800 !important;
       animation: rapidPublishFlash 0.65s ease-in-out infinite !important;
     }
+    /* GLOWING PULSE FOR CURRENT PLAYER'S POD ON HOME */
+    @keyframes myPodPulseGlow {
+      0%, 100% {
+        border-color: #ffd700;
+        box-shadow: 0 0 18px rgba(255, 215, 0, 0.45), inset 0 0 10px rgba(201, 162, 39, 0.15);
+      }
+      50% {
+        border-color: #38bdf8;
+        box-shadow: 0 0 26px rgba(56, 189, 248, 0.65), inset 0 0 14px rgba(56, 189, 248, 0.18);
+      }
+    }
+    .table-pod.my-table {
+      border: 2px solid #ffd700 !important;
+      background: linear-gradient(135deg, #2b2312, #172233) !important;
+      animation: myPodPulseGlow 3.2s ease-in-out infinite !important;
+    }
 
   </style>
 
@@ -758,6 +774,13 @@
         </div>
       </div>
 
+      <div class="card" id="homeTablesCard">
+        <div class="flex" style="justify-content:space-between;margin-bottom:0.5rem">
+          <h2 style="margin:0">🎲 Tonight's Tables</h2>
+          <span class="muted" id="homeTablesMeta"></span>
+        </div>
+        <div id="homeTablesGrid" class="tables-grid"></div>
+      </div>
       <div class="card checkin-rainbow-glow">
         <h2>✋ League Night Check-In</h2>
         <p class="muted" id="checkinSubtitle">Check in for tonight's games so you're included in the table randomizer and attendance chart.</p>
@@ -830,13 +853,6 @@
         <div id="homeCouncilGrid" class="deck-grid"></div>
       </div>
 
-      <div class="card" id="homeTablesCard">
-        <div class="flex" style="justify-content:space-between;margin-bottom:0.5rem">
-          <h2 style="margin:0">🎲 Tonight's Tables</h2>
-          <span class="muted" id="homeTablesMeta"></span>
-        </div>
-        <div id="homeTablesGrid" class="tables-grid"></div>
-      </div>
 
       <div class="card">
         <div class="flex" style="justify-content:space-between;margin-bottom:0.5rem">
@@ -1334,18 +1350,18 @@
         </div>
         <div id="decksGcCategoryGrid" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:0.65rem"></div>
       </div>
-      <div class="card" id="deckAccountCard">
-   <div class="card">
-     <div class="flex" style="justify-content:space-between;margin-bottom:0.5rem">
-       <div>
-         <h2 style="margin:0">⚔️ Opponent Decks</h2>
-         <p class="muted" style="margin:0.15rem 0 0;font-size:0.84rem">Scout other players' decks across the league (your own decks live on your <strong>My Profile</strong> tab).</p>
-       </div>
-       <button type="button" class="btn btn-sm" onclick="showSection('profile')">👤 View My Decks →</button>
-     </div>
-    <div id="leagueDecksShowcase" class="mt-1"></div>
+    <div class="card" id="deckAccountCard" style="border-color:#a855f7;background:linear-gradient(135deg, rgba(168,85,247,0.09), var(--surface))">
+       <div class="card" style="border-color:#5b9fd4;background:linear-gradient(135deg, rgba(91,159,212,0.10), var(--surface))">
+        <div class="flex" style="justify-content:space-between;margin-bottom:0.5rem">
+          <div>
+            <h2 style="margin:0;color:#7ec2f7">⚔️ Opponent Decks</h2>
+            <p class="muted" style="margin:0.15rem 0 0;font-size:0.84rem">Scout other players' decks across the league (your own decks live on your <strong>My Profile</strong> tab).</p>
+          </div>
+          <button type="button" class="btn btn-sm" style="background:linear-gradient(135deg, #a855f7, #7e22ce);border-color:#c084fc;color:#fff;font-weight:700;box-shadow:0 0 12px rgba(168,85,247,0.35)" onclick="showSection('profile')">👤 View My Decks →</button>
+        </div>
+        <div id="leagueDecksShowcase" class="mt-1"></div>
+      </div>
 
-   </div>
 
       
         <div id="deckLoggedOutView">
@@ -3462,8 +3478,15 @@ function renderPodsHtml(pods, isAdminPreview = false) {
   if (!isAdminPreview && currentDeckUser && data.playerProfiles && data.playerProfiles[currentDeckUser]) {
     myNormName = (data.playerProfiles[currentDeckUser].displayName || '').trim().toLowerCase();
   }
+  const orderedPods = (!isAdminPreview && myNormName)
+    ? [...pods].sort(function(a, b) {
+        const aMine = (a.players || []).some(function(pl) { return (pl || '').trim().toLowerCase() === myNormName; }) ? 1 : 0;
+        const bMine = (b.players || []).some(function(pl) { return (pl || '').trim().toLowerCase() === myNormName; }) ? 1 : 0;
+        return bMine - aMine;
+      })
+    : pods;
 
-  return pods.map(function(pod, podIdx) {
+  return orderedPods.map(function(pod, podIdx) {
     const sheetKey = makeScoreSheetKey(data.season, data.week, pod.tableNumber);
     const existingSheet = data.podScoreSheets && data.podScoreSheets[sheetKey];
     const isFinished = !!(existingSheet && existingSheet.status === 'submitted');
