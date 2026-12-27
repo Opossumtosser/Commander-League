@@ -810,6 +810,17 @@
         <div id="homeNightChalDesc" style="font-size:0.92rem;line-height:1.5"></div>
         <div id="homeNightChalWinners" class="flex mt-1"></div>
       </div>
+	      <div id="homeChallengeDeckBanner" class="card hidden" style="border-color:#a855f7;background:linear-gradient(135deg, #21152c, #1a1a24)">
+        <div class="flex" style="justify-content:space-between;margin-bottom:0.35rem">
+          <h2 style="margin:0;color:#d8b4fe" id="homeChalDeckTitle">🎲 Bonus Challenge Decklist</h2>
+          <span class="badge" style="border-color:#a855f7;color:#d8b4fe;font-weight:700" id="homeChalDeckPtsBadge">+2 Bonus Pts</span>
+        </div>
+        <div class="muted" style="font-size:0.84rem;margin-bottom:0.5rem" id="homeChalDeckMeta"></div>
+        <div class="flex">
+          <button type="button" class="btn btn-sm btn-primary" onclick="openChallengeDeckModal()">👁️ View Full 100-Card List</button>
+          <button type="button" class="btn btn-sm" onclick="copyActiveChallengeDecklist()">📋 Copy Decklist</button>
+        </div>
+      </div>
 
       <div class="card" id="homeCouncilCard">
         <div class="flex" style="justify-content:space-between;margin-bottom:0.5rem">
@@ -1190,6 +1201,13 @@
                 <label>Challenge Title</label>
                 <input type="text" id="vpNightChalTitleInput" placeholder="e.g., Commander Damage Knockout" maxlength="60">
               </div>
+			  <details class="card admin-accordion">
+                <summary>🎲 For-Fun Challenge Decklist Generator</summary>
+                <div class="admin-acc-body">
+            	  <div data-challenge-deckgen="vp"></div>
+                </div>
+              </details>
+
               <div class="form-group">
                 <label>Point Value</label>
                 <input type="number" id="vpNightChalPtsInput" min="1" max="25" value="2" style="max-width:120px">
@@ -2003,7 +2021,15 @@
             <h3 class="mt-2">Awarded Player Badges</h3>
             <div id="adminAwardedBadgesList" class="mt-1"></div>
           </div>
+		 </details>
+		<details class="card admin-accordion">
+          <summary>🎲 For-Fun Challenge Decklist Generator (Admin &amp; VP)</summary>
+          <div class="admin-acc-body">
+            <div data-challenge-deckgen="admin"></div>
+          </div>
         </details>
+
+       
         <details class="card admin-accordion">
           <summary>⚖️ Rule 9 Infractions &amp; Penalty Tracker</summary>
           <div class="admin-acc-body">
@@ -2425,6 +2451,9 @@
     if (dk && dk.rawList) dk.stats = analyzeDecklistText(dk.rawList, dk.commander);
         });
       });
+	  if (!d.challengeDeckConfig || typeof d.challengeDeckConfig !== 'object') {
+      d.challengeDeckConfig = { enabled: true, activeDeck: null };
+      }
 
       if (!Array.isArray(d.scoreSheetTemplate) || !d.scoreSheetTemplate.length) {
         d.scoreSheetTemplate = getDefaultSantaScoreTemplate();
@@ -4289,7 +4318,7 @@ function renderPodsHtml(pods, isAdminPreview = false) {
     function renderHome() {
 	  renderVpNightChallenge();
 	  renderHomeVoteReminder();
-	 
+	  renderChallengeDeckGeneratorPanels();
 	  const postNote = isWeekPostponed(data.week) ? ' (Postponed)' : '';
       document.getElementById('homeWeek').textContent = `Week ${data.week}${postNote}`;
       document.getElementById('homeSeason').textContent = data.season;
@@ -5483,7 +5512,7 @@ function renderPodsHtml(pods, isAdminPreview = false) {
       renderAdminCouncilSelects();
 	  renderCouncilThemeDrafts();	
 	  renderAdminInfractionsPanel();	
-
+	  renderChallengeDeckGeneratorPanels();
       const postWrap = document.getElementById('adminPostponeWeeks');
       if (postWrap) {
         postWrap.innerHTML = Array.from({ length: NUM_WEEKS }, (_, i) => {
@@ -7576,7 +7605,7 @@ function renderPodsHtml(pods, isAdminPreview = false) {
       const cleanUrl = (deckUrl || '').trim();
       if (!cleanUrl) return '';
 
-      async function fetchJsonViaProxy(targetUrl) {
+      async function fetchViaProxy(targetUrl, asJson) {
         const proxies = [
           'https://allorigins.win' + encodeURIComponent(targetUrl),
           'https://corsproxy.io?' + encodeURIComponent(targetUrl)
@@ -7584,17 +7613,68 @@ function renderPodsHtml(pods, isAdminPreview = false) {
         for (const pUrl of proxies) {
           try {
             const res = await fetch(pUrl);
-            if (res.ok) return await res.json();
+            if (!res.ok) continue;
+            return asJson ? await res.json() : await res.text();
           } catch (_) {}
         }
         return null;
       }
 
       try {
-        // 1. Moxfield Deck URL
+        // 1. ManaBox Shared Deck URL (manabox.app/decks/...)
+        if (/manabox\.app\/decks\//i.test(cleanUrl)) {
+          const html = await fetchViaProxy(cleanUrl, false);
+          if (html) {
+            const doc = new DOMParser().parseFromString(html, 'text/html');
+            const lines = [];
+
+            // Strategy A: Parse embedded JSON data (Next.js __NEXT_DATA__ or script payloads)
+            const nextDataEl = doc.getElementById('__NEXT_DATA__');
+            if (nextDataEl && nextDataEl.textContent) {
+              try {
+                const parsed = JSON.parse(nextDataEl.textContent);
+                const walk = function(node) {
+                  if (!node || typeof node !== 'object') return;
+                  if (Array.isArray(node)) { node.forEach(walk); return; }
+                  const cName = (node.card && node.card.name) || node.cardName || (node.oracle_id && node.name);
+                  const qty = parseInt(node.quantity || node.count || node.qty);
+                  const board = String(node.board || node.category || node.zone || '').toLowerCase();
+                  if (cName && typeof cName === 'string' && !/sideboard|maybeboard/.test(board)) {
+                    lines.push((qty > 0 ? qty : 1) + ' ' + cName.trim());
+                    return;
+                  }
+                  Object.values(node).forEach(walk);
+                };
+                walk(parsed);
+              } catch (_) {}
+            }
+
+            // Strategy B: Fallback to rendered card rows / plain-text export blocks in ManaBox HTML
+            if (lines.length < 10) {
+              const bodyText = (doc.body && doc.body.innerText) ? doc.body.innerText : '';
+              const extracted = splitDecklistEntries(bodyText);
+              if (extracted.length >= 10) {
+                extracted.forEach(function(e) { lines.push(e.qty + ' ' + e.name); });
+              }
+            }
+
+            // Deduplicate while preserving counts
+            if (lines.length >= 10) {
+              const seen = new Set();
+              return lines.filter(function(l) {
+                const k = l.toLowerCase();
+                if (seen.has(k)) return false;
+                seen.add(k);
+                return true;
+              }).join('\n');
+            }
+          }
+        }
+
+        // 2. Moxfield Deck URL
         const moxMatch = cleanUrl.match(/moxfield\.com\/decks\/([A-Za-z0-9_-]+)/i);
         if (moxMatch && moxMatch[1]) {
-          const json = await fetchJsonViaProxy('https://moxfield.com' + moxMatch[1]);
+          const json = await fetchViaProxy('https://moxfield.com' + moxMatch[1], true);
           if (json) {
             const lines = [];
             const addBoard = function(boardObj) {
@@ -7611,10 +7691,10 @@ function renderPodsHtml(pods, isAdminPreview = false) {
           }
         }
 
-        // 2. Archidekt Deck URL
+        // 3. Archidekt Deck URL
         const archMatch = cleanUrl.match(/archidekt\.com\/decks\/(\d+)/i);
         if (archMatch && archMatch[1]) {
-          const json = await fetchJsonViaProxy('https://archidekt.com' + archMatch[1] + '/');
+          const json = await fetchViaProxy('https://archidekt.com' + archMatch[1] + '/', true);
           if (json && Array.isArray(json.cards)) {
             const lines = [];
             json.cards.forEach(function(entry) {
@@ -7639,23 +7719,31 @@ function renderPodsHtml(pods, isAdminPreview = false) {
 
       if (!title || !commander) return alert('Enter both a Deck Name and Commander.');
       if (!url && !rawText) return alert('Provide either a decklist link OR paste your .txt/.csv decklist.');
-	  let resolvedList = rawText;
+      let resolvedList = rawText;
       if (!resolvedList && url) {
         resolvedList = await fetchDecklistFromUrl(url);
+        if (!resolvedList) {
+          const proceed = confirm(
+            'Could not auto-extract cards from that link (ManaBox/Moxfield may be set to Private or blocked by CORS).\n\n' +
+            'Tip: In ManaBox, tap Share → Export → Text and paste it into the Decklist box for full stats.\n\n' +
+            'Click OK to save as an external link anyway, or Cancel to paste the text list.'
+          );
+          if (!proceed) return;
+        }
       }
 
-
-      const baseStats = analyzeDecklistText(rawText, commander);
-      const stats = rawText ? await enrichDeckStatsFromScryfall(rawText, baseStats) : baseStats;
+      const baseStats = analyzeDecklistText(resolvedList, commander);
+      const stats = resolvedList ? await enrichDeckStatsFromScryfall(resolvedList, baseStats) : baseStats;
       const profile = data.playerProfiles[currentDeckUser];
       if (!Array.isArray(profile.decks)) profile.decks = [];
 
       profile.decks.forEach(function(d) { d.active = false; });
       profile.decks.unshift({
         id: Date.now(), title: title.slice(0, 60), commander: commander.slice(0, 80),
-        url: url.slice(0, 200), rawList: rawText.slice(0, 4500),
+        url: url.slice(0, 200), rawList: resolvedList.slice(0, 4500),
         active: true, stats: stats, updatedAt: new Date().toISOString()
       });
+
 
       document.getElementById('newDeckTitle').value = '';
       document.getElementById('newDeckCommander').value = '';
@@ -10029,7 +10117,7 @@ function renderPodsHtml(pods, isAdminPreview = false) {
 	  renderVpPrivateInbox();
       renderCouncilThemeDrafts();
       renderAllInfractionsPanels();
-
+	  renderChallengeDeckGeneratorPanels();
       const descInput = document.getElementById('vpChallengeDescInput');
       if (descInput && document.activeElement !== descInput) {
         descInput.value = data.vp.challengeDescription || '';
@@ -10219,6 +10307,211 @@ function renderPodsHtml(pods, isAdminPreview = false) {
             '<button type="button" class="btn btn-sm ' + (done ? '' : 'btn-primary') + '" ' + (done ? 'disabled' : 'onclick="vpAwardNightChallengePoints(' + idx + ')"') + '>' +
             (done ? '✅ Awarded (+' + nc.points + ')' : '+ Award ' + nc.points + ' pts') + '</button></div>';
         }).join('');
+    }
+	async function runAutoChallengeDeckGenerator(prefix) {
+      if (!adminUnlocked && !vpUnlocked) return;
+      const bracket = Math.max(1, Math.min(5, parseInt(document.getElementById(prefix + 'GenDeckBracket')?.value) || 2));
+      const targetPower = Math.max(1, Math.min(10, parseFloat(document.getElementById(prefix + 'GenDeckPower')?.value) || 5));
+      const maxBudget = Math.max(10, parseFloat(document.getElementById(prefix + 'GenDeckBudget')?.value) || 75);
+      const useSeasonTheme = !!document.getElementById(prefix + 'GenDeckSeasonTheme')?.checked;
+      const bonusPts = Math.max(1, parseInt(document.getElementById(prefix + 'GenDeckPts')?.value) || 2);
+      const statusEl = document.getElementById(prefix + 'GenDeckStatus');
+
+      if (statusEl) statusEl.textContent = '⏳ Searching Scryfall for a legal Commander & building 100-card list...';
+
+      const maxCardPrice = Math.max(0.5, Math.round((maxBudget / 35) * 100) / 100);
+      const themeInfo = useSeasonTheme ? detectSeasonThemeSearchFilter(data.season) : null;
+
+      try {
+        const scryBase = Array.of('https:', '', 'api.' + 'scryfall.com').join('/');
+
+        // 1. Pick a legal Commander matching budget (and optional season theme)
+        const cmdUrl = new URL(scryBase + '/cards/random');
+        let cmdQ = 'is:commander f:commander usd 0; i--) {
+            const k = Math.floor(Math.random() * (i + 1));
+            [arr[i], arr[k]] = [arr[k], arr[i]];
+          }
+          return arr.slice(0, takeCount);
+        };
+
+        const rampCards = await pullBucket('(o:"add {" OR o:"search your library for a" o:"land")', 12);
+        const drawCards = await pullBucket('(o:"draw a card" OR o:"draw two cards")', 11);
+        const intCards = await pullBucket('(o:"destroy target" OR o:"exile target" OR o:"counter target")', 10);
+        const coreCards = await pullBucket(themeInfo ? themeInfo.q : '(t:creature OR t:enchantment OR t:artifact)', 30);
+
+        const chosen = [];
+        const usedNames = new Set([commanderCard.name.toLowerCase()]);
+        let runningCost = Number((commanderCard.prices && commanderCard.prices.usd) || 0.5);
+
+        [].concat(rampCards, drawCards, intCards, coreCards).forEach(function(c) {
+          if (chosen.length >= 63) return;
+          const low = c.name.toLowerCase();
+          if (usedNames.has(low)) return;
+          const price = Number((c.prices && c.prices.usd) || 0.25);
+          if (runningCost + price > maxBudget) return;
+          usedNames.add(low);
+          runningCost += price;
+          chosen.push('1 ' + c.name);
+        });
+
+        // 3. Fill remaining slots up to 99 with basic lands matching Commander's color identity
+        const basicMap = { W: 'Plains', U: 'Island', B: 'Swamp', R: 'Mountain', G: 'Forest', C: 'Wastes' };
+        const neededLands = Math.max(30, 99 - chosen.length);
+        const perColor = Math.floor(neededLands / rawColors.length);
+        let rem = neededLands % rawColors.length;
+        const landLines = rawColors.map(function(col) {
+          const cnt = perColor + (rem > 0 ? 1 : 0);
+          if (rem > 0) rem--;
+          return cnt + ' ' + (basicMap[col] || 'Wastes');
+        });
+
+        const fullListText = ['1 ' + commanderCard.name].concat(chosen, landLines).join('\n');
+        const stats = analyzeDecklistText(fullListText, commanderCard.name);
+
+        if (!data.challengeDeckConfig) data.challengeDeckConfig = { enabled: true, activeDeck: null };
+        data.challengeDeckConfig.draftDeck = {
+          title: (themeInfo ? themeInfo.label + ': ' : '') + commanderCard.name + ' Challenge',
+          commander: commanderCard.name,
+          bracket: bracket,
+          targetPower: targetPower,
+          maxBudget: maxBudget,
+          estCost: Math.round(runningCost * 100) / 100,
+          seasonTheme: themeInfo ? data.season : '',
+          bonusPoints: bonusPts,
+          rawList: fullListText,
+          stats: stats,
+          generatedAt: new Date().toISOString()
+        };
+
+        saveData();
+        renderChallengeDeckGeneratorPanels();
+      } catch (err) {
+        if (statusEl) statusEl.textContent = '⚠️ Generation error: ' + err.message;
+      }
+    }
+
+	function renderChallengeDeckGeneratorPanels() {
+      const cfg = (data && data.challengeDeckConfig) || { enabled: true, activeDeck: null };
+
+      const homeBanner = document.getElementById('homeChallengeDeckBanner');
+      if (homeBanner) {
+        if (cfg.enabled && cfg.activeDeck && cfg.activeDeck.published) {
+          const ad = cfg.activeDeck;
+          homeBanner.classList.remove('hidden');
+          document.getElementById('homeChalDeckTitle').textContent = '🎲 ' + ad.title;
+          document.getElementById('homeChalDeckPtsBadge').textContent = '+' + (ad.bonusPoints || 2) + ' Bonus Pts';
+          document.getElementById('homeChalDeckMeta').textContent =
+            'Commander: ' + ad.commander + ' · Target Bracket ' + ad.bracket + ' · Est. Cost: $' + ad.estCost +
+            (ad.seasonTheme ? ' · Season Theme: ' + ad.seasonTheme : '');
+        } else {
+          homeBanner.classList.add('hidden');
+        }
+      }
+
+      document.querySelectorAll('[data-challenge-deckgen]').forEach(function(slot) {
+        const pfx = slot.getAttribute('data-challenge-deckgen');
+        if ((pfx === 'admin' && !adminUnlocked) || (pfx === 'vp' && !vpUnlocked)) return;
+
+        slot.innerHTML = '';
+
+        const toggleLbl = document.createElement('label');
+        toggleLbl.style.cssText = 'display:flex;align-items:center;gap:0.5rem;color:var(--text);cursor:pointer;margin-bottom:0.75rem;font-weight:600';
+        const toggleChk = document.createElement('input');
+        toggleChk.type = 'checkbox';
+        toggleChk.style.width = 'auto';
+        toggleChk.checked = !!cfg.enabled;
+        toggleChk.onchange = function() { toggleChallengeDeckGenFeature(toggleChk.checked); };
+        toggleLbl.append(toggleChk, 'Enable For-Fun Challenge Decklist Generator & Home Showcase');
+        slot.appendChild(toggleLbl);
+
+        if (!cfg.enabled) {
+          const offMsg = document.createElement('p');
+          offMsg.className = 'muted';
+          offMsg.textContent = 'Generator is currently toggled OFF.';
+          slot.appendChild(offMsg);
+          return;
+        }
+
+        const makeField = function(labelTxt, inputEl) {
+          const fg = document.createElement('div');
+          fg.className = 'form-group';
+          const lbl = document.createElement('label');
+          lbl.textContent = labelTxt;
+          fg.append(lbl, inputEl);
+          return fg;
+        };
+
+        const selBrk = document.createElement('select');
+        selBrk.id = pfx + 'GenDeckBracket';
+        [['1', 'Bracket 1 · Exhibition'], ['2', 'Bracket 2 · Battlecruiser'], ['3', 'Bracket 3 · Clash'], ['4', 'Bracket 4 · High-Power'], ['5', 'Bracket 5 · Unlimited']].forEach(function(p) {
+          const o = document.createElement('option');
+          o.value = p[0]; o.textContent = p[1];
+          if (p[0] === '2') o.selected = true;
+          selBrk.appendChild(o);
+        });
+
+        const inpPwr = Object.assign(document.createElement('input'), { type: 'number', id: pfx + 'GenDeckPower', min: '1', max: '10', step: '0.5', value: '5' });
+        const inpBud = Object.assign(document.createElement('input'), { type: 'number', id: pfx + 'GenDeckBudget', min: '10', max: '2000', step: '5', value: '75' });
+        const inpPts = Object.assign(document.createElement('input'), { type: 'number', id: pfx + 'GenDeckPts', min: '1', max: '20', value: '2' });
+
+        const grid1 = document.createElement('div');
+        grid1.className = 'admin-grid';
+        grid1.append(makeField('Target Bracket (1–5)', selBrk), makeField('Target Power Level (1–10)', inpPwr));
+
+        const grid2 = document.createElement('div');
+        grid2.className = 'admin-grid';
+        grid2.append(makeField('Max Deck Budget ($ USD)', inpBud), makeField('Bonus Points Value', inpPts));
+
+        const themeLbl = document.createElement('label');
+        themeLbl.style.cssText = 'display:flex;align-items:center;gap:0.5rem;color:var(--text);cursor:pointer;margin-bottom:0.75rem';
+        const themeChk = Object.assign(document.createElement('input'), { type: 'checkbox', id: pfx + 'GenDeckSeasonTheme', checked: true });
+        themeChk.style.width = 'auto';
+        themeLbl.append(themeChk, 'Theme decklist to current season (' + (data.season || 'Current Season') + ')');
+
+        const genBtn = Object.assign(document.createElement('button'), { type: 'button', className: 'btn btn-primary', textContent: '🎲 Generate 100-Card Challenge Deck' });
+        genBtn.onclick = function() { runAutoChallengeDeckGenerator(pfx); };
+
+        const statusP = Object.assign(document.createElement('p'), { className: 'muted mt-1', id: pfx + 'GenDeckStatus' });
+
+        slot.append(grid1, grid2, themeLbl, genBtn, statusP);
+
+        const draft = cfg.draftDeck;
+        if (draft) {
+          const box = document.createElement('div');
+          box.style.cssText = 'margin-top:0.85rem;padding:0.8rem;background:var(--surface2);border:1px solid #a855f7;border-radius:8px';
+
+          const topRow = document.createElement('div');
+          topRow.className = 'flex';
+          topRow.style.cssText = 'justify-content:space-between;margin-bottom:0.25rem';
+          const tStrong = Object.assign(document.createElement('strong'), { textContent: draft.title });
+          tStrong.style.color = '#d8b4fe';
+          const bSpan = Object.assign(document.createElement('span'), { className: 'badge', textContent: 'Est. $' + draft.estCost + ' · Power ' + (draft.stats ? draft.stats.power10 : draft.targetPower) + '/10' });
+          bSpan.style.color = 'var(--accent)';
+          topRow.append(tStrong, bSpan);
+
+          const metaDiv = Object.assign(document.createElement('div'), { className: 'muted', textContent: 'Commander: ' + draft.commander + ' · ' + (draft.stats ? draft.stats.totalCards : 100) + ' cards' });
+          metaDiv.style.cssText = 'font-size:0.82rem;margin-bottom:0.55rem';
+
+          const btnRow = document.createElement('div');
+          btnRow.className = 'flex';
+          const pubBtn = Object.assign(document.createElement('button'), { type: 'button', className: 'btn btn-sm btn-primary', textContent: '📢 Post as +' + draft.bonusPoints + ' Pt Bonus Challenge' });
+          pubBtn.onclick = publishChallengeDeckAsEvent;
+          const prevBtn = Object.assign(document.createElement('button'), { type: 'button', className: 'btn btn-sm', textContent: '👁️ Preview 100 Cards' });
+          prevBtn.onclick = openChallengeDeckModal;
+          const copyBtn = Object.assign(document.createElement('button'), { type: 'button', className: 'btn btn-sm', textContent: '📋 Copy List' });
+          copyBtn.onclick = copyActiveChallengeDecklist;
+          btnRow.append(pubBtn, prevBtn, copyBtn);
+
+          if (cfg.activeDeck) {
+            const unpubBtn = Object.assign(document.createElement('button'), { type: 'button', className: 'btn btn-sm btn-danger', textContent: 'Unpublish' });
+            unpubBtn.onclick = clearPublishedChallengeDeck;
+            btnRow.appendChild(unpubBtn);
+          }
+
+          box.append(topRow, metaDiv, btnRow);
+          slot.appendChild(box);
+        }
+      });
     }
 
     function applySeasonBadgePreset(val) {
