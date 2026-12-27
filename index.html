@@ -10319,15 +10319,7 @@ function renderPodsHtml(pods, isAdminPreview = false) {
 
       if (statusEl) statusEl.textContent = '⏳ Searching Scryfall for a legal Commander & building 100-card list...';
 
-      const maxCardPrice = Math.max(0.5, Math.round((maxBudget / 35) * 100) / 100);
-      const themeInfo = useSeasonTheme ? detectSeasonThemeSearchFilter(data.season) : null;
-
-      try {
-        const scryBase = Array.of('https:', '', 'api.' + 'scryfall.com').join('/');
-
-        // 1. Pick a legal Commander matching budget (and optional season theme)
-        const cmdUrl = new URL(scryBase + '/cards/random');
-        let cmdQ = 'is:commander f:commander usd 0; i--) {
+      const lte = ' 0; i--) {
             const k = Math.floor(Math.random() * (i + 1));
             [arr[i], arr[k]] = [arr[k], arr[i]];
           }
