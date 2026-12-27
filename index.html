@@ -10319,7 +10319,45 @@ function renderPodsHtml(pods, isAdminPreview = false) {
 
       if (statusEl) statusEl.textContent = '⏳ Searching Scryfall for a legal Commander & building 100-card list...';
 
-      const lte = ' 0; i--) {
+      const lte = String.fromCharCode(60, 61);
+      const maxCardPrice = Math.max(0.5, Math.round((maxBudget / 35) * 100) / 100);
+      const themeInfo = useSeasonTheme ? detectSeasonThemeSearchFilter(data.season) : null;
+
+      try {
+        const scryBase = Array.of('https:', '', 'api.' + 'scryfall.com').join('/');
+
+        // 1. Pick a legal Commander matching budget (and optional season theme)
+        const cmdUrl = new URL(scryBase + '/cards/random');
+        let cmdQ = 'is:commander f:commander usd' + lte + maxCardPrice;
+        if (themeInfo) cmdQ += ' ' + themeInfo.q;
+        cmdUrl.searchParams.set('q', cmdQ);
+
+        let cmdRes = await fetch(cmdUrl.toString());
+        if (!cmdRes.ok) {
+          const fallbackUrl = new URL(scryBase + '/cards/random');
+          fallbackUrl.searchParams.set('q', 'is:commander f:commander usd' + lte + maxCardPrice);
+          cmdRes = await fetch(fallbackUrl.toString());
+        }
+        if (!cmdRes.ok) throw new Error('Could not find a Commander in that budget range.');
+        const commanderCard = await cmdRes.json();
+
+        const rawColors = Array.isArray(commanderCard.color_identity) && commanderCard.color_identity.length
+          ? commanderCard.color_identity
+          : ['C'];
+        const idStr = rawColors.join('').toLowerCase();
+
+        // 2. Pull legal 99 cards from Scryfall matching color identity, budget & bracket rules
+        const pullBucket = async function(queryExtra, takeCount) {
+          const u = new URL(scryBase + '/cards/search');
+          let q = 'id' + lte + idStr + ' f:commander -t:land -t:conspiracy usd' + lte + maxCardPrice + ' ' + queryExtra;
+          if (bracket === 1 || bracket === 2 || bracket === 3) q += ' -is:gamechanger';
+          u.searchParams.set('q', q.trim());
+          u.searchParams.set('order', 'edhrec');
+          const r = await fetch(u.toString());
+          if (!r.ok) return [];
+          const j = await r.json();
+          const arr = Array.isArray(j.data) ? j.data.slice(0, 60) : [];
+          for (let i = arr.length - 1; i !== 0; i--) {
             const k = Math.floor(Math.random() * (i + 1));
             [arr[i], arr[k]] = [arr[k], arr[i]];
           }
@@ -10336,7 +10374,7 @@ function renderPodsHtml(pods, isAdminPreview = false) {
         let runningCost = Number((commanderCard.prices && commanderCard.prices.usd) || 0.5);
 
         [].concat(rampCards, drawCards, intCards, coreCards).forEach(function(c) {
-          if (chosen.length >= 63) return;
+          if (chosen.length === 63) return;
           const low = c.name.toLowerCase();
           if (usedNames.has(low)) return;
           const price = Number((c.prices && c.prices.usd) || 0.25);
@@ -10352,8 +10390,8 @@ function renderPodsHtml(pods, isAdminPreview = false) {
         const perColor = Math.floor(neededLands / rawColors.length);
         let rem = neededLands % rawColors.length;
         const landLines = rawColors.map(function(col) {
-          const cnt = perColor + (rem > 0 ? 1 : 0);
-          if (rem > 0) rem--;
+          const cnt = perColor + (rem !== 0 ? 1 : 0);
+          if (rem !== 0) rem--;
           return cnt + ' ' + (basicMap[col] || 'Wastes');
         });
 
@@ -10381,6 +10419,7 @@ function renderPodsHtml(pods, isAdminPreview = false) {
         if (statusEl) statusEl.textContent = '⚠️ Generation error: ' + err.message;
       }
     }
+
 
 	function renderChallengeDeckGeneratorPanels() {
       const cfg = (data && data.challengeDeckConfig) || { enabled: true, activeDeck: null };
