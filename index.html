@@ -8611,18 +8611,26 @@ function renderPodsHtml(pods, isAdminPreview = false) {
 
       const rulesBody = (data && data.fullRules) ? data.fullRules : getDefaultFullRulesText();
       const rulesHtml = esc(rulesBody)
-        .replace(/^(\s*[-•]?\s*Mono\b)/gm, '<strong>$1</strong>')
-        .replace(/^(\s*[-•]?\s*Poly\b)/gm, '<strong style="color:#548235">$1</strong>')
-        .replace(/^(\s*[-•]?\s*Challenge\b)/gm, '<strong style="color:#0070c0">$1</strong>')
-        .replace(/^(\s*[-•]?\s*Deduction\b)/gm, '<strong style="color:#c00000">$1</strong>')
-        .replace(/^(\s*[-•]?\s*Promo\b)/gm, '<strong style="color:#7030a0">$1</strong>')
-        .replace(/\b(ONLY|ONCE|MULTIPLE|OWN)\b/g, '<strong><u>$1</u></strong>');
+        // 1. Convert **bold** and __underline__ markers if used in Admin textarea
+        .replace(/\*\*(.+?)\*\*/g, '<strong>$1</strong>')
+        .replace(/__(.+?)__/g, '<u>$1</u>')
+        // 2. Highlight numbered rule titles (e.g., "1. Commander Ban List:" or "10) Outside Assistance:")
+        .replace(/^(\s*\d+[\.\)]\s+[^:\n]+:)/gm, '<strong style="color:#111111;font-size:1.03em">$1</strong>')
+        // 3. Color-code Point Categories matching your score sheet
+        .replace(/(^|\n)(\s*[-•*]?\s*)(Mono\b)/gm, '$1$2<strong style="color:#111111">$3</strong>')
+        .replace(/(^|\n)(\s*[-•*]?\s*)(Poly\b)/gm, '$1$2<strong style="color:#548235">$3</strong>')
+        .replace(/(^|\n)(\s*[-•*]?\s*)(Challenge\b)/gm, '$1$2<strong style="color:#0070c0">$3</strong>')
+        .replace(/(^|\n)(\s*[-•*]?\s*)(Deduction\b)/gm, '$1$2<strong style="color:#c00000">$3</strong>')
+        .replace(/(^|\n)(\s*[-•*]?\s*)(Promo\b)/gm, '$1$2<strong style="color:#7030a0">$3</strong>')
+        // 4. Bold + underline key emphasis words & clickable links
+        .replace(/\b(ONLY|ONCE|MULTIPLE|OWN|NOT)\b/g, '<strong><u>$1</u></strong>')
+        .replace(/(https?:\/\/[^\s<]+)/g, '<a href="$1" target="_blank" rel="noopener">$1</a>');
 
 
       viewer.innerHTML =
         '<div class="rules-doc-sheet">' +
           '<h2>' + esc((data && data.leagueTitle) || 'Commander League') + '</h2>' +
-          '<div class="rules-ver">(v1.26)</div>' +
+          '<div class="rules-ver">(v1.27)</div>' +
           '<div style="white-space:pre-wrap;line-height:1.6">' + rulesHtml + '</div>' +
           '<hr style="margin:1.5rem 0;border:none;border-top:1.5px solid #ccc">' +
           '<h3 style="color:#c00000;margin-bottom:0.5rem">🚫 Official Commander Banned List</h3>' +
