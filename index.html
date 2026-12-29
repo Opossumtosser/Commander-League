@@ -5213,9 +5213,15 @@ function renderPodsHtml(pods, isAdminPreview = false) {
       'unsporting_major': 'IPG 4.2 · Unsporting Conduct — Major / Aggressive Behavior',
       'cheating': 'IPG 4.8 · Cheating — Intentional Rules Violation or Manipulation'
     };
+    const INFRACTION_TIERS = {
+      1: { code: 'Rule 9a (1st Offense)', penalty: 'Verbal warning; suspect card(s) replaced with basic land of appropriate type.', color: '#eab308' },
+      2: { code: 'Rule 9b (2nd Offense)', penalty: 'Forfeiture of points accrued through the night & immediate elimination from current game.', color: '#f97316' },
+      3: { code: 'Rule 9c (3rd Offense)', penalty: 'Immediate forfeiture of all season points & banned for the remainder of the season.', color: '#ef4444' },
+      4: { code: 'Rule 9d (Multiple Across Season(s))', penalty: 'Banned from league for a minimum of 6 months or longer per Commander Council.', color: '#dc2626' }
+    };
 
 
-       function canManageInfractions() {
+    function canManageInfractions() {
       return !!(adminUnlocked || treasuryUnlocked || vpUnlocked);
     }
     function addPlayerInfraction(prefix) {
