@@ -8622,6 +8622,7 @@ function renderPodsHtml(pods, isAdminPreview = false) {
         .replace(/(^|\n)(\s*[-•*]?\s*)(Challenge\b)/gm, '$1$2<strong style="color:#0070c0">$3</strong>')
         .replace(/(^|\n)(\s*[-•*]?\s*)(Deduction\b)/gm, '$1$2<strong style="color:#c00000">$3</strong>')
         .replace(/(^|\n)(\s*[-•*]?\s*)(Promo\b)/gm, '$1$2<strong style="color:#7030a0">$3</strong>')
+		.replace(/(^|\n)(\s*[-•*]?\s*)(VP Challenge\b)/gm, '$1$2<strong style="color:#0070c0">$3</strong>')
         // 4. Bold + underline key emphasis words & clickable links
         .replace(/\b(ONLY|ONCE|MULTIPLE|OWN|NOT)\b/g, '<strong><u>$1</u></strong>')
         .replace(/(https?:\/\/[^\s<]+)/g, '<a href="$1" target="_blank" rel="noopener">$1</a>');
