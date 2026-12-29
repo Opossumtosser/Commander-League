@@ -5351,6 +5351,15 @@ function renderPodsHtml(pods, isAdminPreview = false) {
       const list = Array.isArray(data.infractions) ? data.infractions : [];
       listEl.innerHTML = !list.length ? '<p class="muted">No infractions recorded.</p>' : list.map(formatInfractionRowHtml).join('');
     }
+    function renderAllInfractionsPanels() {
+      if (adminUnlocked) renderAdminInfractionsPanel();
+      document.querySelectorAll('[data-infractions-ui]').forEach(function(slot) {
+        const pfx = slot.getAttribute('data-infractions-ui');
+        if ((pfx === 'treasury' && treasuryUnlocked) || (pfx === 'vp' && vpUnlocked)) {
+          slot.innerHTML = buildInfractionsTrackerHtml(pfx);
+        }
+      });
+    }
 
     function renderProfileInfractions(displayName) {
       const box = document.getElementById('profileInfractionsContainer');
