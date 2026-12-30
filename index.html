@@ -764,6 +764,58 @@
 	  font-size: 1.2rem;
 	  line-height: 1;
 	}
+	@keyframes leagueAnnounceGlow {
+	  0%, 100% {
+	    box-shadow: 0 0 10px color-mix(in srgb, var(--ann-color, #f59e0b) 35%, transparent),
+	                0 0 22px color-mix(in srgb, var(--ann-color, #f59e0b) 18%, transparent);
+	  }
+	  50% {
+	    box-shadow: 0 0 18px color-mix(in srgb, var(--ann-color, #f59e0b) 65%, transparent),
+	                0 0 34px color-mix(in srgb, var(--ann-color, #f59e0b) 32%, transparent);
+	  }
+	}
+	
+	.league-announcement-banner {
+	  --ann-color: #f59e0b;
+	  --ann-bg: rgba(245, 158, 11, 0.12);
+	  display: flex;
+	  align-items: flex-start;
+	  justify-content: space-between;
+	  gap: 0.75rem;
+	  padding: 0.85rem 1rem;
+	  margin-bottom: 0.9rem;
+	  border-radius: 10px;
+	  border: 1.5px solid var(--ann-color);
+	  background: linear-gradient(135deg, var(--ann-bg), var(--surface2, #1b1e2b));
+	  color: var(--text, #f8fafc);
+	  animation: leagueAnnounceGlow 2.4s ease-in-out infinite;
+	}
+	
+	.league-announcement-banner.style-urgent {
+	  --ann-color: #ef4444;
+	  --ann-bg: rgba(239, 68, 68, 0.14);
+	}
+	.league-announcement-banner.style-info {
+	  --ann-color: #38bdf8;
+	  --ann-bg: rgba(56, 189, 248, 0.14);
+	}
+	
+	.league-announcement-title {
+	  font-weight: 800;
+	  font-size: 0.98rem;
+	  color: var(--ann-color);
+	  margin-bottom: 0.2rem;
+	}
+	.league-announcement-msg {
+	  font-size: 0.88rem;
+	  line-height: 1.4;
+	  white-space: pre-wrap;
+	}
+	.league-announcement-meta {
+	  font-size: 0.75rem;
+	  color: var(--text-muted, #94a3b8);
+	  margin-top: 0.35rem;
+	}
   </style>
 
 </head>
@@ -843,6 +895,7 @@
           <div class="label">Current Week</div>
           <div class="value" id="homeWeek">Week 1</div>
         </div>
+		<div id="homeAnnouncementSlot" class="hidden"></div>
         <div id="weekBannerVoteReminder" class="hidden">
           <button type="button" class="vote-reminder-blink" onclick="showSection('vote')">
             🗳️ Don't forget to vote for next season's theme! →
@@ -1599,6 +1652,7 @@
             <button type="button" class="btn btn-sm btn-danger" onclick="logoutDeckProfile();showSection('home')">Sign Out</button>
           </div>
         </div>
+		<div id="profileAnnouncementSlot" class="hidden"></div>
         <div id="profileColorPickerBar" class="flex" style="background:var(--surface2);border:1px solid var(--border);border-radius:8px;padding:0.65rem 0.85rem;margin-bottom:1rem"></div>
         <div id="profileInfractionsContainer"></div>
 
@@ -1917,7 +1971,41 @@
             </div>
           </div>
         </details>
-
+	<details class="card" style="margin-top:1rem">
+	  <summary style="cursor:pointer;font-weight:700;list-style:none;display:flex;align-items:center;justify-content:space-between">
+	    <span>📢 Push Live Announcement Banner</span>
+	    <span class="muted" style="font-size:0.8rem;font-weight:500">Expand</span>
+	  </summary>
+	
+	  <div style="margin-top:0.75rem">
+	    <p class="muted" style="font-size:0.84rem;margin-bottom:0.6rem">
+	      Hidden by default. When pushed, lights up &amp; glows on both the Current Week/Season panel and the top of Player Profiles.
+	    </p>
+	    <div class="admin-grid">
+	      <div class="form-group">
+	        <label for="adminAnnTitle">Headline</label>
+	        <input type="text" id="adminAnnTitle" placeholder="e.g., Week 4 Starts Early Tonight!">
+	      </div>
+	      <div class="form-group">
+	        <label for="adminAnnStyle">Glow Style</label>
+	        <select id="adminAnnStyle">
+	          <option value="gold">✨ Gold Glow (Default)</option>
+	          <option value="urgent">🚨 Crimson Glow (Urgent)</option>
+	          <option value="info">💧 Blue Glow (Info)</option>
+	        </select>
+	      </div>
+	    </div>
+	    <div class="form-group">
+	      <label for="adminAnnBody">Message</label>
+	      <textarea id="adminAnnBody" rows="2" placeholder="Write your announcement for players..."></textarea>
+	    </div>
+	    <div class="flex" style="gap:0.5rem;flex-wrap:wrap">
+	      <button type="button" class="btn btn-primary" onclick="pushLiveAnnouncement()">📢 Push to Home &amp; Profiles</button>
+	      <button type="button" class="btn btn-danger" onclick="clearLiveAnnouncement()">✕ Clear / Hide Announcement</button>
+	    </div>
+	    <p id="adminAnnStatus" class="muted mt-1" style="font-size:0.82rem"></p>
+	  </div>
+	</details>
         <details class="card admin-accordion">
           <summary>🏛️ Commander Council Assignments</summary>
           <div class="admin-acc-body">
@@ -3037,6 +3125,7 @@
 	  renderVp();
       updateHeaderAccountUi();
 	  renderPlayerProfilePage();
+	  renderAnnouncementsBanners();
 
     }
 
@@ -12818,9 +12907,78 @@ function renderPodsHtml(pods, isAdminPreview = false) {
       wrap.append(catRow, grid);
       renderGrid();
     }
+	function renderAnnouncementBanners() {
+      const ann = data && data.liveAnnouncement;
+      const isLive = !!(ann && ann.active && (ann.title || ann.body));
+
+      const statusEl = document.getElementById('adminAnnStatus');
+      if (statusEl) {
+        statusEl.textContent = isLive
+          ? '🟢 Live now: "' + (ann.title || 'Announcement') + '"'
+          : '⚪ No announcement currently pushed.';
+      }
+
+      ['homeAnnouncementSlot', 'profileAnnouncementSlot'].forEach(function(slotId) {
+        const slot = document.getElementById(slotId);
+        if (!slot) return;
+
+        if (!isLive) {
+          slot.classList.add('hidden');
+          slot.innerHTML = '';
+          return;
+        }
+
+        const styleCls = ann.style === 'urgent' ? ' style-urgent' : (ann.style === 'info' ? ' style-info' : '');
+        const whenTxt = ann.postedAt ? new Date(ann.postedAt).toLocaleString([], { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' }) : '';
+
+        slot.classList.remove('hidden');
+        slot.innerHTML =
+          '<div class="league-announcement-banner' + styleCls + '">' +
+            '<div>' +
+              '<div class="league-announcement-title">📢 ' + esc(ann.title || 'League Announcement') + '</div>' +
+              '<div class="league-announcement-msg">' + esc(ann.body || '') + '</div>' +
+              (whenTxt ? '<div class="league-announcement-meta">Posted ' + esc(whenTxt) + '</div>' : '') +
+            '</div>' +
+            (adminUnlocked
+              ? '<button type="button" class="btn btn-sm btn-danger" onclick="clearLiveAnnouncement()" title="Remove Announcement">✕</button>'
+              : '') +
+          '</div>';
+      });
+    }
+
+    function pushLiveAnnouncement() {
+      if (!adminUnlocked) return;
+      const title = (document.getElementById('adminAnnTitle')?.value || '').trim();
+      const body = (document.getElementById('adminAnnBody')?.value || '').trim();
+      const style = document.getElementById('adminAnnStyle')?.value || 'gold';
+
+      if (!title && !body) {
+        return alert('Enter a headline or message before pushing the announcement.');
+      }
+
+      data.liveAnnouncement = {
+        active: true,
+        title: title || 'League Announcement',
+        body: body,
+        style: style,
+        postedAt: new Date().toISOString()
+      };
+
+      saveData();
+      renderAnnouncementBanners();
+      alert('Announcement pushed live to Home & Player Profiles!');
+    }
+
+    function clearLiveAnnouncement() {
+      if (!adminUnlocked) return;
+      data.liveAnnouncement = { active: false, title: '', body: '', style: 'gold', postedAt: null };
+      saveData();
+      renderAnnouncementBanners();
+    }
           // Init
     loadData();
     renderAll();
+	renderAnnouncementsBanners();
 	syncCurrentThemePillOutline();
     initWelcomeGateOnLoad();
     window.addEventListener('load', function() {
