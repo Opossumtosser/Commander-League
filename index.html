@@ -682,7 +682,27 @@
       background: linear-gradient(135deg, #2b2312, #172233) !important;
       animation: myPodPulseGlow 3.2s ease-in-out infinite !important;
     }
-
+	.theme-pill {
+	  position: relative;
+	  display: inline-flex;
+	  align-items: center;
+	  gap: 0.4rem;
+	  padding: 0.3rem 0.75rem;
+	  border-radius: 999px;
+	  font-weight: 700;
+	  color: var(--text, #f8fafc);
+	
+	  /* Dual-color outline defaults (overridden per theme via JS) */
+	  --theme-outline-a: var(--accent, #c9a227);
+	  --theme-outline-b: #a855f7;
+	  --theme-pill-bg: var(--surface2, #1b1e2b);
+	
+	  border: 2px solid transparent;
+	  background:
+	    linear-gradient(var(--theme-pill-bg), var(--theme-pill-bg)) padding-box,
+	    linear-gradient(135deg, var(--theme-outline-a) 0%, var(--theme-outline-a) 48%, var(--theme-outline-b) 52%, var(--theme-outline-b) 100%) border-box;
+	  box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.35);
+	}
   </style>
 
 </head>
@@ -11088,7 +11108,7 @@ function renderPodsHtml(pods, isAdminPreview = false) {
     }
 
 
-    function adminSyncScoreSheetToStandings(sheetKey, silent) {
+   function adminSyncScoreSheetToStandings(sheetKey, silent) {
       if (!adminUnlocked) return;
       const sheet = data.podScoreSheets && data.podScoreSheets[sheetKey];
       if (!sheet) return;
@@ -11102,32 +11122,40 @@ function renderPodsHtml(pods, isAdminPreview = false) {
         const norm = cleanName.toLowerCase();
         let playerObj = (data.players || []).find(function(p) { return (p.name || '').trim().toLowerCase() === norm; });
         if (!playerObj) {
-          playerObj = { name: cleanName, weeklyPoints: Array(NUM_WEEKS).fill(0), weeklyWins: Array(NUM_WEEKS).fill(false), challengeWeek: null, promoPoint: false };
+          playerObj = {
+            name: cleanName,
+            weeklyPoints: Array(NUM_WEEKS).fill(0),
+            weeklyWins: Array(NUM_WEEKS).fill(false),
+            challengeWeek: null,
+            promoPoint: false,
+            careerWins: 0
+          };
           data.players.push(playerObj);
-		const wonGame = sheet.paperMode
-          ? !!pEntry.paperWin
-          : (Number(pEntry.placement) === 1 || template.some(function(c) { return c.isWin && (Number(pEntry.scores && pEntry.scores[c.id]) || 0) > 0; }));
-        if (wonGame) { playerObj.weeklyWins[wkIdx] = true; winnerName = cleanName; }
+        }
 
-        const didChallenge = sheet.paperMode
-          ? !!pEntry.paperChallenge
-          : template.some(function(c) { return c.isChallenge && (Number(pEntry.scores && pEntry.scores[c.id]) || 0) > 0; });
-        if (didChallenge && !playerObj.challengeWeek) {
-          playerObj.challengeWeek = wkIdx + 1;
-        }
-	
-        }
         ensureWeekly(playerObj);
         playerObj.weeklyPoints[wkIdx] = calculateSheetPlayerTotal(sheet, pIdx);
 
-        const wonGame = Number(pEntry.placement) === 1 || template.some(function(c) { return c.isWin && (Number(pEntry.scores && pEntry.scores[c.id]) || 0) > 0; });
-        if (wonGame) { playerObj.weeklyWins[wkIdx] = true; winnerName = cleanName; }
-        if (template.some(function(c) { return c.isChallenge && (Number(pEntry.scores && pEntry.scores[c.id]) || 0) > 0; }) && !playerObj.challengeWeek) {
+        const wonGame = sheet.paperMode
+          ? !!pEntry.paperWin
+          : (Number(pEntry.placement) === 1 || template.some(function(c) {
+              return c.isWin && (Number(pEntry.scores && pEntry.scores[c.id]) || 0) > 0;
+            }));
+        if (wonGame) {
+          playerObj.weeklyWins[wkIdx] = true;
+          winnerName = cleanName;
+        }
+
+        const didChallenge = sheet.paperMode
+          ? !!pEntry.paperChallenge
+          : template.some(function(c) {
+              return c.isChallenge && (Number(pEntry.scores && pEntry.scores[c.id]) || 0) > 0;
+            });
+        if (didChallenge && !playerObj.challengeWeek) {
           playerObj.challengeWeek = wkIdx + 1;
         }
       });
 
-      
       if (winnerName && !sheet.deckMatchRecorded) {
         if (!Array.isArray(data.deckMatches)) data.deckMatches = [];
         data.deckMatches.unshift({
@@ -11135,7 +11163,15 @@ function renderPodsHtml(pods, isAdminPreview = false) {
           winnerName: winnerName, winnerKey: winnerName.toLowerCase(), date: new Date().toISOString(),
           participants: sheet.players.map(function(pe) {
             const dInfo = getPlayerTonightDeck(pe.playerName);
-            return { playerKey: pe.playerName.trim().toLowerCase(), playerName: pe.playerName, deckUid: dInfo ? dInfo.uid : null, deckTitle: dInfo ? dInfo.deckTitle : 'Unregistered', commander: dInfo ? dInfo.commander : '', borrowedFrom: dInfo ? dInfo.borrowedFrom : null, won: pe.playerName === winnerName };
+            return {
+              playerKey: pe.playerName.trim().toLowerCase(),
+              playerName: pe.playerName,
+              deckUid: dInfo ? dInfo.uid : null,
+              deckTitle: dInfo ? dInfo.deckTitle : 'Unregistered',
+              commander: dInfo ? dInfo.commander : '',
+              borrowedFrom: dInfo ? dInfo.borrowedFrom : null,
+              won: pe.playerName === winnerName
+            };
           })
         });
         sheet.deckMatchRecorded = true;
@@ -11147,8 +11183,6 @@ function renderPodsHtml(pods, isAdminPreview = false) {
         alert('Synced Table ' + sheet.tableNumber + ' totals & deck stats into Week ' + (wkIdx + 1) + ' Standings!');
       }
     }
-
-   
 
         
    
@@ -11830,7 +11864,7 @@ function renderPodsHtml(pods, isAdminPreview = false) {
 
 
 
-    function computePlayerRivalries(pilotKey) {
+ function computePlayerRivalries(pilotKey) {
       const targetLow = (pilotKey || '').trim().toLowerCase();
       if (!targetLow) return { nemesis: null, target: null };
 
@@ -11847,7 +11881,6 @@ function renderPodsHtml(pods, isAdminPreview = false) {
         return oppStats[k];
       };
 
-      // 1. Check recorded deckMatches
       (Array.isArray(data.deckMatches) ? data.deckMatches : []).forEach(function(m, idx) {
         const parts = Array.isArray(m.participants) ? m.participants : [];
         const me = parts.find(function(pt) {
@@ -11867,11 +11900,10 @@ function renderPodsHtml(pods, isAdminPreview = false) {
         });
       });
 
-      // 2. Check submitted podScoreSheets
       Object.values(data.podScoreSheets || {}).forEach(function(sheet) {
         if (!sheet || sheet.status !== 'submitted' || !Array.isArray(sheet.players)) return;
         const me = sheet.players.find(function(pl) {
-          return (pl.name || '').trim().toLowerCase() === targetLow;
+          return (pl.playerName || '').trim().toLowerCase() === targetLow;
         });
         if (!me) return;
 
@@ -11881,7 +11913,7 @@ function renderPodsHtml(pods, isAdminPreview = false) {
 
         const myScore = parseInt(me.paperPoints) || 0;
         sheet.players.forEach(function(opp) {
-          const rec = getOrAddOpp(opp.name);
+          const rec = getOrAddOpp(opp.playerName);
           if (!rec) return;
           rec.games++;
           rec.myPts += myScore;
@@ -11891,7 +11923,6 @@ function renderPodsHtml(pods, isAdminPreview = false) {
         });
       });
 
-      // 3. Fallback: Check podHistory cross-referenced with weeklyWins & weeklyPoints
       Object.entries(data.podHistory || {}).forEach(function(entry) {
         const wkNum = parseInt(entry.at(0)) || 0;
         const pods = entry.at(1);
@@ -12372,11 +12403,9 @@ function renderPodsHtml(pods, isAdminPreview = false) {
 
       for (let i = 0; i < names.length; i++) {
         try {
-       const scryUrl = new URL(Array.of('https:', '', 'api.' + 'scryfall.com').join('/'));
-        scryUrl.pathname = ['cards', 'named'].join('/');
-        scryUrl.searchParams.set('fuzzy', names[i]);
-        const res = await fetch(scryUrl.toString());
-
+          const scryUrl = new URL('https://api.scryfall.com/cards/named');
+          scryUrl.searchParams.set('fuzzy', names[i]);
+          const res = await fetch(scryUrl.toString());
           if (res.ok) {
             const cardData = await res.json();
             (cardData.color_identity || []).forEach(function(c) { combined.add(c); });
@@ -12387,6 +12416,8 @@ function renderPodsHtml(pods, isAdminPreview = false) {
       colorIdentityCache[key] = fin;
       return fin;
     }
+
+   
     const metaColorCache = {};
     async function resolveCommanderColors(cmdName) {
       const clean = (cmdName || '').trim();
@@ -12477,7 +12508,7 @@ function renderPodsHtml(pods, isAdminPreview = false) {
           '<svg width="' + w + '" height="' + h + '" viewBox="0 0 ' + w + ' ' + h + '" style="overflow:visible">' +
             '<path d="M ' + (cx - r) + ' ' + cy + ' A ' + r + ' ' + r + ' 0 0 1 ' + (cx + r) + ' ' + cy + '" fill="none" stroke="rgba(255,255,255,0.1)" stroke-width="7" stroke-linecap="round"/>' +
             '<path d="M ' + (cx - r) + ' ' + cy + ' A ' + r + ' ' + r + ' 0 0 1 ' + (cx + r) + ' ' + cy + '" fill="none" stroke="' + cm.hex + '" stroke-width="7" stroke-linecap="round" stroke-dasharray="' + arcLen.toFixed(1) + '" stroke-dashoffset="' + dashOffset.toFixed(1) + '"/>' +
-            '<text x="' + cx + '" y="' + (cy - 4) + '" text-anchor="middle" fill="' + cm.hex + '" font-size="1.05rem" font-weight="800">' + pct + '%</text>' +
+           '<text x="' + cx + '" y="' + (cy - 4) + '" text-anchor="middle" fill="' + cm.hex + '" font-size="1.05rem" font-weight="800">' + pct + '%</text>' +
           '</svg>' +
           '<div style="font-size:0.82rem;font-weight:700;margin-top:-2px">' + cm.label + '</div>' +
           '<div class="muted" style="font-size:0.75rem">' + cnt + ' deck' + (cnt === 1 ? '' : 's') + '</div>' +
@@ -12571,15 +12602,45 @@ function renderPodsHtml(pods, isAdminPreview = false) {
       }
     })();
 
-
-
+	const THEME_DUAL_OUTLINES = {
+	  santa:   ['#dc2626', '#16a34a'], // Crimson / Evergreen
+	  winter:  ['#38bdf8', '#e2e8f0'], // Frost Blue / Ice White
+	  tribal:  ['#c9a227', '#a855f7'], // Gold / Mana Purple
+	  cedh:    ['#f59e0b', '#ef4444'], // Amber / Crimson
+	  planes:  ['#22d3ee', '#818cf8'], // Cyan / Indigo
+	  default: ['#c9a227', '#a855f7']
+	};
+	
+	function applyThemePillDualOutline(pillEl, themeKeyOrSeason) {
+	  if (!pillEl) return;
+	  pillEl.classList.add('theme-pill');
+	
+	  const raw = String(themeKeyOrSeason || (data && data.season) || '').toLowerCase();
+	  const matchedKey = Object.keys(THEME_DUAL_OUTLINES).find(function(k) {
+	    return k !== 'default' && raw.includes(k);
+	  });
+	  const pair = THEME_DUAL_OUTLINES[matchedKey || 'default'];
+	
+	  pillEl.style.setProperty('--theme-outline-a', pair[0]);
+	  pillEl.style.setProperty('--theme-outline-b', pair[1]);
+		}
+	function syncCurrentThemePillOutline() {
+	      const pillEl =
+	        document.getElementById('currentThemePill') ||
+	        document.querySelector('[data-theme-pill], .theme-pill');
+	      const themeSource =
+	        (typeof data !== 'undefined' && data && (data.activeTheme || data.theme || data.season)) || '';
+	      applyThemePillDualOutline(pillEl, themeSource);
+	    }
           // Init
     loadData();
     renderAll();
+	syncCurrentThemePillOutline();
     initWelcomeGateOnLoad();
     window.addEventListener('load', function() {
 	  initFirebase();
       syncLiveGameChangersList();
+	  syncCurrentThemePillOutline();
     });
 
 
