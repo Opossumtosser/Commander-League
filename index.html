@@ -703,6 +703,67 @@
 	    linear-gradient(135deg, var(--theme-outline-a) 0%, var(--theme-outline-a) 48%, var(--theme-outline-b) 52%, var(--theme-outline-b) 100%) border-box;
 	  box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.35);
 	}
+	.badge-picker-box {
+	  background: var(--surface2, #1b1e2b);
+	  border: 1px solid var(--border, rgba(255,255,255,0.12));
+	  border-radius: 10px;
+	  padding: 0.75rem;
+	  margin-top: 0.45rem;
+	}
+	.badge-picker-cats {
+	  display: flex;
+	  flex-wrap: wrap;
+	  gap: 0.35rem;
+	  margin-bottom: 0.6rem;
+	}
+	.badge-cat-btn {
+	  background: rgba(255,255,255,0.06);
+	  color: var(--text-muted, #94a3b8);
+	  border: 1px solid var(--border, rgba(255,255,255,0.12));
+	  border-radius: 999px;
+	  padding: 0.25rem 0.65rem;
+	  font-size: 0.78rem;
+	  font-weight: 600;
+	  cursor: pointer;
+	}
+	.badge-cat-btn.active {
+	  background: var(--accent, #c9a227);
+	  color: #111;
+	  border-color: var(--accent, #c9a227);
+	}
+	.badge-picker-grid {
+	  display: grid;
+	  grid-template-columns: repeat(auto-fill, minmax(112px, 1fr));
+	  gap: 0.4rem;
+	  max-height: 220px;
+	  overflow-y: auto;
+	}
+	.badge-opt-btn {
+	  display: flex;
+	  align-items: center;
+	  gap: 0.4rem;
+	  background: var(--surface, #171923);
+	  color: var(--text, #f8fafc);
+	  border: 1px solid var(--border, rgba(255,255,255,0.12));
+	  border-radius: 8px;
+	  padding: 0.4rem 0.55rem;
+	  font-size: 0.8rem;
+	  text-align: left;
+	  cursor: pointer;
+	}
+	.badge-opt-btn:hover {
+	  border-color: var(--accent, #c9a227);
+	  background: rgba(201,162,39,0.12);
+	}
+	.badge-opt-btn.selected {
+	  border-color: var(--accent, #c9a227);
+	  background: rgba(201,162,39,0.22);
+	  font-weight: 700;
+	}
+	.badge-opt-icon {
+	  font-size: 1.2rem;
+	  line-height: 1;
+	}
   </style>
 
 </head>
@@ -1745,6 +1806,7 @@
             <div class="admin-grid">
               <div class="form-group">
                 <label>Current Season Champion Badge Preset</label>
+			    <div id="adminSeasonBadgePicker"></div>
                 <select id="adminSeasonBadgePreset" onchange="applySeasonBadgePreset(this.value)">
                   <option value="">-- Choose Theme Badge or Custom --</option>
                   <option value="🎅|Santa Season Champion">🎅 Santa Season Champion</option>
@@ -1918,6 +1980,7 @@
              </div>
              <div class="form-group">
                <label>Preview Icon / Emoji (optional)</label>
+			   <div id="queueSeasonBadgePicker"></div>
                <div class="flex" style="flex-wrap:nowrap">
                  <input type="text" id="docPreviewIcon" placeholder="🎯" maxlength="6" style="width:68px;text-align:center">
                  <select onchange="if(this.value) document.getElementById('docPreviewIcon').value = this.value">
@@ -5605,7 +5668,8 @@ function renderPodsHtml(pods, isAdminPreview = false) {
       if (lockEl) lockEl.checked = !!data.autoWeekLock;
       const resetEl = document.getElementById('adminAutoResetEnabled');
       if (resetEl) resetEl.checked = !!data.autoResetEnabled;
-
+	  mountSimpleBadgePicker('adminSeasonBadgePicker', 'adminSeasonBadgeIcon', 'adminSeasonBadgeTitle');
+      mountSimpleBadgePicker('queueSeasonBadgePicker', 'queueBadgeIcon', 'queueBadgeTitle');
       const cfg = getFirebaseConfig();
       const cfgInput = document.getElementById('firebaseConfigInput');
       if (cfgInput && cfg && !cfgInput.value) {
@@ -12632,6 +12696,128 @@ function renderPodsHtml(pods, isAdminPreview = false) {
 	        (typeof data !== 'undefined' && data && (data.activeTheme || data.theme || data.season)) || '';
 	      applyThemePillDualOutline(pillEl, themeSource);
 	    }
+	const LEAGUE_BADGE_LIBRARY = [
+      // Themes
+      { cat: 'Themes', icon: '🎯', label: 'Bounty Hunter' },
+      { cat: 'Themes', icon: '🎅', label: 'Santa Season' },
+      { cat: 'Themes', icon: '❄️', label: 'Winter Frost' },
+      { cat: 'Themes', icon: '🎃', label: 'Spooky / Horror' },
+      { cat: 'Themes', icon: '🦖', label: 'Tribal Warfare' },
+      { cat: 'Themes', icon: '⚙️', label: 'Artifacts / Tech' },
+      { cat: 'Themes', icon: '🪦', label: 'Graveyard Shift' },
+      { cat: 'Themes', icon: '🌌', label: 'Planechase' },
+      { cat: 'Themes', icon: '🎲', label: 'Chaos Night' },
+      { cat: 'Themes', icon: '🪙', label: 'Budget League' },
+      { cat: 'Themes', icon: '🧪', label: 'Brewers Lab' },
+      { cat: 'Themes', icon: '🏛️', label: 'Commander Classic' },
+
+      // Champion & Trophies
+      { cat: 'Awards', icon: '🏆', label: 'Season Champion' },
+      { cat: 'Awards', icon: '👑', label: 'League Monarch' },
+      { cat: 'Awards', icon: '🥇', label: '1st Place' },
+      { cat: 'Awards', icon: '🥈', label: '2nd Place' },
+      { cat: 'Awards', icon: '🥉', label: '3rd Place' },
+      { cat: 'Awards', icon: '🎖️', label: 'MVP' },
+      { cat: 'Awards', icon: '🌟', label: 'Rising Star' },
+      { cat: 'Awards', icon: '🤝', label: 'Sportsmanship' },
+      { cat: 'Awards', icon: '🎁', label: 'Challenge Winner' },
+      { cat: 'Awards', icon: '🛡️', label: 'Unbreakable' },
+
+      // Combat & Chaos
+      { cat: 'Combat', icon: '⚔️', label: 'Slayer' },
+      { cat: 'Combat', icon: '💀', label: 'Executioner' },
+      { cat: 'Combat', icon: '🔥', label: 'Aggro Ace' },
+      { cat: 'Combat', icon: '💥', label: 'Board Wiper' },
+      { cat: 'Combat', icon: '🩸', label: 'First Blood' },
+      { cat: 'Combat', icon: '🏹', label: 'Sniper' },
+      { cat: 'Combat', icon: '💣', label: 'Combo Bomb' },
+      { cat: 'Combat', icon: '🏴‍☠️', label: 'Pirate King' },
+
+      // Magic & Mana
+      { cat: 'Mana', icon: '☀️', label: 'White Mage' },
+      { cat: 'Mana', icon: '💧', label: 'Blue Control' },
+      { cat: 'Mana', icon: '☠️', label: 'Black Necro' },
+      { cat: 'Mana', icon: '⚡', label: 'Red Burn' },
+      { cat: 'Mana', icon: '🌲', label: 'Green Ramp' },
+      { cat: 'Mana', icon: '💠', label: 'Colorless' },
+      { cat: 'Mana', icon: '🌈', label: 'Five-Color' },
+      { cat: 'Mana', icon: '🔮', label: 'Spellcaster' },
+      { cat: 'Mana', icon: '🐉', label: 'Dragonmaster' },
+      { cat: 'Mana', icon: '🧙', label: 'Archmage' }
+    ];
+
+    /**
+     * Mounts a simple visual badge picker into any container.
+     * @param {string} containerId - ID of the empty <div> where the picker goes.
+     * @param {string} iconInputId - ID of the icon <input>.
+     * @param {string} titleInputId - Optional ID of the title <input> to auto-fill.
+     */
+    function mountSimpleBadgePicker(containerId, iconInputId, titleInputId) {
+      const wrap = document.getElementById(containerId);
+      const iconInp = document.getElementById(iconInputId);
+      const titleInp = titleInputId ? document.getElementById(titleInputId) : null;
+      if (!wrap || !iconInp) return;
+
+      const cats = ['All', 'Themes', 'Awards', 'Combat', 'Mana'];
+      let activeCat = 'All';
+
+      wrap.innerHTML = '';
+      wrap.className = 'badge-picker-box';
+
+      const catRow = document.createElement('div');
+      catRow.className = 'badge-picker-cats';
+
+      const grid = document.createElement('div');
+      grid.className = 'badge-picker-grid';
+
+      const renderGrid = function() {
+        grid.innerHTML = '';
+        const currentIcon = (iconInp.value || '').trim();
+        const items = LEAGUE_BADGE_LIBRARY.filter(function(item) {
+          return activeCat === 'All' || item.cat === activeCat;
+        });
+
+        items.forEach(function(item) {
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          btn.className = 'badge-opt-btn' + (currentIcon === item.icon ? ' selected' : '');
+
+          const ico = document.createElement('span');
+          ico.className = 'badge-opt-icon';
+          ico.textContent = item.icon;
+
+          const lbl = document.createElement('span');
+          lbl.textContent = item.label;
+
+          btn.append(ico, lbl);
+          btn.onclick = function() {
+            iconInp.value = item.icon;
+            if (titleInp && (!titleInp.value.trim() || LEAGUE_BADGE_LIBRARY.some(function(b) { return b.label === titleInp.value.trim(); }))) {
+              titleInp.value = item.label;
+            }
+            renderGrid();
+          };
+          grid.appendChild(btn);
+        });
+      };
+
+      cats.forEach(function(cat) {
+        const b = document.createElement('button');
+        b.type = 'button';
+        b.className = 'badge-cat-btn' + (cat === activeCat ? ' active' : '');
+        b.textContent = cat;
+        b.onclick = function() {
+          activeCat = cat;
+          Array.from(catRow.children).forEach(function(c) { c.classList.remove('active'); });
+          b.classList.add('active');
+          renderGrid();
+        };
+        catRow.appendChild(b);
+      });
+
+      wrap.append(catRow, grid);
+      renderGrid();
+    }
           // Init
     loadData();
     renderAll();
