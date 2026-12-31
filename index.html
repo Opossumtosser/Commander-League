@@ -1767,7 +1767,7 @@
           <div class="flex mt-2">
             <input type="text" id="adminManualCheckinName" list="knownPlayersList" placeholder="Add player manually" style="max-width:210px">
             <button class="btn" onclick="adminAddCheckIn()">+ Add to Tonight</button>
-            <button type="button" class="btn" onclick="clearCheckInList(this)">Clear Home Check-In List</button>
+            <button type="button" class="btn" onclick="clearCheckInList(this)">Clear Check-In List</button>
             <button class="btn" onclick="adminAddAllRosterToCheckIn()">+ Add Entire Roster</button>
             <button class="btn" onclick="printTonightCheckedInList()">🖨️ Print Tonight's List</button>
           </div>
@@ -3294,7 +3294,7 @@
 
     }
 
-    // Hides names from the Home list only. Attendance history is kept.
+    // Hides names from the check-in lists. Attendance history is kept.
     function getVisibleCheckIns() {
       const all = getWeekAttendance(data.week);
       const gt = data.generatedTables;
@@ -3321,13 +3321,13 @@
         btn.dataset.armed = '1';
         btn.textContent = 'Tap again to clear';
         setTimeout(function() {
-          if (btn.dataset.armed === '1') { btn.dataset.armed = ''; btn.textContent = 'Clear Home Check-In List'; }
+          if (btn.dataset.armed === '1') { btn.dataset.armed = ''; btn.textContent = 'Clear Check-In List'; }
         }, 4000);
         return;
       }
       btn.dataset.armed = '';
-      btn.textContent = '✅ Home list cleared';
-      setTimeout(function() { btn.textContent = 'Clear Home Check-In List'; }, 2500);
+      btn.textContent = '✅ Check-in list cleared';
+      setTimeout(function() { btn.textContent = 'Clear Check-In List'; }, 2500);
       data.checkinCleared = { season: data.season, week: data.week, names: getWeekAttendance(data.week).slice() };
       saveData();
       renderAll();
@@ -3357,7 +3357,15 @@
       if (!clean) return { ok: false, reason: 'empty' };
       const list = getWeekAttendance(w);
       const exists = list.some(n => n.toLowerCase() === clean.toLowerCase());
-      if (exists) return { ok: false, reason: 'duplicate' };
+      // Checking in again brings a cleared name back
+      const c = data.checkinCleared;
+      let wasCleared = false;
+      if (c && c.week === w && c.season === data.season) {
+        const kept = c.names.filter(function(n) { return n.toLowerCase() !== clean.toLowerCase(); });
+        wasCleared = kept.length !== c.names.length;
+        c.names = kept;
+      }
+      if (exists) return wasCleared ? { ok: true, name: clean } : { ok: false, reason: 'duplicate' };
       list.push(clean);
       return { ok: true, name: clean };
     }
@@ -3584,7 +3592,7 @@
     }
 
     function generateRandomTables() {
-      const pool = [...getWeekAttendance(data.week)];
+      const pool = [...getVisibleCheckIns()];
       if (pool.length < 3) {
         return alert('Need at least 3 checked-in players to generate pods (currently ' + pool.length + ').');
       }
@@ -5129,7 +5137,7 @@ function renderPodsHtml(pods, isAdminPreview = false) {
       }
 
       const poolEl = document.getElementById('adminCheckedInPool');
-      const checkedIn = getWeekAttendance(data.week);
+      const checkedIn = getVisibleCheckIns();
       if (poolEl) {
         poolEl.innerHTML = checkedIn.length
           ? checkedIn.map(function(name) {
@@ -7771,7 +7779,7 @@ function renderPodsHtml(pods, isAdminPreview = false) {
     function generateCasualBracketPods() {
       const grid = document.getElementById('casualPodsResultGrid');
       if (!grid) return;
-      const pool = [...getWeekAttendance(data.week)];
+      const pool = [...getVisibleCheckIns()];
       if (pool.length < 3) return alert('Need at least 3 checked-in players to shuffle casual pods.');
 
       const rankedByPower = pool.map(function(pl) {
@@ -8748,7 +8756,7 @@ function renderPodsHtml(pods, isAdminPreview = false) {
     function printTonightCheckedInList() {
       if (!adminUnlocked) return;
 
-      const checkedIn = [...getWeekAttendance(data.week)].sort(function(a, b) {
+      const checkedIn = [...getVisibleCheckIns()].sort(function(a, b) {
         return a.localeCompare(b);
       });
 
@@ -8988,7 +8996,7 @@ function renderPodsHtml(pods, isAdminPreview = false) {
  }
     
     function generateSeededTables() {
-      const pool = [...getWeekAttendance(data.week)];
+      const pool = [...getVisibleCheckIns()];
       if (pool.length < 3) {
         return alert('Need at least 3 checked-in players to generate pods (currently ' + pool.length + ').');
       }
