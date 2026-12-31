@@ -682,6 +682,18 @@
       background: linear-gradient(135deg, #2b2312, #172233) !important;
       animation: myPodPulseGlow 3.2s ease-in-out infinite !important;
     }
+    #currentThemeCard {
+      border: 3px solid transparent;
+      background:
+        linear-gradient(var(--surface), var(--surface)) padding-box,
+        linear-gradient(135deg, var(--card-a, #c9a227) 0 48%, var(--card-b, #a855f7) 52% 100%) border-box;
+    }
+    #homeDocs .doc-gallery-item {
+      border: 3px solid transparent;
+      background:
+        linear-gradient(var(--surface2), var(--surface2)) padding-box,
+        linear-gradient(135deg, var(--card-a, #c9a227) 0 48%, var(--card-b, #a855f7) 52% 100%) border-box;
+    }
 	.theme-pill {
 	  position: relative;
 	  display: inline-flex;
@@ -941,7 +953,7 @@
         </div>
       </div>
 
-      <div class="card">
+      <div class="card" id="currentThemeCard">
         <div class="flex" style="justify-content:space-between;margin-bottom:0.5rem">
           <h2 style="margin:0">📄 Current Theme</h2>
           <button class="btn btn-sm" onclick="showSection('vote')">Theme Docs &amp; Voting →</button>
@@ -1269,10 +1281,10 @@
               <input type="text" id="treasuryOnboardName" placeholder="Player name" maxlength="40" style="max-width:300px">
             </div>
             <label style="display:flex;align-items:center;gap:0.5rem;color:var(--text);cursor:pointer;margin-bottom:0.75rem">
-              <input type="checkbox" id="vpOnboardCheckIn" checked style="width:auto">
+              <input type="checkbox" id="treasuryOnboardCheckIn" checked style="width:auto">
               Also check them in for tonight's active week
             </label>
-            <button type="button" class="btn btn-primary" onclick="vpOnboardNewPlayer()">Create Profile &amp; Onboard</button>
+            <button type="button" class="btn btn-primary" onclick="treasuryOnboardNewPlayer()">Create Profile &amp; Onboard</button>
           </div>
         </details>
 
@@ -1755,6 +1767,7 @@
           <div class="flex mt-2">
             <input type="text" id="adminManualCheckinName" list="knownPlayersList" placeholder="Add player manually" style="max-width:210px">
             <button class="btn" onclick="adminAddCheckIn()">+ Add to Tonight</button>
+            <button type="button" class="btn" onclick="clearCheckInList()">Clear Home Check-In List</button>
             <button class="btn" onclick="adminAddAllRosterToCheckIn()">+ Add Entire Roster</button>
             <button class="btn" onclick="printTonightCheckedInList()">🖨️ Print Tonight's List</button>
           </div>
@@ -1820,6 +1833,13 @@
             <input type="text" id="adminLeagueTitle" placeholder="Commander League">
           </div>
           <div class="admin-grid">
+            <div class="form-group">
+              <label>Current Theme border colors</label>
+              <div class="flex">
+                <input type="color" id="themeColorA" value="#c9a227" onchange="saveThemeColors()" style="width:60px;height:40px;padding:2px">
+                <input type="color" id="themeColorB" value="#a855f7" onchange="saveThemeColors()" style="width:60px;height:40px;padding:2px">
+              </div>
+            </div>
             <div class="form-group">
               <label>Season Name</label>
               <input type="text" id="adminSeason">
@@ -3274,6 +3294,50 @@
 
     }
 
+    // Hides names from the Home list only. Attendance history is kept.
+    function getVisibleCheckIns() {
+      const all = getWeekAttendance(data.week);
+      const gt = data.generatedTables;
+      if (gt && gt.week === data.week && Array.isArray(gt.pods) && gt.pods.length) {
+        const times = gt.pods.map(function(pod) {
+          const sh = data.podScoreSheets && data.podScoreSheets[makeScoreSheetKey(data.season, data.week, pod.tableNumber)];
+          return sh && sh.status === 'submitted' ? Date.parse(sh.submittedAt) : NaN;
+        });
+        if (times.every(Number.isFinite) && Date.now() - Math.max.apply(null, times) >= 86400000) return [];
+      }
+      const c = data.checkinCleared;
+      if (c && c.week === data.week && c.season === data.season) {
+        return all.filter(function(n) { return c.names.indexOf(n) === -1; });
+      }
+      return all;
+    }
+
+    function clearCheckInList() {
+      if (!adminUnlocked || !confirm('Clear the check-in list on the Home page? Attendance records are kept.')) return;
+      data.checkinCleared = { season: data.season, week: data.week, names: getWeekAttendance(data.week).slice() };
+      saveData();
+      renderAll();
+    }
+
+    function applyThemeColors() {
+      const a = data.themeColorA || '#c9a227';
+      const b = data.themeColorB || '#a855f7';
+      document.documentElement.style.setProperty('--card-a', a);
+      document.documentElement.style.setProperty('--card-b', b);
+      const inA = document.getElementById('themeColorA');
+      const inB = document.getElementById('themeColorB');
+      if (inA) inA.value = a;
+      if (inB) inB.value = b;
+    }
+
+    function saveThemeColors() {
+      if (!adminUnlocked) return;
+      data.themeColorA = document.getElementById('themeColorA').value;
+      data.themeColorB = document.getElementById('themeColorB').value;
+      applyThemeColors();
+      saveData();
+    }
+
     function addNameToWeekAttendance(rawName, w = data.week) {
       const clean = (rawName || '').trim().slice(0, 40);
       if (!clean) return { ok: false, reason: 'empty' };
@@ -4533,7 +4597,9 @@ function renderPodsHtml(pods, isAdminPreview = false) {
 	  renderChallengeDeckGeneratorPanels();
 	  const postNote = isWeekPostponed(data.week) ? ' (Postponed)' : '';
       document.getElementById('homeWeek').textContent = `Week ${data.week}${postNote}`;
-      document.getElementById('homeSeason').textContent = data.season;
+      const seasonEl = document.getElementById('homeSeason');
+      seasonEl.textContent = data.season;
+      applyThemeColors();
 	  const sbPreview = document.getElementById('homeSeasonBadgePreview');
       if (sbPreview) {
         const icon = (data.seasonBadgeIcon || '').trim();
@@ -4548,7 +4614,7 @@ function renderPodsHtml(pods, isAdminPreview = false) {
         checkinSub.textContent = `Check in for Week ${data.week} so you're included in tonight's table randomizer and attendance chart.`;
       }
       const checkedListEl = document.getElementById('checkedInList');
-      const checkedIn = getWeekAttendance(data.week);
+      const checkedIn = getVisibleCheckIns();
       if (checkedListEl) {
         checkedListEl.innerHTML = checkedIn.length
           ? `<span class="muted" style="font-size:0.85rem">Checked in (${checkedIn.length}):</span> ` +
@@ -6166,7 +6232,7 @@ function renderPodsHtml(pods, isAdminPreview = false) {
       };
 
       if (file) {
-        if (file.size > 750000) return alert('Please keep uploaded files under 750KB so cloud sync stays fast.');
+        if (file.size > 200000) return alert('Please keep uploaded files under 200KB so cloud sync stays fast.');
         const reader = new FileReader();
         reader.onload = function(ev) { finishSave(ev.target.result, file.name); };
         reader.readAsDataURL(file);
@@ -6184,12 +6250,6 @@ function renderPodsHtml(pods, isAdminPreview = false) {
     }
 
 
-    function removeDoc(id) {
-      data.documents = data.documents.filter(d => d.id !== id);
-      saveData();
-      renderAdmin();
-      renderAll();
-    }
     function archiveCurrentSeasonVote(showAlert) {
       if (!adminUnlocked) return;
       const opts = (data.vote && Array.isArray(data.vote.options)) ? data.vote.options : [];
@@ -6303,7 +6363,7 @@ function renderPodsHtml(pods, isAdminPreview = false) {
       };
 
       if (file) {
-        if (file.size > 750000) return alert('Keep uploaded draft files under 750KB for cloud sync.');
+        if (file.size > 200000) return alert('Keep uploaded draft files under 200KB for cloud sync.');
         const reader = new FileReader();
         reader.onload = function(ev) { finish(ev.target.result, file.name); };
         reader.readAsDataURL(file);
@@ -10361,6 +10421,8 @@ function renderPodsHtml(pods, isAdminPreview = false) {
         data.players.push({ name: cleanName, weeklyPoints: Array(NUM_WEEKS).fill(0), weeklyWins: Array(NUM_WEEKS).fill(false), challengeWeek: null, promoPoint: false, careerWins: 0 });
       }
 
+      const box = document.getElementById('treasuryOnboardCheckIn');
+      if (box && box.checked) addNameToWeekAttendance(cleanName, data.week);
       if (inp) inp.value = '';
       saveData();
       renderAll();
@@ -12250,7 +12312,7 @@ function renderPodsHtml(pods, isAdminPreview = false) {
       if (!adminUnlocked) return;
       const file = e.target.files && e.target.files[0];
       if (!file) return;
-      if (file.size > 450 * 1024) return alert('Keep card image under 450 KB for Firebase sync.');
+      if (file.size > 200 * 1024) return alert('Keep card image under 200 KB for Firebase sync.');
       const reader = new FileReader();
       reader.onload = function() {
         data.seasonSpecialCardUrl = reader.result;
