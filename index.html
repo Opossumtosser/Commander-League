@@ -2525,12 +2525,17 @@
       if (sandboxMode) return;
 	  if (!db) return;
       if (cloudUnsub) cloudUnsub();
+      let retry = null;
       cloudUnsub = db.doc(CLOUD_DOC).onSnapshot(
-        (snap) => {
+        function apply(snap) {
+          clearTimeout(retry);
           if (!snap.exists) return;
           const remote = snap.data();
           if (!remote || !remote.payload) return;
-          if (applyingCloud || autoPushTimer) return;
+          if (applyingCloud || autoPushTimer) {
+            retry = setTimeout(function() { apply(snap); }, 400);
+            return;
+          }
 
           try {
             applyingCloud = true;
@@ -3370,6 +3375,22 @@
       return { ok: true, name: clean };
     }
 
+    function canCheckIn() {
+      return sandboxMode || hasLoadedInitialCloud;
+    }
+
+    // Adds just this name in the cloud, so other people's check-ins aren't overwritten
+    function saveCheckIn(name, w) {
+      try { localStorage.setItem('mtgLeague', JSON.stringify(data)); } catch (_) {}
+      if (sandboxMode) return Promise.resolve();
+      const changes = {};
+      changes['payload.attendance.' + w] = firebase.firestore.FieldValue.arrayUnion(name);
+      if (data.checkinCleared && data.checkinCleared.week === w) {
+        changes['payload.checkinCleared.names'] = data.checkinCleared.names;
+      }
+      return db.doc(CLOUD_DOC).update(changes);
+    }
+
     function playerCheckIn() {
       const input = document.getElementById('checkinNameInput');
       const msgEl = document.getElementById('checkinMsg');
@@ -3378,15 +3399,25 @@
         msgEl.textContent = 'Please enter or select your name first.';
         return;
       }
-      const res = addNameToWeekAttendance(raw, data.week);
+      if (!canCheckIn()) {
+        msgEl.textContent = 'Still loading league data. Wait a few seconds and tap Check In again.';
+        return;
+      }
+      const week = data.week;
+      const res = addNameToWeekAttendance(raw, week);
       if (!res.ok && res.reason === 'duplicate') {
         msgEl.textContent = `${raw} is already checked in for Week ${data.week}!`;
         return;
       }
       try { localStorage.setItem('mtgLeagueCheckinName', res.name); } catch (_) {}
       input.value = '';
-      msgEl.textContent = `Checked in ${res.name} for Week ${data.week}!`;
-      saveData();
+      msgEl.textContent = 'Saving your check-in…';
+      saveCheckIn(res.name, week).then(function() {
+        msgEl.textContent = `Checked in ${res.name} for Week ${week}!`;
+      }).catch(function(e) {
+        console.error(e);
+        msgEl.textContent = 'Check-in did not save. Please tell whoever is running tonight.';
+      });
       renderHome();
       renderStandings();
       if (adminUnlocked) renderAdmin();
@@ -8519,7 +8550,7 @@ function renderPodsHtml(pods, isAdminPreview = false) {
 
       let checkRes = null;
 
-      if (alsoCheckIn) {
+      if (alsoCheckIn && canCheckIn()) {
         checkRes = addNameToWeekAttendance(displayName, data.week);
       }
 
@@ -8534,7 +8565,14 @@ function renderPodsHtml(pods, isAdminPreview = false) {
 
       hideWelcomeGate();
 
-      saveData();
+      if (checkRes && checkRes.ok) {
+        saveCheckIn(checkRes.name, data.week).catch(function(e) {
+          console.error(e);
+          alert('Your check-in did not save. Please tap Check In again.');
+          getWeekAttendance(data.week).splice(getWeekAttendance(data.week).indexOf(checkRes.name), 1);
+          renderAll();
+        });
+      }
       renderAll();
       if (adminUnlocked) renderAdmin();
       showSection('profile');
