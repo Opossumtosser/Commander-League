@@ -5044,6 +5044,44 @@ function renderPodsHtml(pods, isAdminPreview = false) {
       renderVote();
     }
 
+    let voteSaving = false;
+
+    function saveVote(optionId, voter, msgEl) {
+      if (voteSaving) return;
+      if (!hasLoadedInitialCloud || !db) {
+        if (msgEl) msgEl.textContent = 'Still loading league data. Try again in a few seconds.';
+        return;
+      }
+      voteSaving = true;
+      if (msgEl) msgEl.textContent = 'Saving your vote…';
+      const ref = db.doc(CLOUD_DOC);
+      db.runTransaction(function(tx) {
+        return tx.get(ref).then(function(snap) {
+          const vote = snap.data().payload.vote;
+          if (!Array.isArray(vote.voters)) vote.voters = [];
+          if (!Array.isArray(vote.voterLog)) vote.voterLog = [];
+          if (vote.voters.indexOf(voter.key) !== -1) throw new Error('You have already voted on this account.');
+          const opt = vote.options.find(function(o) { return o.id === optionId; });
+          if (!opt) throw new Error('That option is no longer available.');
+          opt.votes = (Number(opt.votes) || 0) + 1;
+          vote.voters.push(voter.key);
+          vote.voterLog.push({ name: voter.displayName, optionId: opt.id, optionLabel: opt.label, date: new Date().toISOString() });
+          tx.update(ref, { 'payload.vote': vote });
+          return vote;
+        });
+      }).then(function(vote) {
+        data.vote = vote;
+        try { localStorage.setItem('mtgLeague', JSON.stringify(data)); } catch (_) {}
+        selectedVoteId = null;
+        renderVote();
+        if (adminUnlocked) renderAdmin();
+        if (msgEl) msgEl.textContent = 'Vote recorded for ' + voter.displayName + '!';
+      }).catch(function(e) {
+        console.error(e);
+        if (msgEl) msgEl.textContent = 'Vote not saved: ' + e.message;
+      }).then(function() { voteSaving = false; });
+    }
+
     function castVote() {
       const voter = getSignedInVoterInfo();
       const msgEl = document.getElementById('voteMsg');
@@ -5064,6 +5102,8 @@ function renderPodsHtml(pods, isAdminPreview = false) {
         if (msgEl) msgEl.textContent = 'Please select a theme option first.';
         return;
       }
+
+      if (!sandboxMode) return saveVote(selectedVoteId, voter, msgEl);
 
       const opt = data.vote.options.find(function(o) { return o.id === selectedVoteId; });
       if (opt) {
@@ -11249,6 +11289,22 @@ function renderPodsHtml(pods, isAdminPreview = false) {
       renderScoreSheetTab();
     }
 
+    // Saves only this table's sheet, so other tables aren't overwritten
+    function saveSheet(sheetKey) {
+      try { localStorage.setItem('mtgLeague', JSON.stringify(data)); } catch (_) {}
+      if (sandboxMode) return;
+      const failed = function(e) {
+        console.error(e);
+        setFooterSyncMessage('⚠️ Score sheet did not save. Check your connection and re-enter it.');
+        alert('Score sheet did not save. Check your connection and re-enter the last change.');
+      };
+      if (!hasLoadedInitialCloud || !db) return failed(new Error('League data not loaded'));
+      db.doc(CLOUD_DOC).update(
+        new firebase.firestore.FieldPath('payload', 'podScoreSheets', sheetKey),
+        JSON.parse(JSON.stringify(data.podScoreSheets[sheetKey]))
+      ).catch(failed);
+    }
+
     function claimPodScorekeeper(sheetKey) {
       const sheet = data.podScoreSheets && data.podScoreSheets[sheetKey];
       if (!sheet || !currentDeckUser || !data.playerProfiles[currentDeckUser]) return;
@@ -11257,7 +11313,7 @@ function renderPodsHtml(pods, isAdminPreview = false) {
       }
       sheet.claimedByKey = currentDeckUser;
       sheet.claimedByName = data.playerProfiles[currentDeckUser].displayName || currentDeckUser;
-      saveData();
+      saveSheet(sheetKey);
       renderAll();
     }
 
@@ -11267,7 +11323,7 @@ function renderPodsHtml(pods, isAdminPreview = false) {
       if (!adminUnlocked && sheet.claimedByKey !== currentDeckUser) return;
       sheet.claimedByKey = '';
       sheet.claimedByName = '';
-      saveData();
+      saveSheet(sheetKey);
       renderAll();
     }
 
@@ -11378,7 +11434,7 @@ function renderPodsHtml(pods, isAdminPreview = false) {
       } else if (field === 'paperChallenge') {
         sheet.players[playerIdx].paperChallenge = !!rawVal;
       }
-      saveData();
+      saveSheet(sheetKey);
       renderScoreSheetTab();
     }
 
@@ -11478,7 +11534,7 @@ function renderPodsHtml(pods, isAdminPreview = false) {
         const cur = Number(sheet.players[playerIdx].scores[condId]) || 0;
         sheet.players[playerIdx].scores[condId] = Math.max(0, Math.min(99, cur + deltaOrBool));
       }
-      saveData();
+      saveSheet(sheetKey);
       renderScoreSheetTab();
     }
 
@@ -11493,7 +11549,7 @@ function renderPodsHtml(pods, isAdminPreview = false) {
 
       if (!sheet.players[playerIdx].scores) sheet.players[playerIdx].scores = {};
       sheet.players[playerIdx].scores[condId] = Math.max(0, Math.min(99, Math.abs(parseInt(rawVal) || 0)));
-      saveData();
+      saveSheet(sheetKey);
       renderScoreSheetTab();
     }
 
@@ -11507,7 +11563,7 @@ function renderPodsHtml(pods, isAdminPreview = false) {
       sheet.status = 'submitted';
       sheet.submittedBy = adminUnlocked ? 'League Admin' : (data.playerProfiles[currentDeckUser] ? data.playerProfiles[currentDeckUser].displayName : 'Pod Player');
       sheet.submittedAt = new Date().toISOString();
-      saveData();
+      saveSheet(sheetKey);
       renderAll();
       alert('Pod Score Sheet submitted and archived!');
     }
@@ -11517,7 +11573,7 @@ function renderPodsHtml(pods, isAdminPreview = false) {
       const sheet = data.podScoreSheets && data.podScoreSheets[sheetKey];
       if (!sheet) return;
       sheet.status = 'draft';
-      saveData();
+      saveSheet(sheetKey);
       renderAll();
     }
     
@@ -11764,7 +11820,7 @@ function renderPodsHtml(pods, isAdminPreview = false) {
       }
 
       sheet.paperMode = !!usePaper;
-      saveData();
+      saveSheet(sheetKey);
       renderAll();
     }
 
