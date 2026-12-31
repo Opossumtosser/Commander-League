@@ -1767,7 +1767,7 @@
           <div class="flex mt-2">
             <input type="text" id="adminManualCheckinName" list="knownPlayersList" placeholder="Add player manually" style="max-width:210px">
             <button class="btn" onclick="adminAddCheckIn()">+ Add to Tonight</button>
-            <button type="button" class="btn" onclick="clearCheckInList()">Clear Home Check-In List</button>
+            <button type="button" class="btn" onclick="clearCheckInList(this)">Clear Home Check-In List</button>
             <button class="btn" onclick="adminAddAllRosterToCheckIn()">+ Add Entire Roster</button>
             <button class="btn" onclick="printTonightCheckedInList()">🖨️ Print Tonight's List</button>
           </div>
@@ -3312,8 +3312,22 @@
       return all;
     }
 
-    function clearCheckInList() {
-      if (!adminUnlocked || !confirm('Clear the check-in list on the Home page? Attendance records are kept.')) return;
+    function clearCheckInList(btn) {
+      if (!adminUnlocked) {
+        btn.textContent = 'Unlock Admin first';
+        return;
+      }
+      if (btn.dataset.armed !== '1') {
+        btn.dataset.armed = '1';
+        btn.textContent = 'Tap again to clear';
+        setTimeout(function() {
+          if (btn.dataset.armed === '1') { btn.dataset.armed = ''; btn.textContent = 'Clear Home Check-In List'; }
+        }, 4000);
+        return;
+      }
+      btn.dataset.armed = '';
+      btn.textContent = '✅ Home list cleared';
+      setTimeout(function() { btn.textContent = 'Clear Home Check-In List'; }, 2500);
       data.checkinCleared = { season: data.season, week: data.week, names: getWeekAttendance(data.week).slice() };
       saveData();
       renderAll();
